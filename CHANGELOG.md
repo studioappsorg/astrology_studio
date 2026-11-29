@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.22.1
+
+- **The install address is now https://getstudioapps.com/astro**, like the other Studio Apps
+  (`/mail`, `/ledger`, `/hub`): `curl -fsSL https://getstudioapps.com/astro | sudo bash`. The old
+  astro.getstudioapps.com address is gone. Installs already running are unaffected:
+  `astrologystudio update` doesn't use either address.
+- CI checks every install address, image and repository name against studioappsorg/studio-checks,
+  the one list of them.
+
 ## 1.22.0
 
 Needs the matching ephemeralREST for the new sign-up, key and email features and for sidereal

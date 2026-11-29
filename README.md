@@ -19,7 +19,7 @@ See the [user guide](docs/user-guide.md) for everything the app does.
 ## Install
 
 ```sh
-curl -fsSL https://astro.getstudioapps.com | sudo bash
+curl -fsSL https://getstudioapps.com/astro | sudo bash
 ```
 
 The code is at [github.com/studioappsorg/astrology_studio](https://github.com/studioappsorg/astrology_studio);

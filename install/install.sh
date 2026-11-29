@@ -6,7 +6,7 @@
 #
 # https://getstudioapps.com · https://github.com/studioappsorg/astrology_studio
 #
-#   curl -fsSL https://astro.getstudioapps.com | sudo bash
+#   curl -fsSL https://getstudioapps.com/astro | sudo bash
 #
 # On a fresh Ubuntu or Debian server, this:
 #   1. installs Docker (if it isn't there),
@@ -39,7 +39,7 @@
 # Plain `sh` (dash on Ubuntu) can't run this script. Say so before it trips over Bash syntax.
 if [ -z "${BASH_VERSION:-}" ]; then
   echo "AstrologyStudio's installer needs bash. Run it like this:" >&2
-  echo "  curl -fsSL https://astro.getstudioapps.com | sudo bash" >&2
+  echo "  curl -fsSL https://getstudioapps.com/astro | sudo bash" >&2
   exit 1
 fi
 
@@ -165,7 +165,7 @@ check_system() {
   step "Checking this server"
   [ "$(uname -s)" = "Linux" ] || die "AstrologyStudio installs on Linux servers."
   if [ "$DRY_RUN" -eq 0 ] && [ "$(id -u)" -ne 0 ]; then
-    die "Run it as root: curl -fsSL https://astro.getstudioapps.com | sudo bash"
+    die "Run it as root: curl -fsSL https://getstudioapps.com/astro | sudo bash"
   fi
   case $(uname -m) in
     x86_64|amd64|aarch64|arm64) ;;

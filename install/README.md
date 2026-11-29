@@ -3,7 +3,7 @@
 On a fresh Ubuntu or Debian server, with a domain pointed at it:
 
 ```sh
-curl -fsSL https://astro.getstudioapps.com | sudo bash
+curl -fsSL https://getstudioapps.com/astro | sudo bash
 ```
 
 AstrologyStudio runs behind the server's **shared Caddy** (the `studioapps` command, from
