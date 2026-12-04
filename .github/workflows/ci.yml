@@ -104,7 +104,7 @@ jobs:
     # studioappsorg/studio-checks (addresses.json). Change an address there first.
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Addresses match studioappsorg/studio-checks
         run: |
           curl -fsSL https://raw.githubusercontent.com/studioappsorg/studio-checks/main/check.py -o "$RUNNER_TEMP/check.py"
