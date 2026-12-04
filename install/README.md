@@ -45,5 +45,7 @@ published by GitHub Actions (`.github/workflows/release.yml`) when a version tag
 git tag -a v1.21.6 -m 1.21.6 && git push origin v1.21.6
 ```
 
+**In the browser:** GitHub → Actions → **Release** → **Run workflow**, keep *Use workflow from* on `main`, type the version (as in `server/pyproject.toml`, no `v`) and run it. The release makes the tag on that commit. It first checks the version matches the code and isn't released yet.
+
 Each release is tagged `1.21.6`, `1.21`, `1` and `latest`; installs follow `latest`. The same
 workflow attaches `install.sh` to the GitHub release.

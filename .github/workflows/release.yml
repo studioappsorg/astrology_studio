@@ -1,7 +1,8 @@
 # AstrologyStudio ·
 # .github/workflows/release.yml
 #
-# Publishes a release when a version tag is pushed (e.g. git tag -a v1.0.0 && git push origin v1.0.0):
+# Publishes a release, started from Actions → Release → Run workflow (on main, with the version;
+# the release makes the tag) or by pushing a version tag (e.g. git tag -a v1.0.0 && git push origin v1.0.0):
 #   1. runs all the checks (ci.yml);
 #   2. builds the image for Intel/AMD and ARM servers and pushes it to GHCR,
 #      tagged 1.0.0, 1.0, 1 and latest; a pre-release like v1.1.0-rc.1 gets only its own tag;
@@ -16,15 +17,54 @@ name: Release
 on:
   push:
     tags: ["v*.*.*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release, as in server/pyproject.toml (e.g. 1.2.3)"
+        required: true
+        type: string
 
 permissions:
   contents: read
 
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 env:
+  # v1.2.3: the pushed tag, or "v" + the version typed into Run workflow.
+  TAG: ${{ github.event_name == 'workflow_dispatch' && format('v{0}', inputs.version) || github.ref_name }}
   IMAGE: ghcr.io/${{ github.repository_owner }}/astrologystudio
 
 jobs:
+  version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: The version is the one in the code, and not released yet
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=${TAG#v}
+          if ! [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+            echo "::error::'$version' isn't a version like 1.2.3 or 1.2.3-rc.1"; exit 1
+          fi
+          if [[ $GITHUB_EVENT_NAME == workflow_dispatch && $GITHUB_REF != refs/heads/main ]]; then
+            echo "::error::Run it on main (Use workflow from: main), not ${GITHUB_REF#refs/heads/}"; exit 1
+          fi
+          code=$(sed -n 's/^version = "\(.*\)"$/\1/p' server/pyproject.toml)
+          if [[ $code != "$version" ]]; then
+            echo "::error::server/pyproject.toml says $code, not $version. Set the version first."; exit 1
+          fi
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::$TAG is already released"; exit 1
+          fi
+          if [[ $GITHUB_EVENT_NAME == workflow_dispatch ]] && git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null; then
+            echo "::error::The tag $TAG already exists; push it again, or delete it first"; exit 1
+          fi
+
   checks:
+    needs: version
     uses: ./.github/workflows/ci.yml
 
   image:
@@ -47,10 +87,10 @@ jobs:
         with:
           images: ${{ env.IMAGE }}
           tags: |
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-            type=semver,pattern={{major}},enable=${{ !startsWith(github.ref, 'refs/tags/v0.') }}
-            type=raw,value=latest,enable=${{ !contains(github.ref, '-') }}
+            type=semver,pattern={{version}},value=${{ env.TAG }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ env.TAG }}
+            type=semver,pattern={{major}},value=${{ env.TAG }},enable=${{ !startsWith(env.TAG, 'v0.') }}
+            type=raw,value=latest,enable=${{ !contains(env.TAG, '-') }}
       - uses: docker/build-push-action@v7
         with:
           context: .
@@ -76,7 +116,6 @@ jobs:
       - name: Create the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
         run: |
           sum=$(cut -d' ' -f1 install.sh.sha256)
           version=${TAG#v}
@@ -95,5 +134,6 @@ jobs:
             echo
             echo "install.sh SHA-256: \`${sum}\`"
           } > notes.md
-          gh release create "$TAG" install.sh install.sh.sha256 \
+          # --target: from Run workflow the tag doesn't exist yet, so it's made on this commit.
+          gh release create "$TAG" --target "$GITHUB_SHA" install.sh install.sh.sha256 \
             --title "AstrologyStudio ${version}" --notes-file notes.md $prerelease
