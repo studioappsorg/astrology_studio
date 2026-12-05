@@ -160,13 +160,13 @@ a.brand--link:hover .brand__accent { text-decoration: underline; }
 
 /* ---- Login and setup --------------------------------------------------- */
 
-.auth { display: grid; place-items: center; min-height: 100vh; padding: 24px; }
+.auth { display: grid; place-items: center; min-height: calc(100dvh - var(--studiohub-bar, 0px)); padding: 24px; }
 .auth__card { display: flex; flex-direction: column; gap: 16px; width: min(420px, 100%); padding: 32px; }
 .auth__card h1 { font-size: 22px; letter-spacing: -0.3px; }
 
 /* ---- Signed-in layout -------------------------------------------------- */
 
-.shell { display: flex; flex-direction: column; min-height: 100vh; }
+.shell { display: flex; flex-direction: column; min-height: calc(100dvh - var(--studiohub-bar, 0px)); }
 
 /* The app bar: logo, sections, setup reminder and account, across the top of every screen. */
 .app-bar {
@@ -888,7 +888,7 @@ a.btn--primary { color: #fff; }
 .content--workspace { max-width: none; padding: 0; }
 .workspace {
   display: grid; grid-template-columns: var(--panel-width, 400px) 6px minmax(0, 1fr);
-  height: calc(100vh - 53px); min-height: 520px;
+  height: calc(100dvh - var(--studiohub-bar, 0px) - 53px); min-height: 520px;
 }
 .workspace__panel {
   container-type: inline-size; overflow-y: auto; padding: 16px 18px 40px; background: var(--ui-surface);
@@ -1381,7 +1381,7 @@ div.zr__row { cursor: default; font-size: 14px; }
 html, body { height: 100%; }
 body { overflow: hidden; }
 .frame {
-  height: 100vh; height: 100dvh; min-height: 0;
+  height: 100vh; height: calc(100dvh - var(--studiohub-bar, 0px)); min-height: 0;
   display: grid; grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden;
 }
 

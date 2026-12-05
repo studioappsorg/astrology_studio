@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.22.2 (2026-12-05)
+
+- **No stray scrollbar behind StudioHub.** Screens that fill the window take the StudioHub
+  bar's height off, using the `--studiohub-bar` variable the bar sets (StudioHub 0.1.3 and later).
+  On its own, the app fills the window as before.
+
 ## 1.22.1
 
 - **The install address is now https://getstudioapps.com/astro**, like the other Studio Apps
