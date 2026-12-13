@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.22.2
 
 - **Composite houses are always in order.** Each cusp was the nearer midpoint of the two charts'
   cusps on its own, so when two people's Ascendants and MCs were more than 180° apart in different
