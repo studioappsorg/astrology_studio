@@ -10,6 +10,9 @@
   midpoints keeps the houses in order. The composite ASC and MC points match the houses.
 - **Whole Sign composite houses are the signs** from the composite Ascendant, not midpoints of
   the two charts' sign cusps (which fell at 15° of each sign).
+- **Progression events include the progressed ASC and MC.** The events list read progressed
+  positions straight from the daily ephemeris, which has no angles, so the progressed MC and ASC
+  (shown on the moving chart) never turned up as movers, even when chosen.
 - **Davison charts are cast for the midpoint itself** with ephemeralREST 1.0.3 or later, which
   takes coordinates as a place even without Google geocoding.
 

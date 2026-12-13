@@ -899,7 +899,12 @@ def chart_events(
         if layer == "transits":
             return source.at(moment)
         if layer == "progressions":
-            return source.at(moving.progressed_moment(natal, moment))
+            # With the progressed ASC and MC, as the moving chart shows them (the daily
+            # ephemeris alone has no angles, so they were never found as movers).
+            progressed: dict[str, dict[str, Any]] = moving.progressions(
+                source, chart.points, natal, moment, chart.location.get("latitude")
+            )["points"]
+            return progressed
         points: dict[str, dict[str, Any]] = moving.solar_arc(source, chart.points, natal, moment)["points"]
         return points
 
