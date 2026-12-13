@@ -188,9 +188,17 @@ AstrologyStudio is laid out like a desktop program, and the browser page itself 
   folder, tags, rating, source or notes doesn't recalculate anything.
 - **Organising**: folders, tags, Rodden ratings, source and notes are kept in this install. Search
   matches name, date (e.g. `1985-06`), place, tags, source and notes.
+- **Moving and deleting several charts**: tick the box to the left of each chart (the box at the
+  top ticks every chart on the page), then use the buttons under the list. *Move* puts the ticked
+  charts in a folder (or a new one, or *Not in a folder*); *Delete* removes them from your list
+  after asking *Are you sure?*.
 - **Sharing**: copy a chart's id from its Edit page. Anyone using ephemeralREST (AstrologyStudio,
   MindForce, cosmobiology.online) can add it with *Add a shared chart*.
 - **Removing** a chart takes it off your list only; it stays in ephemeralREST for anyone else who has it.
+
+Long lists (your charts, people, activity, midpoints, events, the ephemeris and the charts to
+choose from) come a page at a time, as many as fit the window, so nothing scrolls: use *Back*,
+*Next* or the page number under the list. On a phone it's 10 to a page.
 
 ## The chart screen
 

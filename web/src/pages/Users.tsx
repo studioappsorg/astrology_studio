@@ -17,6 +17,7 @@ import { useSession } from '../session';
 import { NotFound } from './NotFound';
 import { Button, Checkbox, describe, Field, formatDate, Loading, Notice, PageHeader, useLoad, useSubmit } from '../ui';
 import { Modal, ModalBody, ModalFooter } from '../components/Modal';
+import { Pages } from '../components/Pages';
 import { Activity, emptyLimits, LimitFields, UsageLines } from '../components/Activity';
 
 export function Users() {
@@ -41,29 +42,33 @@ function UserList() {
       <Loading result={users}>
         {() =>
           users.state === 'ready' && (
-            <table class="table table--clickable">
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  <th>Email</th>
-                  <th>Last login</th>
-                  <th aria-label="Status" />
-                </tr>
-              </thead>
-              <tbody>
-                {users.data.data.map((user) => (
-                  <tr key={user.id} onClick={() => setOpen(user.id)} class={user.disabled ? 'is-disabled' : ''}>
-                    <td><button type="button" class="link-button" onClick={(e) => { e.stopPropagation(); setOpen(user.id); }}>{user.name || '—'}</button></td>
-                    <td>{user.email}{user.signs_in_with === 'ephemeral' && <span class="user-badge" title="Logs in with their ephemeralREST account">ephemeralREST</span>}</td>
-                    <td>{formatDate(user.last_login_at)}</td>
-                    <td class="table__actions">
-                      {user.id === session.user.id ? <span class="muted small">You</span>
-                        : user.disabled ? <span class="user-badge user-badge--off">Switched off</span> : null}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <Pages items={users.data.data} row={47} head={42}>
+              {(shown) => (
+                <table class="table table--clickable">
+                  <thead>
+                    <tr>
+                      <th>Name</th>
+                      <th>Email</th>
+                      <th>Last login</th>
+                      <th aria-label="Status" />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {shown.map((user) => (
+                      <tr key={user.id} onClick={() => setOpen(user.id)} class={user.disabled ? 'is-disabled' : ''}>
+                        <td><button type="button" class="link-button" onClick={(e) => { e.stopPropagation(); setOpen(user.id); }}>{user.name || '—'}</button></td>
+                        <td>{user.email}{user.signs_in_with === 'ephemeral' && <span class="user-badge" title="Logs in with their ephemeralREST account">ephemeralREST</span>}</td>
+                        <td>{formatDate(user.last_login_at)}</td>
+                        <td class="table__actions">
+                          {user.id === session.user.id ? <span class="muted small">You</span>
+                            : user.disabled ? <span class="user-badge user-badge--off">Switched off</span> : null}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </Pages>
           )
         }
       </Loading>

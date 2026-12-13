@@ -18,6 +18,7 @@ import { Loading, PageHeader, useLoad } from '../ui';
 import { useView } from '../view';
 import { useGlyphs } from './ChartView';
 import { retroMark } from '../fmt';
+import { Pages } from '../components/Pages';
 
 interface Month {
   year: number;
@@ -63,22 +64,26 @@ export function EphemerisPage() {
       <Loading result={data}>
         {() => data.state === 'ready' && (
           <div class="ephemeris-layout">
-            <div class="table-scroll ephemeris-table">
-              <table class="table table--compact data-table">
-                <thead><tr><th>Day</th>{columns.map((c) => <th key={c.key} title={c.label} class="glyph-head">{textGlyph(glyphs[c.key] ?? c.glyph)}</th>)}</tr></thead>
-                <tbody>
-                  {Object.keys(data.data.days).sort().map((d) => (
-                    <tr key={d}>
-                      <td class="nowrap">{Number(d.slice(8))}</td>
-                      {columns.map((c) => {
-                        const p = data.data.days[d]![c.key];
-                        return <td key={c.key} class="nowrap">{p ? <>{zodiac(p.lon)}{p.speed < 0 && <span class="retro">{retroMark()}</span>}</> : ''}</td>;
-                      })}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <Pages items={Object.keys(data.data.days).sort()} row={35} head={40} of={`${ym.y}-${ym.m}`}>
+              {(days) => (
+                  <div class="table-scroll ephemeris-table">
+                    <table class="table table--compact data-table">
+                      <thead><tr><th>Day</th>{columns.map((c) => <th key={c.key} title={c.label} class="glyph-head">{textGlyph(glyphs[c.key] ?? c.glyph)}</th>)}</tr></thead>
+                      <tbody>
+                        {days.map((d) => (
+                          <tr key={d}>
+                            <td class="nowrap">{Number(d.slice(8))}</td>
+                            {columns.map((c) => {
+                              const p = data.data.days[d]![c.key];
+                              return <td key={c.key} class="nowrap">{p ? <>{zodiac(p.lon)}{p.speed < 0 && <span class="retro">{retroMark()}</span>}</> : ''}</td>;
+                            })}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+              )}
+            </Pages>
             <aside class="card ephemeris-events">
               <h2 class="card__title">This month</h2>
               <ul class="plain-list event-list">

@@ -102,8 +102,11 @@ def page(
     before: int | None = None,
     failures: bool = False,
     every_user: bool = False,
+    limit: int | None = None,
+    offset: int = 0,
 ) -> dict[str, Any]:
-    """Newest first, 50 at a time; `next` is the `before` for the next page (null at the end)."""
+    """Newest first, 50 at a time; `next` is the `before` for the next page (null at the end).
+    With `limit`, that many from `offset` instead, with `total` (how many there are in all)."""
     where: list[str] = []
     args: list[Any] = []
     if not every_user:
@@ -116,6 +119,10 @@ def page(
         where.append(f"outcome NOT IN ({','.join('?' * len(OK))})")
         args.extend(sorted(OK))
     sql = "SELECT * FROM auth_events" + (" WHERE " + " AND ".join(where) if where else "")
+    if limit is not None:
+        total = conn.execute(sql.replace("SELECT *", "SELECT COUNT(*)", 1), args).fetchone()[0]
+        found = conn.execute(sql + " ORDER BY id DESC LIMIT ? OFFSET ?", (*args, limit, offset))
+        return {"data": [_public(r, every_user) for r in found], "total": total}
     rows = conn.execute(sql + " ORDER BY id DESC LIMIT ?", (*args, PAGE + 1)).fetchall()
     more = len(rows) > PAGE
     rows = rows[:PAGE]
