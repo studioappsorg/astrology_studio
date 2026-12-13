@@ -13,7 +13,7 @@
 - **Progression events include the progressed ASC and MC.** The events list read progressed
   positions straight from the daily ephemeris, which has no angles, so the progressed MC and ASC
   (shown on the moving chart) never turned up as movers, even when chosen.
-- **Davison charts are cast for the midpoint itself** with ephemeralREST 1.0.3 or later, which
+- **Davison charts are cast for the midpoint itself** with ephemeralREST 1.0.4 or later, which
   takes coordinates as a place even without Google geocoding.
 
 ## 1.22.1

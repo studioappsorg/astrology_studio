@@ -399,7 +399,7 @@ solar arc directions or progressions round the natal chart.
   positions, house cusps included: the MC is the nearer midpoint of the two MCs, and the Ascendant
   and the other cusps are whichever of their two midpoints keeps the houses in order. With Whole
   Sign houses, the houses are the signs from the composite Ascendant. The Davison chart is the
-  chart for the moment and place midway between the two births. ephemeralREST 1.0.3 and later
+  chart for the moment and place midway between the two births. ephemeralREST 1.0.4 and later
   casts it for the midpoint's coordinates; an older ephemeralREST without Google geocoding finds
   places by name only, says so, and you can enter the nearest town under *Where* (the houses are
   then that town's). Either goes in any chart slot, so you can put one round a natal chart, or read its
