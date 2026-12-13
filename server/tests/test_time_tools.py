@@ -87,6 +87,12 @@ def test_events_endpoint(client: TestClient, chart_id: str) -> None:
     assert client.get(url, params={"start": "2026-01-01", "end": "2029-01-01"}).status_code == 422
     prog = client.get(url, params={"start": "2026-01-01", "end": "2036-01-01", "layer": "progressions"})
     assert prog.status_code == 200
+    # The progressed MC moves about a degree a year: in 30 years it aspects something.
+    angles = client.get(
+        url,
+        params={"start": "2026-01-01", "end": "2056-01-01", "layer": "progressions", "movers": "mc,asc"},
+    ).json()["events"]
+    assert angles and {e["mover"] for e in angles} <= {"mc", "asc"}
     # Choose the moving bodies and the natal ones they aspect.
     some = {"start": "2026-01-01", "end": "2026-07-01", "movers": "saturn,jupiter", "targets": "sun,mc"}
     chosen = client.get(url, params=some).json()["events"]

@@ -34,16 +34,55 @@ def composite_points(a: dict[str, dict[str, Any]], b: dict[str, dict[str, Any]])
     return out
 
 
-def composite_houses(a: list[float] | None, b: list[float] | None) -> list[float] | None:
-    """Cusp by cusp midpoints, keeping the houses in zodiac order (the cusps' nearer midpoints
-    can land opposite the Ascendant's; then all twelve are turned to match it)."""
+def composite_houses(
+    a: list[float] | None, b: list[float] | None, house_system: str | None = None
+) -> list[float] | None:
+    """Cusp by cusp midpoints, kept in zodiac order.
+
+    Every cusp has two midpoints, opposite each other, and taking the nearer one for each cusp
+    on its own can put them out of order (the MC's nearer midpoint after the Ascendant's, say).
+    So the composite MC is the nearer midpoint of the two MCs; the Ascendant is whichever of its
+    two midpoints lies in the half of the zodiac after the MC (the eastern side), as usual for
+    composite charts; and houses 11, 12, 2 and 3 are whichever of their two midpoints falls
+    between the angles on either side. Houses 4 to 9 are opposite 10 to 3. Whole sign houses
+    are the signs from the composite Ascendant's sign."""
     if not a or not b:
         return None
-    cusps = [midpoint(x, y) for x, y in zip(a, b, strict=True)]
-    # The ASC midpoint should be followed by the IC side, i.e. cusp 4 about 90° later.
-    if (cusps[3] - cusps[0]) % 360.0 > 180.0:
-        cusps = [(c + 180.0) % 360.0 for c in cusps]
-    return cusps
+    cusps: dict[int, float] = {10: midpoint(a[9], b[9])}
+    cusps[1] = _between(midpoint(a[0], b[0]), cusps[10], cusps[10] + 180.0)
+    if house_system == "whole_sign":
+        start = (cusps[1] // 30.0) * 30.0
+        return [(start + 30.0 * i) % 360.0 for i in range(12)]
+    for house, lo, hi in ((11, 10, 1), (12, 10, 1), (2, 1, 4), (3, 1, 4)):
+        low = cusps[lo]
+        high = cusps[hi] if hi in cusps else cusps[10] + 180.0
+        cusps[house] = _between(midpoint(a[house - 1], b[house - 1]), low, high)
+    for house in (10, 11, 12, 1, 2, 3):
+        cusps[(house + 5) % 12 + 1] = (cusps[house] + 180.0) % 360.0
+    return [cusps[i] % 360.0 for i in range(1, 13)]
+
+
+def _between(point: float, low: float, high: float) -> float:
+    """Of a midpoint and its opposite, the one on the arc from low forward to high (if
+    neither, the one nearer that arc's middle)."""
+    span = (high - low) % 360.0
+    for p in (point % 360.0, (point + 180.0) % 360.0):
+        if (p - low) % 360.0 <= span:
+            return p
+    middle = low + span / 2.0
+    return min(
+        (point % 360.0, (point + 180.0) % 360.0), key=lambda p: abs(((p - middle) + 180.0) % 360.0 - 180.0)
+    )
+
+
+def composite_angles(points: dict[str, dict[str, Any]], houses: list[float] | None) -> None:
+    """Make the composite ASC and MC points the composite houses' ones (the nearer midpoints
+    alone may be the opposite points)."""
+    if not houses:
+        return
+    for key, lon in (("asc", houses[0]), ("mc", houses[9])):
+        if key in points:
+            points[key]["lon"] = lon
 
 
 def davison_moment(a: datetime, b: datetime) -> datetime:
