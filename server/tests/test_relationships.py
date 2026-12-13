@@ -44,6 +44,68 @@ def test_composite_houses_stay_in_order() -> None:
     assert rel.composite_houses(a, None) is None
 
 
+def _quadrant_cusps(asc: float, mc: float) -> list[float]:
+    """Porphyry cusps for an ASC and MC, a stand-in for a real chart's."""
+    q = (asc - mc) % 360
+    c = {
+        10: mc,
+        11: mc + q / 3,
+        12: mc + 2 * q / 3,
+        1: asc,
+        2: asc + (180 - q) / 3,
+        3: asc + 2 * (180 - q) / 3,
+    }
+    for h in (10, 11, 12, 1, 2, 3):
+        c[(h + 5) % 12 + 1] = c[h] + 180
+    return [c[i] % 360 for i in range(1, 13)]
+
+
+def _in_order(cusps: list[float]) -> bool:
+    steps = [(cusps[(i + 1) % 12] - cusps[i]) % 360 for i in range(12)]
+    return all(0 < s < 180 for s in steps) and abs(sum(steps) - 360) < 1e-9
+
+
+def test_composite_houses_when_nearer_midpoints_disagree() -> None:
+    """ASCs 190° apart (nearer midpoint 285°) but MCs 170° apart (nearer midpoint 5°): the nearer
+    midpoints alone put the MC after the ASC. The MC is kept and the ASC turned to 105°."""
+    cusps = rel.composite_houses(_quadrant_cusps(10, 280), _quadrant_cusps(200, 90))
+    assert cusps is not None and _in_order(cusps)
+    assert cusps[9] == pytest.approx(5.0) and cusps[0] == pytest.approx(105.0)
+
+
+def test_composite_houses_are_always_cusp_midpoints_in_order() -> None:
+    import random
+
+    rng = random.Random(7)
+    for _ in range(2000):
+        a, b = (
+            _quadrant_cusps(asc, (asc - rng.uniform(55, 125)) % 360)
+            for asc in (rng.uniform(0, 360), rng.uniform(0, 360))
+        )
+        cusps = rel.composite_houses(a, b)
+        assert cusps is not None and _in_order(cusps), (a, b, cusps)
+        assert cusps[9] == pytest.approx(rel.midpoint(a[9], b[9]))
+        for i in range(12):  # each cusp is one of its two midpoints
+            m = rel.midpoint(a[i], b[i])
+            assert min(abs((cusps[i] - m + 180) % 360 - 180), abs((cusps[i] - m) % 360 - 180)) < 1e-9
+
+
+def test_composite_whole_sign_houses_are_signs() -> None:
+    cusps = rel.composite_houses(_quadrant_cusps(10, 280), _quadrant_cusps(200, 90), "whole_sign")
+    assert cusps == [(90.0 + 30 * i) % 360 for i in range(12)]
+
+
+def test_composite_angles_follow_the_houses() -> None:
+    a, b = _quadrant_cusps(10, 280), _quadrant_cusps(200, 90)
+    pts = rel.composite_points(
+        {"asc": {"lon": a[0]}, "mc": {"lon": a[9]}}, {"asc": {"lon": b[0]}, "mc": {"lon": b[9]}}
+    )
+    houses = rel.composite_houses(a, b)
+    rel.composite_angles(pts, houses)
+    assert houses is not None
+    assert pts["asc"]["lon"] == houses[0] and pts["mc"]["lon"] == houses[9]
+
+
 def test_davison_place_and_moment() -> None:
     lat, lon = rel.davison_place(10, 170, 20, -170)  # across the date line, not round the world
     assert lat == pytest.approx(15.0) and abs(lon) == pytest.approx(180.0)
@@ -72,6 +134,9 @@ def test_composite_and_davison(client: TestClient, two: tuple[str, str], fake: F
     comp = client.get(f"/api/v1/charts/{two[0]}/composite", params={"with": two[1]}).json()
     assert comp["name"] == "Jane and John: composite"
     assert len(comp["houses"]) == 12 and "aspects" in comp
+    assert _in_order(comp["houses"])
+    assert comp["points"]["asc"]["lon"] == pytest.approx(comp["houses"][0])
+    assert comp["points"]["mc"]["lon"] == pytest.approx(comp["houses"][9])
     dav = client.get(f"/api/v1/charts/{two[0]}/davison", params={"with": two[1]}).json()
     sent = next(b for b in fake.bodies if b and str(b.get("chart_name", "")).endswith("Davison"))
     assert sent["datetime"].startswith("1984-04-01T07:17")

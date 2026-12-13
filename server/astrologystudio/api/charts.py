@@ -740,10 +740,11 @@ def composite(
             "daylight_saving": None,
         },
         house_system=first.house_system,
-        houses=relationships.composite_houses(first.houses, second.houses),
+        houses=relationships.composite_houses(first.houses, second.houses, first.house_system),
         points=relationships.composite_points(first.points, second.points),
         helio=relationships.composite_points(first.helio, second.helio),
     )
+    relationships.composite_angles(chart.points, chart.houses)
     if (
         first.zodiac == second.zodiac == "sidereal"
         and first.ayanamsa_value is not None

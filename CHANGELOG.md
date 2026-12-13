@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+- **Composite houses are always in order.** Each cusp was the nearer midpoint of the two charts'
+  cusps on its own, so when two people's Ascendants and MCs were more than 180° apart in different
+  ways, the composite MC could land after the Ascendant and the houses came out jumbled (the check
+  meant to stop that turned all twelve cusps by 180°, which changes nothing). Now the MC is the
+  nearer midpoint of the MCs, and the Ascendant and the other cusps are whichever of their two
+  midpoints keeps the houses in order. The composite ASC and MC points match the houses.
+- **Whole Sign composite houses are the signs** from the composite Ascendant, not midpoints of
+  the two charts' sign cusps (which fell at 15° of each sign).
+- **Davison charts are cast for the midpoint itself** with ephemeralREST 1.0.3 or later, which
+  takes coordinates as a place even without Google geocoding.
+
 ## 1.22.1
 
 - **The install address is now https://getstudioapps.com/astro**, like the other Studio Apps

@@ -396,10 +396,13 @@ solar arc directions or progressions round the natal chart.
 
 - **Composite and Davison charts**: on the chart screen, *Change* → *Derived chart* → *Composite*
   or *Davison*, then choose the second chart. The composite chart is the midpoint of each pair of
-  positions, house cusps included. The Davison chart is the chart for the moment and place midway
-  between the two births. An ephemeralREST without Google geocoding finds places by name only and
-  can't use the midpoint's coordinates; it then says so, and you can enter the nearest town under
-  *Where*. Either goes in any chart slot, so you can put one round a natal chart, or read its
+  positions, house cusps included: the MC is the nearer midpoint of the two MCs, and the Ascendant
+  and the other cusps are whichever of their two midpoints keeps the houses in order. With Whole
+  Sign houses, the houses are the signs from the composite Ascendant. The Davison chart is the
+  chart for the moment and place midway between the two births. ephemeralREST 1.0.3 and later
+  casts it for the midpoint's coordinates; an older ephemeralREST without Google geocoding finds
+  places by name only, says so, and you can enter the nearest town under *Where* (the houses are
+  then that town's). Either goes in any chart slot, so you can put one round a natal chart, or read its
   midpoints on the dial.
 - **Aspects between charts**: on the chart screen, put the other chart in chart 2 and choose
   *Between 1 and 2* on the Aspects tab, which then shows the square grid between them. The older
