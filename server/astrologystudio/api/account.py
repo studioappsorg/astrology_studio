@@ -17,7 +17,7 @@ import json
 import sqlite3
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Cookie, Request, Response
+from fastapi import APIRouter, Cookie, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 from .. import __version__, accounts, audit, charts, limits, secretbox, signup
@@ -528,9 +528,14 @@ def replace_key(
 
 @router.get("/activity", summary="Your own logins and account changes, newest first")
 def my_activity(
-    conn: Db, person: UserPrincipal, before: int | None = None, failures: bool = False
+    conn: Db,
+    person: UserPrincipal,
+    before: int | None = None,
+    failures: bool = False,
+    limit: Annotated[int, Query(ge=1, le=200)] | None = None,
+    offset: Annotated[int, Query(ge=0)] = 0,
 ) -> dict[str, Any]:
-    return audit.page(conn, user_id=person.id, before=before, failures=failures)
+    return audit.page(conn, user_id=person.id, before=before, failures=failures, limit=limit, offset=offset)
 
 
 @router.get("/usage", summary="How much of your limits you've used")

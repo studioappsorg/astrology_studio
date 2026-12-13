@@ -349,3 +349,17 @@ def test_pages_carry_security_headers(client: TestClient) -> None:
     assert "connect-src 'self'" in response.headers["content-security-policy"]
     assert response.headers["x-content-type-options"] == "nosniff"
     assert "content-security-policy" not in client.get("/api/docs").headers
+
+
+def test_activity_by_page_number(client: TestClient, ready: dict[str, str], settings: Settings) -> None:
+    me = client.get("/api/v1/auth/me", headers=ready).json()["user"]["id"]
+    conn = connect(settings.database_path)
+    for _ in range(30):
+        audit.record(conn, None, "login", "success", user_id=me)
+    every = client.get(f"/api/v1/users/{me}/activity?limit=200", headers=ready).json()
+    page = client.get(f"/api/v1/users/{me}/activity?limit=7&offset=7", headers=ready).json()
+    assert page["total"] == every["total"] >= 30
+    assert [e["id"] for e in page["data"]] == [e["id"] for e in every["data"][7:14]]
+    mine = client.get("/api/v1/account/activity?limit=5", headers=ready).json()
+    assert len(mine["data"]) == 5 and mine["total"] >= 30
+    assert client.get("/api/v1/users/activity?limit=0", headers=ready).status_code == 422

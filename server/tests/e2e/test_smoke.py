@@ -17,7 +17,7 @@ from typing import Any
 
 import pytest
 
-from .conftest import Page
+from .conftest import JANE, Page
 
 # Playwright's checks retry until they pass (up to 5 s), so they wait for the app to catch up
 # instead of reading a value the moment before it changes. Skipped without Playwright.
@@ -240,15 +240,36 @@ def test_midpoint_sort_and_search(page: Page) -> None:
     assert p.get_by_role("tab", name="On the pointer").count() == 0
     p.get_by_role("tab", name="Midpoint sort").click()
     rows = p.locator(".midpoint-panel .sort-table tbody tr")
-    assert rows.count() > 40
-    dials = rows.locator("td:first-child").all_inner_texts()
-    # In order round the dial
-    assert dials == sorted(dials, key=lambda t: tuple(int(x) for x in re.findall(r"\d+", t)))
-    rows.nth(10).click()
+    # A page at a time, as many as fit: nothing in the report area scrolls.
+    pager = p.locator(".midpoint-panel .pager")
+    total = int(re.findall(r"\d+", pager.locator(".pager__total").inner_text())[0])
+    assert total > 40 and 3 <= rows.count() < total
+    # The list and its page buttons end inside the report area, without scrolling to them.
+    assert p.evaluate(
+        "(() => { const r = document.querySelector('.workspace__report').getBoundingClientRect();"
+        " const pager = document.querySelector('.midpoint-panel .pager');"
+        " return pager.getBoundingClientRect().bottom <= r.bottom; })()"
+    )
+    # It opens at the page with the pointer on it; from the start it's in order round the dial.
+    assert p.locator(".midpoint-panel tr.is-focus").count() == 1
+    pager.locator("select").select_option("0")
+
+    def degrees() -> list[tuple[int, ...]]:
+        texts = rows.locator("td:first-child").all_inner_texts()
+        return [tuple(int(x) for x in re.findall(r"\d+", t)) for t in texts]
+
+    dials = degrees()
+    assert dials == sorted(dials)
+    # The next page carries on round the dial; clicking a row there moves the pointer to it, and
+    # the page stays with it.
+    pager.get_by_role("button", name=re.compile("^Next")).click()
+    assert degrees()[0] >= dials[-1]
+    rows.nth(1).click()
     p.wait_for_function(
-        "() => document.querySelectorAll('.midpoint-panel .sort-table tbody tr')[10]"
+        "() => document.querySelectorAll('.midpoint-panel .sort-table tbody tr')[1]"
         ".classList.contains('is-focus')"
     )  # the pointer moved there
+    assert pager.locator("select").input_value() == "1"
     # Closest to exact: midpoints on a factor, tightest first.
     p.get_by_role("button", name="Closest to exact").click()
     orbs = rows.locator("td.num").all_inner_texts()
@@ -1021,3 +1042,36 @@ def test_choice_survives_reload_while_saving(page: Page) -> None:
             break
         p.wait_for_timeout(100)
     assert page.api("GET", "/preferences/remembered")["values"].get("overview-counting") == "angles"
+
+
+def test_move_and_delete_ticked_charts(page: Page) -> None:
+    for name in ("Tick One", "Tick Two"):
+        page.api("POST", "/charts", {**JANE, "name": name})
+    page.go("/charts")
+    p = page.page
+    move = p.get_by_role("button", name="Move", exact=True)
+    delete = p.get_by_role("button", name="Delete", exact=True)
+    assert move.is_disabled() and delete.is_disabled()
+    for name in ("Tick One", "Tick Two"):
+        p.get_by_label(f"Tick {name}").check()
+    p.get_by_text("2 charts ticked").wait_for()
+    # Move them into a new folder.
+    move.click()
+    dialog = p.get_by_role("dialog")
+    dialog.get_by_label("Move to").select_option(label="A new folder…")
+    dialog.get_by_label("New folder's name").fill("Ticked")
+    dialog.get_by_role("button", name="Move").click()
+    p.locator(".side-link", has_text="Ticked").click()
+    p.wait_for_function("() => document.querySelectorAll('.table--picks tbody tr').length === 2")
+    # Tick every chart on the page, then delete them, after "Are you sure?".
+    p.get_by_label("Tick every chart on this page").check()
+    delete.click()
+    dialog.get_by_text("Are you sure?").wait_for()
+    dialog.get_by_role("button", name="Cancel").click()
+    assert p.locator(".table--picks tbody tr").count() == 2
+    delete.click()
+    dialog.get_by_role("button", name="Delete 2 charts").click()
+    p.get_by_text("No charts match").wait_for()
+    names = [c["name"] for c in page.api("GET", "/charts")["data"]]
+    assert "Tick One" not in names and "Tick Two" not in names and JANE["name"] in names
+    assert not page.errors

@@ -775,8 +775,6 @@ a.btn--primary { color: #fff; }
 .dial-hint { margin-top: 8px; text-align: center; }
 .subhead { font-size: 15px; margin: 20px 0 6px; }
 .tree-root { font-weight: 700; margin: 12px 0 8px; }
-.sort-table { max-height: 70vh; overflow: auto; border: 1px solid var(--ui-border); border-radius: var(--radius); }
-.sort-table .table { border: 0; border-radius: 0; }
 .data-table tr.is-factor td { font-weight: 700; background: var(--ui-surface-hover); }
 .plain-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; }
 .year-input { width: 90px; padding: 6px 8px; border: 1px solid var(--ui-input-border); border-radius: 8px; background: var(--ui-surface); }
@@ -987,7 +985,7 @@ a.btn--primary { color: #fff; }
   .stage-chart { width: 100%; height: auto; }
 }
 .workspace__panel .aspect-list td.nowrap { white-space: normal; }
-.workspace__panel .table-scroll, .workspace__panel .sort-table { max-width: 100%; }
+.workspace__panel .table-scroll { max-width: 100%; }
 /* The panel scrolls as a whole; nothing inside it shrinks to fit. */
 .workspace__panel > * { flex-shrink: 0; }
 
@@ -1016,12 +1014,12 @@ a.btn--primary { color: #fff; }
 .slot__modes { width: 100%; }
 .slot__modes button { flex: 1; }
 .slot-list input[type="search"] { width: 100%; }
-.slot-list ul { list-style: none; margin: 6px 0 0; padding: 0; max-height: 260px; overflow: auto; }
-.slot-list button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 6px 8px; border-radius: 7px; cursor: pointer; color: inherit; }
-.slot-list button:hover { background: var(--ui-surface-hover); }
-.slot-list button small { display: block; color: var(--ui-muted); font-size: 12px; }
+.slot-list ul { list-style: none; margin: 6px 0 0; padding: 0; }
+.slot-list li button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 6px 8px; border-radius: 7px; cursor: pointer; color: inherit; }
+.slot-list li button:hover { background: var(--ui-surface-hover); }
+.slot-list li button small { display: block; color: var(--ui-muted); font-size: 12px; }
 .slot-list__derived { margin: 0 0 2px 14px !important; max-height: none !important; border-left: 2px solid var(--ui-border); }
-.slot-list__derived button { font-size: 13px; padding: 4px 8px; color: var(--ui-muted); }
+.slot-list .slot-list__derived button { font-size: 13px; padding: 4px 8px; color: var(--ui-muted); }
 .slot-form { display: grid; gap: 8px; }
 .slot-form .field { margin: 0; }
 .slot-form .actions { margin-top: 2px; }
@@ -1109,10 +1107,9 @@ body.has-modal { overflow: hidden; }
 .modal__note { margin-right: auto; }
 .modal__tabs { width: 100%; }
 .modal__tabs button { flex: 1; padding: 9px 12px; font-size: 14px; }
-.modal .slot-list ul { max-height: 46vh; }
-.modal .slot-list button { padding: 8px 10px; font-size: 15px; }
-.modal .slot-list button small { font-size: 13px; }
-.modal .slot-list__derived button { font-size: 14px; }
+.modal .slot-list li button { padding: 8px 10px; font-size: 15px; }
+.modal .slot-list li button small { font-size: 13px; }
+.modal .slot-list .slot-list__derived button { font-size: 14px; }
 .slot-list__search { width: 100%; padding: 9px 12px; font-size: 15px; border: 1px solid var(--ui-input-border); border-radius: 8px;
   background: var(--ui-input-bg, var(--ui-surface)); color: inherit; }
 .slot-form { display: grid; gap: 12px; }
@@ -1355,18 +1352,16 @@ div.zr__row { cursor: default; font-size: 14px; }
 
 /* Midpoints beside the dial (pointer, sort, search) */
 .midpoint-panel .tabs { margin-bottom: 8px; }
-.midpoint-panel .sort-table { max-height: 50vh; position: relative; }
 .midpoint-panel .table { width: 100%; }
 .midpoint-panel tr.is-factor td { font-weight: 700; }
 .midpoint-panel tr.is-focus td { background: var(--ui-accent-soft); }
-.midpoint-panel .sort-table thead th { position: sticky; top: 0; background: var(--ui-surface); z-index: 1; }
 
 /* Events beside the chart wheel */
 .events-pane { display: flex; flex-direction: column; gap: 10px; min-height: 0; flex: 1; }
 .events-controls { display: flex; flex-direction: column; gap: 8px; }
 .events-controls__dates { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
 .events-controls input[type="date"] { padding: 4px 6px; border: 1px solid var(--ui-input-border); border-radius: 7px; background: var(--ui-surface); color: var(--ui-text); font: inherit; font-size: 13px; }
-.events-scroll { flex: 1; min-height: 0; overflow-y: auto; }
+.events-scroll { flex: 1; min-height: 0; }
 .events-table .month-row td { font-weight: 700; background: var(--ui-bg); }
 .aspects-choice { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .aspects-choice .segmented button { font-size: 13px; padding: 5px 10px; }
@@ -1604,7 +1599,6 @@ kbd {
 .report .aspect-list { margin-top: 0; background: transparent; }
 .report .aspect-grid th, .report .aspect-grid td { width: 32px; height: 32px; }
 .report__columns--midpoints .midpoint-panel-card { flex: 0 1 500px; }
-.report .midpoint-panel .sort-table { max-height: 60vh; }
 .mp-trees--report {
   --tree-text: var(--ui-text); --wheel-muted: var(--ui-muted); --tree-line: var(--ui-input-border); --dial-gold: var(--ui-accent);
   --line: 1.55em; font-size: 14px; overflow: visible;
@@ -1969,3 +1963,18 @@ kbd {
 .email-preview__text { white-space: pre-wrap; font-size: 13px; border: 1px solid var(--ui-border); border-radius: 8px; padding: 12px; max-height: 460px; overflow: auto; margin: 0; }
 .email-logo { max-height: 40px; max-width: 160px; }
 .key-shown { margin: 8px 0; word-break: break-all; }
+
+/* ---- Lists a page at a time (as in the other Studio apps) ------------- */
+.pager { display: flex; align-items: center; gap: 12px; margin-top: 12px; font-size: 13px; color: var(--ui-label); flex-wrap: wrap; }
+.pager .btn { padding: 5px 12px; font-size: 13px; }
+.pager select { padding: 4px 6px; border: 1px solid var(--ui-input-border); border-radius: 7px; background: var(--ui-surface); color: var(--ui-text); font: inherit; }
+.pager__total { margin-left: auto; color: var(--ui-muted); }
+.pages { min-width: 0; }
+.pages > .table { margin: 0; }
+
+/* Ticking charts in the library, with Move and Delete under the list */
+.table--picks th.pick, .table--picks td.pick { width: 1%; padding-right: 0; cursor: default; }
+.table--picks input[type="checkbox"] { width: 16px; height: 16px; margin: 2px 0 0; accent-color: var(--ui-accent); cursor: pointer; }
+.table--picks tr.is-picked td { background: var(--ui-accent-soft); }
+.list-actions { display: flex; align-items: center; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+.list-actions .muted { margin-left: 6px; }

@@ -21,6 +21,7 @@ import { oneOf, usePref } from '../prefs';
 import type { CatalogBody as BodyInfo } from '../api';
 import { Button, Checkbox, describe } from '../ui';
 import { useView } from '../view';
+import { Pages } from './Pages';
 
 type Layer = 'transits' | 'progressions' | 'solar_arc';
 interface Event { at: string; mover: string; target: string; aspect: string; retro: boolean; lon: number }
@@ -81,7 +82,6 @@ export function EventsPane({ chartId, glyphs, onFocus }: {
     }
   };
   const prefix = layer === 'transits' ? 't' : layer === 'progressions' ? 'p' : 'sa';
-  let month = '';
 
   return (
     <div class="events-pane">
@@ -113,32 +113,40 @@ export function EventsPane({ chartId, glyphs, onFocus }: {
       {error && <p class="small field-error">{error}</p>}
       {list && list.length === 0 && <p class="muted small">No exact aspects in that range.</p>}
       {list && list.length > 0 && (
-        <div class="timing-scroll events-scroll">
-          <table class="table table--compact data-table events-table">
-            <tbody>
-              {list.map((e) => {
-                const at = e.at.replace('Z', '');
-                const m = at.slice(0, 7);
-                const header = m !== month ? (month = m) : null;
-                const info = ASPECT_INFO[e.aspect];
-                const day = fmtDate(at.slice(0, 10));
-                return [
-                  header && (
-                    <tr key={`h-${m}`} class="month-row">
-                      <td colSpan={4}>{new Date(`${m}-01T12:00:00Z`).toLocaleDateString(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' })}</td>
-                    </tr>
-                  ),
-                  <tr key={`${e.at}-${e.mover}-${e.target}-${e.aspect}`} onMouseEnter={() => onFocus(e.target)} onMouseLeave={() => onFocus(null)}
-                      title={`${prefix} ${label(e.mover)} ${info?.name ?? e.aspect} natal ${label(e.target)}, ${zodiac(e.lon)}`}>
-                    <td class="nowrap muted">{layer === 'transits' ? `${day} ${fmtTime(at.slice(11, 16))}` : day}</td>
-                    <td class="nowrap">{prefix} {glyph(e.mover)}{e.retro && <span class="retro"> {retroMark()}</span>}</td>
-                    <td class="nowrap"><span class="glyph" style={{ color: `var(--t-aspect-${e.aspect})` }}>{textGlyph(info?.glyph ?? '?')}</span></td>
-                    <td class="nowrap">n {glyph(e.target)}</td>
-                  </tr>,
-                ];
-              })}
-            </tbody>
-          </table>
+        <div class="events-scroll">
+          <Pages items={list} row={30} head={4} of={`${list.length}|${list[0]?.at ?? ""}`}>
+            {(shown) => {
+              // Each page starts with its month's name.
+              let month = '';
+              return (
+                <table class="table table--compact data-table events-table">
+                  <tbody>
+                    {shown.map((e) => {
+                      const at = e.at.replace('Z', '');
+                      const m = at.slice(0, 7);
+                      const header = m !== month ? (month = m) : null;
+                      const info = ASPECT_INFO[e.aspect];
+                      const day = fmtDate(at.slice(0, 10));
+                      return [
+                        header && (
+                          <tr key={`h-${m}`} class="month-row">
+                            <td colSpan={4}>{new Date(`${m}-01T12:00:00Z`).toLocaleDateString(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' })}</td>
+                          </tr>
+                        ),
+                        <tr key={`${e.at}-${e.mover}-${e.target}-${e.aspect}`} onMouseEnter={() => onFocus(e.target)} onMouseLeave={() => onFocus(null)}
+                            title={`${prefix} ${label(e.mover)} ${info?.name ?? e.aspect} natal ${label(e.target)}, ${zodiac(e.lon)}`}>
+                          <td class="nowrap muted">{layer === 'transits' ? `${day} ${fmtTime(at.slice(11, 16))}` : day}</td>
+                          <td class="nowrap">{prefix} {glyph(e.mover)}{e.retro && <span class="retro"> {retroMark()}</span>}</td>
+                          <td class="nowrap"><span class="glyph" style={{ color: `var(--t-aspect-${e.aspect})` }}>{textGlyph(info?.glyph ?? '?')}</span></td>
+                          <td class="nowrap">n {glyph(e.target)}</td>
+                        </tr>,
+                      ];
+                    })}
+                  </tbody>
+                </table>
+              );
+            }}
+          </Pages>
         </div>
       )}
     </div>

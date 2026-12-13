@@ -228,3 +228,36 @@ def test_transits_chart(client: TestClient, ready: dict[str, str], fake: FakeEph
     assert [c["id"] for c in listed] == [natal["id"]]
     assert t["id"] in {d["id"] for d in listed[0]["derived"]}
     assert client.post(url, json={"kind": "transits"}, headers=ready).status_code == 422
+
+
+def test_move_several_charts(client: TestClient, ready: dict[str, str]) -> None:
+    folder = client.post("/api/v1/folders", json={"name": "Clients"}, headers=ready).json()
+    a = make(client, ready, name="Ann")
+    b = make(client, ready, name="Bob")
+    c = make(client, ready, name="Cy")
+    moved = client.post(
+        "/api/v1/charts/move",
+        json={"ids": [a["id"], b["id"], "not-mine"], "folder_id": folder["id"]},
+        headers=ready,
+    )
+    assert moved.json() == {"moved": 2}
+    names = [x["name"] for x in client.get("/api/v1/charts", params={"folder": folder["id"]}).json()["data"]]
+    assert names == ["Ann", "Bob"]
+    # Out of the folder again; other notes are kept.
+    client.patch(f"/api/v1/charts/{a['id']}", json={"rating": "AA"}, headers=ready)
+    client.post("/api/v1/charts/move", json={"ids": [a["id"]], "folder_id": None}, headers=ready)
+    loose = client.get("/api/v1/charts", params={"folder": "none"}).json()["data"]
+    assert [x["name"] for x in loose] == ["Ann", "Cy"] and loose[0]["rating"] == "AA"
+    assert c["id"]
+    bad = client.post("/api/v1/charts/move", json={"ids": [b["id"]], "folder_id": "fld_nope"}, headers=ready)
+    assert bad.status_code == 422
+
+
+def test_remove_several_charts(client: TestClient, ready: dict[str, str]) -> None:
+    a = make(client, ready, name="Ann")
+    b = make(client, ready, name="Bob")
+    make(client, ready, name="Cy")
+    gone = client.post("/api/v1/charts/remove", json={"ids": [a["id"], b["id"], "nope"]}, headers=ready)
+    assert gone.json() == {"removed": 2}
+    assert [x["name"] for x in client.get("/api/v1/charts").json()["data"]] == ["Cy"]
+    assert client.post("/api/v1/charts/remove", json={"ids": []}, headers=ready).status_code == 422

@@ -162,6 +162,15 @@ class DerivedCreate(Strict):
     """Composite and Davison: the second chart."""
 
 
+class ChartIds(Strict):
+    ids: list[Annotated[str, Field(min_length=1, max_length=100)]] = Field(min_length=1, max_length=1000)
+
+
+class ChartMove(ChartIds):
+    folder_id: str | None = None
+    """The folder to move them to, or null to take them out of their folders."""
+
+
 class ChartImport(Strict):
     chart: Annotated[str, Field(min_length=8, max_length=500)]
     """A chart id, or a link containing one."""
@@ -1030,18 +1039,47 @@ def update_chart(
 def delete_chart(chart_id: str, conn: Db, eph: Eph, person: UserPrincipal) -> Response:
     """The chart itself stays in ephemeralREST for anyone else who has it. Removing a chart also
     removes the composite and Davison charts made with it; removing one of those removes only it."""
+    _remove(conn, eph, person.id, chart_id)
+    return Response(status_code=204)
+
+
+def _remove(conn: Db, eph: Eph, user_id: str, chart_id: str) -> None:
     if PAIR_ID.match(chart_id):
         with transaction(conn):
-            conn.execute("DELETE FROM kept_derived WHERE user_id = ? AND id = ?", (person.id, chart_id))
-        return Response(status_code=204)
+            conn.execute("DELETE FROM kept_derived WHERE user_id = ? AND id = ?", (user_id, chart_id))
+        return
     eph.delete(f"/account/charts/{chart_id}")
     with transaction(conn):
-        charts.forget_note(conn, person.id, chart_id)
+        charts.forget_note(conn, user_id, chart_id)
         conn.execute(
             "DELETE FROM kept_derived WHERE user_id = ? AND (parent_id = ? OR other_id = ?)",
-            (person.id, chart_id, chart_id),
+            (user_id, chart_id, chart_id),
         )
-    return Response(status_code=204)
+
+
+@router.post("/move", summary="Move charts into a folder")
+def move_charts(body: ChartMove, conn: Db, eph: Eph, person: UserPrincipal) -> dict[str, Any]:
+    """Moves each chart in `ids` that's in your list to `folder_id`, or out of its folder when
+    `folder_id` is null. Only this app's notes change; nothing is recalculated."""
+    listed = {str(e.get("uuid")) for e in charts.account_list(eph)}
+    moved = [chart_id for chart_id in dict.fromkeys(body.ids) if chart_id in listed]
+    with transaction(conn):
+        for chart_id in moved:
+            charts.save_note(conn, person.id, chart_id, {"folder_id": body.folder_id})
+    return {"moved": len(moved)}
+
+
+@router.post("/remove", summary="Remove several charts from your list")
+def remove_charts(body: ChartIds, conn: Db, eph: Eph, person: UserPrincipal) -> dict[str, Any]:
+    """Like removing each one in turn (see DELETE /charts/{id}). Charts no longer in your list
+    are skipped."""
+    listed = {str(e.get("uuid")) for e in charts.account_list(eph, None)}
+    removed = 0
+    for chart_id in dict.fromkeys(body.ids):
+        if chart_id in listed or PAIR_ID.match(chart_id):
+            _remove(conn, eph, person.id, chart_id)
+            removed += 1
+    return {"removed": removed}
 
 
 def _detail(

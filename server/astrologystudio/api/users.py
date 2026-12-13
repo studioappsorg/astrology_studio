@@ -17,7 +17,7 @@ import json
 import sqlite3
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Request, Response
+from fastapi import APIRouter, Query, Request, Response
 from pydantic import EmailStr, Field
 
 from .. import accounts, audit, limits
@@ -61,9 +61,16 @@ def list_users(conn: Db, _: OwnerPrincipal) -> dict[str, Any]:
 
 @router.get("/activity", summary="Everyone's activity, newest first (with addresses that have no account)")
 def all_activity(
-    conn: Db, _: OwnerPrincipal, before: int | None = None, failures: bool = False
+    conn: Db,
+    _: OwnerPrincipal,
+    before: int | None = None,
+    failures: bool = False,
+    limit: Annotated[int, Query(ge=1, le=200)] | None = None,
+    offset: Annotated[int, Query(ge=0)] = 0,
 ) -> dict[str, Any]:
-    return audit.page(conn, user_id=None, before=before, failures=failures, every_user=True)
+    return audit.page(
+        conn, user_id=None, before=before, failures=failures, every_user=True, limit=limit, offset=offset
+    )
 
 
 @router.get("/{user_id}", summary="One person, for the user window")
@@ -87,10 +94,16 @@ def get_user(user_id: str, conn: Db, _: OwnerPrincipal) -> dict[str, Any]:
 
 @router.get("/{user_id}/activity", summary="One person's activity, newest first")
 def user_activity(
-    user_id: str, conn: Db, _: OwnerPrincipal, before: int | None = None, failures: bool = False
+    user_id: str,
+    conn: Db,
+    _: OwnerPrincipal,
+    before: int | None = None,
+    failures: bool = False,
+    limit: Annotated[int, Query(ge=1, le=200)] | None = None,
+    offset: Annotated[int, Query(ge=0)] = 0,
 ) -> dict[str, Any]:
     _user(conn, user_id)
-    return audit.page(conn, user_id=user_id, before=before, failures=failures)
+    return audit.page(conn, user_id=user_id, before=before, failures=failures, limit=limit, offset=offset)
 
 
 class StatusChange(Strict):

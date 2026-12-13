@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.23.0
+
+- **Move and delete several charts at once.** The chart library has a tick box to the left of
+  each chart (and one at the top for every chart on the page). Under the list, *Move* puts the
+  ticked charts in a folder, a new folder or *Not in a folder*, and *Delete* removes them after an
+  "Are you sure?" prompt. New endpoints: `POST /api/v1/charts/move` and
+  `POST /api/v1/charts/remove`.
+- **Lists come a page at a time**, as in the other Studio Apps: as many rows as fit the window,
+  with Back, Next and a page number, and nothing to scroll. That's the chart library, Users, all
+  activity and Your activity, the midpoint sort, closest-to-exact and search tables (the sort
+  opens at the page with the pointer and follows it), the events list, the ephemeris and the chart
+  chooser. On a phone it's 10 to a page. *Show more* and *Load more* are gone.
+- Activity endpoints take `limit` and `offset` and then say how many there are in all (`total`);
+  `before` still works.
+
 ## 1.22.2
 
 - **Composite houses are always in order.** Each cusp was the nearer midpoint of the two charts'

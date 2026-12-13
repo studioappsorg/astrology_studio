@@ -14,11 +14,12 @@
  * SPDX-License-Identifier: MIT
  */
 
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useState } from 'preact/hooks';
 import { dm, midpointSort, onAxis, parseDegree, textGlyph, zodiac, type AxisItem, type SortRow } from '../astro';
 import { sizeLabel } from '../display';
 import { oneOf, usePref } from '../prefs';
 import { useView } from '../view';
+import { Pages } from './Pages';
 
 type Tab = 'sort' | 'search';
 const TABS: Array<[Tab, string]> = [['sort', 'Midpoint sort'], ['search', 'Search']];
@@ -107,18 +108,22 @@ function AxisTable({ items, name, pair }: {
 }) {
   if (!items.length) return <p class="muted small">Nothing within orb.</p>;
   return (
-    <table class="table table--compact data-table">
-      <thead><tr><th>Factor</th><th /><th>Orb</th></tr></thead>
-      <tbody>
-        {items.map((r) => (
-          <tr key={`${r.a}-${r.b}`} title={`${name(r)} at ${zodiac(r.lon)}`}>
-            <td>{pair(r)}</td>
-            <td>{name(r)}</td>
-            <td class="num">{dm(r.orb)}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <Pages items={items} row={33} head={38} of={items.map((r) => `${r.a}-${r.b}`).join()}>
+      {(shown) => (
+        <table class="table table--compact data-table">
+          <thead><tr><th>Factor</th><th /><th>Orb</th></tr></thead>
+          <tbody>
+            {shown.map((r) => (
+              <tr key={`${r.a}-${r.b}`} title={`${name(r)} at ${zodiac(r.lon)}`}>
+                <td>{pair(r)}</td>
+                <td>{name(r)}</td>
+                <td class="num">{dm(r.orb)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </Pages>
   );
 }
 
@@ -129,30 +134,26 @@ function SortTable({ rows, name, pair, near, modulus, onPick }: {
   // The row nearest the pointer is marked, so the sort reads from where you are.
   const gap = (r: SortRow) => { const d = Math.abs(r.dial - near) % modulus; return Math.min(d, modulus - d); };
   const nearest = rows.reduce<SortRow | null>((best, r) => (best === null || gap(r) < gap(best) ? r : best), null);
-  const box = useRef<HTMLDivElement>(null);
-  const key = nearest ? `${nearest.a}-${nearest.b}` : '';
-  // Keep the row at the pointer in view, so the sort reads from where you are.
-  useEffect(() => {
-    const row = box.current?.querySelector<HTMLElement>('tr.is-focus');
-    const area = box.current;
-    if (row && area) area.scrollTop = row.offsetTop - area.clientHeight / 2;
-  }, [key]);
+  // The page with the row at the pointer, so the sort reads from where you are.
+  const at = nearest ? rows.indexOf(nearest) : null;
   return (
-    <div class="sort-table" ref={box}>
-      <table class="table table--compact data-table">
-        <thead><tr><th>Dial</th><th>Factor</th><th /></tr></thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={`${r.a}-${r.b}`} class={`${r.b ? '' : 'is-factor'}${r === nearest ? ' is-focus' : ''}`}
-                onClick={() => onPick(r)} style={{ cursor: 'pointer' }} title={`${name(r)} at ${zodiac(r.lon)}`}>
-              <td class="num">{dm(r.dial)}</td>
-              <td>{pair(r)}</td>
-              <td>{name(r)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <Pages items={rows} row={33} head={38} of={`${modulus}|${rows.length}`} focus={at}>
+      {(shown) => (
+        <table class="table table--compact data-table sort-table">
+          <thead><tr><th>Dial</th><th>Factor</th><th /></tr></thead>
+          <tbody>
+            {shown.map((r) => (
+              <tr key={`${r.a}-${r.b}`} class={`${r.b ? '' : 'is-factor'}${r === nearest ? ' is-focus' : ''}`}
+                  onClick={() => onPick(r)} style={{ cursor: 'pointer' }} title={`${name(r)} at ${zodiac(r.lon)}`}>
+                <td class="num">{dm(r.dial)}</td>
+                <td>{pair(r)}</td>
+                <td>{name(r)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </Pages>
   );
 }
 
@@ -188,21 +189,23 @@ function ExactTable({ rows, name, pair, onPick }: {
 }) {
   if (!rows.length) return <p class="muted small">No midpoints within orb of a factor.</p>;
   return (
-    <div class="sort-table">
-      <table class="table table--compact data-table">
-        <thead><tr><th>Midpoint</th><th /><th>Factor</th><th class="num">Orb</th></tr></thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={`${r.a}-${r.b}`} onClick={() => onPick(r)} style={{ cursor: 'pointer' }}
-                title={`${name(r)} = ${name(r.to)}, ${dm(r.orb)} from exact`}>
-              <td>{pair(r)}</td>
-              <td class="muted">=</td>
-              <td>{pair(r.to)} {name(r.to)}</td>
-              <td class="num">{dm(r.orb)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <Pages items={rows} row={33} head={38} of={String(rows.length)}>
+      {(shown) => (
+        <table class="table table--compact data-table sort-table">
+          <thead><tr><th>Midpoint</th><th /><th>Factor</th><th class="num">Orb</th></tr></thead>
+          <tbody>
+            {shown.map((r) => (
+              <tr key={`${r.a}-${r.b}`} onClick={() => onPick(r)} style={{ cursor: 'pointer' }}
+                  title={`${name(r)} = ${name(r.to)}, ${dm(r.orb)} from exact`}>
+                <td>{pair(r)}</td>
+                <td class="muted">=</td>
+                <td>{pair(r.to)} {name(r.to)}</td>
+                <td class="num">{dm(r.orb)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </Pages>
   );
 }

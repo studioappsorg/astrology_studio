@@ -11,9 +11,10 @@
  * SPDX-License-Identifier: MIT
  */
 
-import { useEffect, useState } from 'preact/hooks';
-import { api, PERIODS, type ActivityEvent, type ActivityPage, type Limits, type Period, type Usage } from '../api';
-import { describe, Field, formatDate, Notice } from '../ui';
+import { useState } from 'preact/hooks';
+import { api, PERIODS, type ActivityEvent, type Limits, type Period, type Usage } from '../api';
+import { Field, formatDate } from '../ui';
+import { ServerPages } from './Pages';
 
 const EVENTS: Record<string, string> = {
   login: 'Log in',
@@ -66,45 +67,34 @@ const PERIOD_NOW: Record<Period, string> = { hour: 'this hour', day: 'today', we
 
 export function Activity({ path, everyone = false }: { path: string; everyone?: boolean }) {
   const [failures, setFailures] = useState(false);
-  const [events, setEvents] = useState<ActivityEvent[] | null>(null);
-  const [next, setNext] = useState<number | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const load = (before: number | null, reset: boolean) => {
-    const query = new URLSearchParams();
-    if (before) query.set('before', String(before));
-    if (failures) query.set('failures', 'true');
-    api<ActivityPage>(`${path}?${query}`)
-      .then((page) => { setEvents((shown) => [...(reset || !shown ? [] : shown), ...page.data]); setNext(page.next); })
-      .catch((e: unknown) => setError(describe(e)));
-  };
-  useEffect(() => { setEvents(null); load(null, true); }, [path, failures]);
+  const load = (limit: number, offset: number) =>
+    api<{ data: ActivityEvent[]; total: number }>(`${path}?limit=${limit}&offset=${offset}${failures ? '&failures=true' : ''}`);
   return (
     <div class="activity">
       <div class="segmented" role="group" aria-label="Show">
         <button type="button" aria-pressed={!failures} class={!failures ? 'is-active' : ''} onClick={() => setFailures(false)}>All</button>
         <button type="button" aria-pressed={failures} class={failures ? 'is-active' : ''} onClick={() => setFailures(true)}>Failures only</button>
       </div>
-      {error && <Notice tone="error">{error}</Notice>}
-      {events && events.length === 0 && <p class="muted">Nothing yet.</p>}
-      {events && events.length > 0 && (
-        <table class="table activity__table">
-          <thead>
-            <tr><th>When</th>{everyone && <th>Who</th>}<th>What</th><th>Result</th><th>From</th></tr>
-          </thead>
-          <tbody>
-            {events.map((e) => (
-              <tr key={e.id} class={e.failed ? 'is-failed' : ''}>
-                <td>{formatDate(e.at)}</td>
-                {everyone && <td>{e.email || '—'}{e.user_id === null && <span class="muted small"> (no account)</span>}</td>}
-                <td>{EVENTS[e.event] ?? e.event}{e.detail && <span class="muted small"> · {e.detail}</span>}</td>
-                <td>{OUTCOMES[e.outcome] ?? e.outcome}</td>
-                <td class="small" title={e.user_agent}>{e.ip || '—'}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-      {next && <button type="button" class="btn" onClick={() => load(next, false)}>Load more</button>}
+      <ServerPages of={`${path}|${failures}`} load={load} row={47} head={42} empty={<p class="muted">Nothing yet.</p>}>
+        {(events) => (
+          <table class="table activity__table">
+            <thead>
+              <tr><th>When</th>{everyone && <th>Who</th>}<th>What</th><th>Result</th><th>From</th></tr>
+            </thead>
+            <tbody>
+              {events.map((e) => (
+                <tr key={e.id} class={e.failed ? 'is-failed' : ''}>
+                  <td>{formatDate(e.at)}</td>
+                  {everyone && <td>{e.email || '—'}{e.user_id === null && <span class="muted small"> (no account)</span>}</td>}
+                  <td>{EVENTS[e.event] ?? e.event}{e.detail && <span class="muted small"> · {e.detail}</span>}</td>
+                  <td>{OUTCOMES[e.outcome] ?? e.outcome}</td>
+                  <td class="small" title={e.user_agent}>{e.ip || '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </ServerPages>
     </div>
   );
 }

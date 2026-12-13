@@ -24,6 +24,7 @@ import { useDefaults } from '../defaults';
 import { Button, Checkbox, Field, Notice, useSubmit } from '../ui';
 import { useView } from '../view';
 import { Modal, ModalBody, ModalFooter } from './Modal';
+import { Pages } from './Pages';
 import { date as fmtDate, time as fmtTime } from '../fmt';
 import { plainWording } from '../hosted';
 
@@ -164,8 +165,7 @@ function SavedList({ tabs, charts, onPicked, onCancel }: {
       const derived = c.derived.filter((d) => own || hit(`${d.name} ${d.date ?? ''}`));
       return { c, own, derived };
     })
-    .filter((m) => m.own || m.derived.length > 0)
-    .slice(0, 60);
+    .filter((m) => m.own || m.derived.length > 0);
   return (
     <>
     <ModalBody>
@@ -173,29 +173,35 @@ function SavedList({ tabs, charts, onPicked, onCancel }: {
     <div class="slot-list">
       <input type="search" class="slot-list__search" placeholder="Search your charts" value={q} aria-label="Search your charts"
              onInput={(e) => setQ(e.currentTarget.value)} />
-      <ul>
-        {charts === null && <li class="muted small">Loading…</li>}
-        {charts !== null && matches.length === 0 && <li class="muted small">No charts match</li>}
-        {matches.map(({ c, derived }) => (
-          <li key={c.id}>
-            <button type="button" onClick={() => onPicked({ id: c.id, derived: false })}>
-              <strong>{c.name}{c.tags.map((t) => <span key={t} class="badge">{t}</span>)}</strong>
-              <small>{[fmtDate(c.date), c.time_unknown ? '' : fmtTime(c.time), c.place].filter(Boolean).join(' · ')}</small>
-            </button>
-            {derived.length > 0 && (
-              <ul class="slot-list__derived">
-                {derived.map((d) => (
-                  <li key={d.id}>
-                    <button type="button" onClick={() => onPicked({ id: d.id, derived: true, parent: c.id })}>
-                      <span>{d.name.startsWith(`${c.name} — `) ? d.name.slice(c.name.length + 3) : d.name}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </li>
-        ))}
-      </ul>
+      {charts === null && <p class="muted small">Loading…</p>}
+      {charts !== null && matches.length === 0 && <p class="muted small">No charts match</p>}
+      {matches.length > 0 && (
+        <Pages items={matches} row={50} head={0} of={q}>
+          {(shown) => (
+            <ul>
+            {shown.map(({ c, derived }) => (
+              <li key={c.id}>
+                <button type="button" onClick={() => onPicked({ id: c.id, derived: false })}>
+                  <strong>{c.name}{c.tags.map((t) => <span key={t} class="badge">{t}</span>)}</strong>
+                  <small>{[fmtDate(c.date), c.time_unknown ? '' : fmtTime(c.time), c.place].filter(Boolean).join(' · ')}</small>
+                </button>
+                {derived.length > 0 && (
+                  <ul class="slot-list__derived">
+                    {derived.map((d) => (
+                      <li key={d.id}>
+                        <button type="button" onClick={() => onPicked({ id: d.id, derived: true, parent: c.id })}>
+                          <span>{d.name.startsWith(`${c.name} — `) ? d.name.slice(c.name.length + 3) : d.name}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            ))}
+            </ul>
+          )}
+        </Pages>
+      )}
     </div>
     </ModalBody>
     <ModalFooter><Button onClick={onCancel}>Cancel</Button></ModalFooter>
