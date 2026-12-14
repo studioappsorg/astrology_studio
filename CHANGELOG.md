@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.28.0
+
+- **The Overview is in tabs**, so nothing needs scrolling: *Balance* (first), *Sun, Moon & rising*,
+  *Houses*, and *Patterns & rulers*. The tab you're on is remembered.
+- **Elements and modalities is split in two** after the Total column: the table (with its notes)
+  and, beside it, its own *Chart signature* card with the polarity.
+
 ## 1.27.0
 
 - **Planetary tips** in My View → Charts & dials: what hovering a body on the wheel or dial shows.

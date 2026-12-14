@@ -998,9 +998,21 @@ def test_overview_tab(page: Page) -> None:
     assert tabs.nth(0).get_attribute("aria-label") == "Chart"
     assert tabs.nth(1).get_attribute("aria-label") == "Overview"
     tabs.nth(1).click()
-    expect(p.get_by_text("Chart signature")).to_be_visible()
-    for heading in ("Elements and modalities", "Chart shape", "Patterns", "Dignities and rulerships"):
-        expect(p.locator(".report__section", has_text=heading)).to_be_visible()
+    # In tabs, so nothing scrolls: Balance first, with the table and the signature side by side.
+    overview = p.get_by_role("tablist", name="Overview")
+    expected = {
+        "Balance": ("Elements and modalities", "Chart signature"),
+        "Sun, Moon & rising": ("Sun, Moon, Ascendant and chart ruler", "Chart shape"),
+        "Houses": ("Hemispheres and houses",),
+        "Patterns & rulers": ("Patterns", "Dignities and rulerships"),
+    }
+    for name, headings in expected.items():
+        overview.get_by_role("tab", name=name).click()
+        for heading in headings:
+            expect(p.locator(".report__section", has_text=heading).first).to_be_visible()
+        area = "document.querySelector('.workspace__report')"
+        assert p.evaluate(f"{area}.scrollHeight - {area}.clientHeight") <= 1, f"{name} scrolls"
+    overview.get_by_role("tab", name="Balance").click()
     total = p.locator(".em-table__totals .em-table__total")
     expect(total).to_have_text("10")
     p.get_by_label("What to count").select_option("angles")

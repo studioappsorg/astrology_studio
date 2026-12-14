@@ -7,7 +7,9 @@
  * the basics read before anything else. Elements and modalities and the chart signature,
  * polarity, the Sun, Moon and rising sign with the chart ruler, the Moon's phase and sect,
  * hemispheres and house types, the chart's shape, stelliums and aspect patterns, and dignities,
- * receptions and the final dispositor. The working is in overview.ts.
+ * receptions and the final dispositor, in tabs so nothing needs scrolling: Balance (elements and
+ * modalities, the chart signature), Sun, Moon & rising (with the chart's shape), Houses, and
+ * Patterns & rulers. The working is in overview.ts.
  *
  * Copyright (c) 2026 Gavin Melhuish
  * MIT License; see LICENSE in the project root.
@@ -22,7 +24,7 @@ import {
   moonPhase, patterns, PLANETS, rulerOf, rulership, shape, SHAPES, SIGN_NAMES, stelliums, unaspected,
   type Balance, type Counting, type Rulers,
 } from '../overview';
-import { usePref } from '../prefs';
+import { oneOf, usePref } from '../prefs';
 
 export interface OverviewChart {
   name: string;
@@ -45,6 +47,11 @@ const PHASE_MEANING: Record<string, string> = {
   'Last quarter': 'reorienting, questioning, changing direction',
   Balsamic: 'completing, letting go, preparing for something new',
 };
+type OverviewTab = 'balance' | 'core' | 'houses' | 'patterns';
+const OVERVIEW_TABS: Array<[OverviewTab, string]> = [
+  ['balance', 'Balance'], ['core', 'Sun, Moon & rising'], ['houses', 'Houses'], ['patterns', 'Patterns & rulers'],
+];
+
 const SHAPE_HINT = 'Marc Edmund Jones’s seven patterns, from how the ten planets are spread round the wheel.';
 
 /** The counting and rulership choices, remembered for each person (the client sheet uses the counting too). */
@@ -100,6 +107,7 @@ export function OverviewReport({ chart, shown, glyphs, label, choice, focus, onF
   choice?: ComponentChildren; focus: string | null; onFocus: (k: string | null) => void;
 }) {
   const { counting, setCounting, rulers, setRulers } = useOverviewChoices();
+  const [tab, setTab] = usePref<OverviewTab>('overview-tab', 'balance', oneOf<OverviewTab>('balance', 'core', 'houses', 'patterns'));
   const { points } = chart;
   const glyph = (k: string) => (
     <span class={`glyph ov-glyph${focus === k ? ' is-focus' : ''}`} title={label(k)}
@@ -191,13 +199,29 @@ export function OverviewReport({ chart, shown, glyphs, label, choice, focus, onF
         <div class="report__tools">{tools}</div>
       </header>
 
-      <div class="overview__cards">
-        <section class="report__card overview__wide" aria-labelledby="ov-balance">
-          <h3 class="report__section" id="ov-balance">Elements and modalities</h3>
-          <div class="ov-balance">
-            <BalanceTable result={result} glyph={glyph} />
-            <div class="ov-signature">
-              <p class="ov-signature__label">Chart signature</p>
+      <nav class="tabs overview__tabs" role="tablist" aria-label="Overview">
+        {OVERVIEW_TABS.map(([t, l]) => (
+          <button key={t} type="button" role="tab" aria-selected={tab === t} class={`tabs__tab${tab === t ? ' is-active' : ''}`}
+                  onClick={() => setTab(t)}>{l}</button>
+        ))}
+      </nav>
+
+      <div class={`overview__cards overview__cards--${tab}`} role="tabpanel">
+        {tab === 'balance' && (
+          <>
+            <section class="report__card" aria-labelledby="ov-balance">
+              <h3 class="report__section" id="ov-balance">Elements and modalities</h3>
+              <BalanceTable result={result} glyph={glyph} />
+              <ul class="ov-notes">
+                {notes.map((n) => <li key={n}>{n}</li>)}
+                {result.singletons.map((s) => (
+                  <li key={`${s.kind}-${s.key}`}>{glyph(s.key)} {label(s.key)} is the only planet in {s.kind === 'element' ? ELEMENT_NAMES[s.index]!.toLowerCase() : `a ${MODALITY_NAMES[s.index]!.toLowerCase()} sign`}: a <em>singleton</em>, which carries that quality for the whole chart.</li>
+                ))}
+              </ul>
+              <p class="muted small">Counted: {COUNTING_NOTES[counting]}. Elements are also called triplicities, modalities quadruplicities.</p>
+            </section>
+            <section class="report__card ov-signature" aria-labelledby="ov-signature">
+              <h3 class="report__section" id="ov-signature">Chart signature</h3>
               <p class="ov-signature__signs">{result.signature.signs.map((s) => <span key={s}>{signGlyph(s)}</span>)}</p>
               <p class="ov-signature__text">{signatureText(result)}</p>
               <p class="muted small">
@@ -209,57 +233,51 @@ export function OverviewReport({ chart, shown, glyphs, label, choice, focus, onF
                 {pair('Active', [...result.elements[0]!.keys, ...result.elements[2]!.keys], 'Receptive', [...result.elements[1]!.keys, ...result.elements[3]!.keys],
                   'Polarity: fire and air are active and outgoing; earth and water receptive and inward.')}
               </div>
-            </div>
-          </div>
-          <ul class="ov-notes">
-            {notes.map((n) => <li key={n}>{n}</li>)}
-            {result.singletons.map((s) => (
-              <li key={`${s.kind}-${s.key}`}>{glyph(s.key)} {label(s.key)} is the only planet in {s.kind === 'element' ? ELEMENT_NAMES[s.index]!.toLowerCase() : `a ${MODALITY_NAMES[s.index]!.toLowerCase()} sign`}: a <em>singleton</em>, which carries that quality for the whole chart.</li>
-            ))}
-          </ul>
-          <p class="muted small">Counted: {COUNTING_NOTES[counting]}. Elements are also called triplicities, modalities quadruplicities.</p>
-        </section>
-
-        <section class="report__card" aria-labelledby="ov-core">
-          <h3 class="report__section" id="ov-core">Sun, Moon, Ascendant and chart ruler</h3>
-          <dl class="ov-facts">
-            {points.sun && <><dt>{glyph('sun')} Sun</dt><dd>{where('sun')}</dd></>}
-            {points.moon && <><dt>{glyph('moon')} Moon</dt><dd>{where('moon')}</dd></>}
-            {asc && <><dt>AC Ascendant</dt><dd>{where('asc')}{chart.timeUnknown && <span class="muted"> (birth time unknown)</span>}</dd></>}
-            {ruler && (
-              <>
-                <dt>Chart ruler</dt>
-                <dd>
-                  {glyph(ruler)} {label(ruler)} in {where(ruler)}
-                  {modernRuler !== ruler && <> · modern {glyph(modernRuler!)} {label(modernRuler!)} in {where(modernRuler!)}</>}
-                </dd>
-              </>
-            )}
-            {phase && (
-              <>
-                <dt>Moon phase</dt>
-                <dd>{phase.name} ({phase.waxing ? 'waxing' : 'waning'}, {Math.round(phase.angle)}° ahead of the Sun): {PHASE_MEANING[phase.name]}</dd>
-              </>
-            )}
-            {cusps && points.sun && <><dt>Sect</dt><dd>{isDayChart(points.sun.lon, cusps) ? 'Day chart: the Sun above the horizon' : 'Night chart: the Sun below the horizon'}</dd></>}
-            <dt>Retrograde</dt><dd>{retro.length ? glyphs_(retro) : 'none'}</dd>
-          </dl>
-          <p class="muted small">The chart ruler rules the sign on the Ascendant; its sign and house colour the whole chart.</p>
-        </section>
-
-        <section class="report__card" aria-labelledby="ov-shape">
-          <h3 class="report__section" id="ov-shape">Chart shape</h3>
-          {form ? (
-            <>
-              <p class="ov-shape__name">{form.name}</p>
-              <p>{SHAPES[form.name]}</p>
-              {form.key && <p>{form.role === 'handle' ? 'Handle' : 'Leading planet'}: {glyph(form.key)} {label(form.key)} in {where(form.key)}</p>}
-              <p class="muted small">{SHAPE_HINT}</p>
-            </>
-          ) : <p class="muted small">Switch on at least five planets to see the chart's shape.</p>}
-        </section>
-
-        {h ? (
+            </section>
+          </>
+        )}
+        {tab === 'core' && (
+          <>
+            <section class="report__card" aria-labelledby="ov-core">
+              <h3 class="report__section" id="ov-core">Sun, Moon, Ascendant and chart ruler</h3>
+              <dl class="ov-facts">
+                {points.sun && <><dt>{glyph('sun')} Sun</dt><dd>{where('sun')}</dd></>}
+                {points.moon && <><dt>{glyph('moon')} Moon</dt><dd>{where('moon')}</dd></>}
+                {asc && <><dt>AC Ascendant</dt><dd>{where('asc')}{chart.timeUnknown && <span class="muted"> (birth time unknown)</span>}</dd></>}
+                {ruler && (
+                  <>
+                    <dt>Chart ruler</dt>
+                    <dd>
+                      {glyph(ruler)} {label(ruler)} in {where(ruler)}
+                      {modernRuler !== ruler && <> · modern {glyph(modernRuler!)} {label(modernRuler!)} in {where(modernRuler!)}</>}
+                    </dd>
+                  </>
+                )}
+                {phase && (
+                  <>
+                    <dt>Moon phase</dt>
+                    <dd>{phase.name} ({phase.waxing ? 'waxing' : 'waning'}, {Math.round(phase.angle)}° ahead of the Sun): {PHASE_MEANING[phase.name]}</dd>
+                  </>
+                )}
+                {cusps && points.sun && <><dt>Sect</dt><dd>{isDayChart(points.sun.lon, cusps) ? 'Day chart: the Sun above the horizon' : 'Night chart: the Sun below the horizon'}</dd></>}
+                <dt>Retrograde</dt><dd>{retro.length ? glyphs_(retro) : 'none'}</dd>
+              </dl>
+              <p class="muted small">The chart ruler rules the sign on the Ascendant; its sign and house colour the whole chart.</p>
+            </section>
+            <section class="report__card" aria-labelledby="ov-shape">
+              <h3 class="report__section" id="ov-shape">Chart shape</h3>
+              {form ? (
+                <>
+                  <p class="ov-shape__name">{form.name}</p>
+                  <p>{SHAPES[form.name]}</p>
+                  {form.key && <p>{form.role === 'handle' ? 'Handle' : 'Leading planet'}: {glyph(form.key)} {label(form.key)} in {where(form.key)}</p>}
+                  <p class="muted small">{SHAPE_HINT}</p>
+                </>
+              ) : <p class="muted small">Switch on at least five planets to see the chart's shape.</p>}
+            </section>
+          </>
+        )}
+        {tab === 'houses' && (h ? (
           <section class="report__card" aria-labelledby="ov-houses">
             <h3 class="report__section" id="ov-houses">Hemispheres and houses</h3>
             {chart.timeUnknown && <p class="muted small">The birth time is unknown, so these are for noon and may not be right.</p>}
@@ -284,46 +302,48 @@ export function OverviewReport({ chart, shown, glyphs, label, choice, focus, onF
             <h3 class="report__section">Hemispheres and houses</h3>
             <p class="muted small">This chart has no houses.</p>
           </section>
+        ))}
+        {tab === 'patterns' && (
+          <>
+            <section class="report__card" aria-labelledby="ov-patterns">
+              <h3 class="report__section" id="ov-patterns">Patterns</h3>
+              <ul class="ov-list">
+                {found.map((p) => (
+                  <li key={`${p.name}-${p.keys.join()}`}>
+                    <strong>{p.name}</strong> {glyphs_(p.keys)}
+                    {p.apex && <span class="muted"> · {p.name === 'Kite' ? 'tail' : 'apex'} {glyph(p.apex)} {label(p.apex)}</span>}
+                  </li>
+                ))}
+                {signStelliums.map((s) => <li key={`s${s.at}`}><strong>Stellium in {SIGN_NAMES[s.at]}</strong> {glyphs_(s.keys)}</li>)}
+                {houseStelliums.map((s) => <li key={`h${s.at}`}><strong>Stellium in the {ORDINAL[s.at]} house</strong> {glyphs_(s.keys)}</li>)}
+                {lonely.map((k) => <li key={`u${k}`}><strong>Unaspected</strong> {glyph(k)} {label(k)}: no major aspect, so it tends to act on its own.</li>)}
+                {!found.length && !signStelliums.length && !houseStelliums.length && !lonely.length && <li class="muted">No major patterns.</li>}
+              </ul>
+              <p class="muted small">
+                Grand trines, kites, grand crosses, mystic rectangles, T-squares and yods, found with your aspects and orbs; a stellium is
+                three or more planets in one sign or house.
+              </p>
+            </section>
+            <section class="report__card" aria-labelledby="ov-rulers">
+              <h3 class="report__section" id="ov-rulers">Dignities and rulerships</h3>
+              <dl class="ov-facts">
+                <dt>Dignities</dt>
+                <dd>{digs.length ? digs.map((d) => <span key={d.key} class="ov-chip">{glyph(d.key)} {label(d.key)}: {d.dignity}</span>) : 'none'}</dd>
+                <dt>Mutual receptions</dt>
+                <dd>{rule.receptions.length ? rule.receptions.map(([a, b]) => <span key={a + b} class="ov-chip">{glyph(a)} {label(a)} and {glyph(b)} {label(b)}</span>) : 'none'}</dd>
+                <dt>Final dispositor</dt>
+                <dd>
+                  {rule.final ? <>{glyph(rule.final)} {label(rule.final)}: every chain of rulers leads back to it.</>
+                    : rule.own.length ? <>None. In their own signs: {glyphs_(rule.own)}</> : 'None: the rulers go round in circles.'}
+                </dd>
+              </dl>
+              <p class="muted small">
+                Dom domicile, Exalt exaltation, Detr detriment, Fall fall. A planet's dispositor is the ruler of the sign it's in; two planets
+                in each other's signs are in mutual reception. Using {rulers} rulers.
+              </p>
+            </section>
+          </>
         )}
-
-        <section class="report__card" aria-labelledby="ov-patterns">
-          <h3 class="report__section" id="ov-patterns">Patterns</h3>
-          <ul class="ov-list">
-            {found.map((p) => (
-              <li key={`${p.name}-${p.keys.join()}`}>
-                <strong>{p.name}</strong> {glyphs_(p.keys)}
-                {p.apex && <span class="muted"> · {p.name === 'Kite' ? 'tail' : 'apex'} {glyph(p.apex)} {label(p.apex)}</span>}
-              </li>
-            ))}
-            {signStelliums.map((s) => <li key={`s${s.at}`}><strong>Stellium in {SIGN_NAMES[s.at]}</strong> {glyphs_(s.keys)}</li>)}
-            {houseStelliums.map((s) => <li key={`h${s.at}`}><strong>Stellium in the {ORDINAL[s.at]} house</strong> {glyphs_(s.keys)}</li>)}
-            {lonely.map((k) => <li key={`u${k}`}><strong>Unaspected</strong> {glyph(k)} {label(k)}: no major aspect, so it tends to act on its own.</li>)}
-            {!found.length && !signStelliums.length && !houseStelliums.length && !lonely.length && <li class="muted">No major patterns.</li>}
-          </ul>
-          <p class="muted small">
-            Grand trines, kites, grand crosses, mystic rectangles, T-squares and yods, found with your aspects and orbs; a stellium is
-            three or more planets in one sign or house.
-          </p>
-        </section>
-
-        <section class="report__card" aria-labelledby="ov-rulers">
-          <h3 class="report__section" id="ov-rulers">Dignities and rulerships</h3>
-          <dl class="ov-facts">
-            <dt>Dignities</dt>
-            <dd>{digs.length ? digs.map((d) => <span key={d.key} class="ov-chip">{glyph(d.key)} {label(d.key)}: {d.dignity}</span>) : 'none'}</dd>
-            <dt>Mutual receptions</dt>
-            <dd>{rule.receptions.length ? rule.receptions.map(([a, b]) => <span key={a + b} class="ov-chip">{glyph(a)} {label(a)} and {glyph(b)} {label(b)}</span>) : 'none'}</dd>
-            <dt>Final dispositor</dt>
-            <dd>
-              {rule.final ? <>{glyph(rule.final)} {label(rule.final)}: every chain of rulers leads back to it.</>
-                : rule.own.length ? <>None. In their own signs: {glyphs_(rule.own)}</> : 'None: the rulers go round in circles.'}
-            </dd>
-          </dl>
-          <p class="muted small">
-            Dom domicile, Exalt exaltation, Detr detriment, Fall fall. A planet's dispositor is the ruler of the sign it's in; two planets
-            in each other's signs are in mutual reception. Using {rulers} rulers.
-          </p>
-        </section>
       </div>
     </div>
   );
