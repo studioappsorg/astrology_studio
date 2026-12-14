@@ -11,7 +11,7 @@
 
 [project]
 name = "astrologystudio"
-version = "1.23.0"
+version = "1.24.0"
 description = "Astrology charts and cosmobiology, self-hosted. Calculations by ephemeralREST."
 readme = "README.md"
 license = "MIT"

@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.24.0
+
+- **Heavier house lines on the wheel.** The intermediate cusps are a little thicker, and the
+  angular cusps and the AC/MC lines thicker again so they still stand out.
+- **The panel says how the chart is worked out**: under the chart's name, its zodiac and house
+  system, e.g. "Tropical · Placidus houses" (Whole Sign on the Hellenistic chart, the ayanamsa for
+  a sidereal one).
+- **Houses tab** beside Positions in the panel: the twelve cusps, in the zodiac and as
+  longitudes. Not shown on a dial, which has no houses. The tab you chose is remembered.
+
 ## 1.23.0
 
 - **Move and delete several charts at once.** The chart library has a tick box to the left of
