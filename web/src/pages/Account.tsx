@@ -2,10 +2,8 @@
  * AstrologyStudio ·
  * web/src/pages/Account.tsx
  *
- * Your account:
- *
- * your password (or ephemeralREST sign-in), your ephemeralREST key, and downloading or deleting
- * your data.
+ * Your account, in tabs that fit the screen: your ephemeralREST key, your password (or
+ * ephemeralREST sign-in), your activity, downloading your data, and deleting your account.
  *
  * Copyright (c) 2026 Gavin Melhuish
  * MIT License; see LICENSE in the project root.
@@ -20,9 +18,64 @@ import { Modal, ModalBody, ModalFooter } from '../components/Modal';
 import { useSession } from '../session';
 import { Button, Checkbox, describe, Field, formatDate, Loading, Notice, PageHeader, useLoad, useSubmit } from '../ui';
 import { plainWording } from '../hosted';
+import { oneOf } from '../prefs';
 
+type Section = 'key' | 'password' | 'activity' | 'data' | 'delete';
+const isSection = oneOf<Section>('key', 'password', 'activity', 'data', 'delete');
+
+/** Your account, a tab at a time so nothing scrolls. The tab is kept in the address
+ * (?section=password), so a reload or a link opens on it. */
 export function Account() {
   const { session } = useSession();
+  const owner = session.user.is_owner;
+  const sections: Array<[Section, string]> = [
+    ['key', plainWording() ? 'Your charts' : 'ephemeralREST key'],
+    ['password', 'Password'],
+    ['activity', 'Activity'],
+    ['data', 'Your data'],
+    ...(!owner ? [['delete', 'Delete account'] as [Section, string]] : []),
+  ];
+  const [chosen, setChosen] = useState<Section>(() => {
+    const wanted = new URLSearchParams(location.search).get('section');
+    return isSection(wanted) ? wanted : 'key';
+  });
+  const section = sections.some(([key]) => key === chosen) ? chosen : 'key';
+  const choose = (next: Section) => {
+    setChosen(next);
+    const url = new URL(location.href);
+    if (next === 'key') url.searchParams.delete('section');
+    else url.searchParams.set('section', next);
+    history.replaceState(null, '', url.pathname + url.search);
+  };
+
+  return (
+    <div class="fill-page account">
+      <PageHeader title="Your account" intro={`Logged in as ${session.user.email}.`} />
+      <nav class="tabs" role="tablist" aria-label="Your account">
+        {sections.map(([key, label]) => (
+          <button key={key} type="button" role="tab" aria-selected={section === key} class={section === key ? 'is-active' : ''}
+                  onClick={() => choose(key)}>{label}</button>
+        ))}
+      </nav>
+      <section class="card fill-card account__panel" role="tabpanel" aria-label={sections.find(([key]) => key === section)?.[1]}>
+        {section === 'key' && (plainWording() ? <BringCharts /> : <EphemeralKey />)}
+        {section === 'password' && <Password ephemeral={session.user.signs_in_with === 'ephemeral'} />}
+        {section === 'activity' && (
+          <>
+            {!owner && <YourUsage />}
+            <p class="muted">Logins and changes to your account, newest first. Something you don't recognise? Change your password.</p>
+            <Activity path="/account/activity" />
+          </>
+        )}
+        {section === 'data' && <YourData />}
+        {section === 'delete' && <DeleteAccount ephemeral={session.user.signs_in_with === 'ephemeral'} email={session.user.email} />}
+      </section>
+    </div>
+  );
+}
+
+/** Change your password here, or (logging in with ephemeralREST) where it's kept. */
+function Password({ ephemeral }: { ephemeral: boolean }) {
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [done, setDone] = useState(false);
@@ -33,57 +86,29 @@ export function Account() {
     setNext('');
     setDone(true);
   });
-
+  if (ephemeral) return (
+    <div class="account__narrow">
+      <h2>Password</h2>
+      <p class="muted">
+        {plainWording()
+          ? 'Your password is kept with your account on the sign-in site, the one the emailed links took you to. Change it there, or use its "Forgot password".'
+          : <>You log in with your ephemeralREST account, so your password is kept by ephemeralREST. Change it there
+            (or use "Forgot password" on its site); then use the new one here. Your key is renewed each time you log in.</>}
+      </p>
+    </div>
+  );
   return (
-    <>
-      <PageHeader title="Your account" intro={`Logged in as ${session.user.email}.`} />
-      {plainWording() ? <BringCharts /> : <EphemeralKey />}
-      {session.user.signs_in_with === 'ephemeral' ? (
-        <section class="card form-card">
-          <h2>Password</h2>
-          <p class="muted">
-            {plainWording()
-              ? 'Your password is kept with your account on the sign-in site, the one the emailed links took you to. Change it there, or use its "Forgot password".'
-              : <>You log in with your ephemeralREST account, so your password is kept by ephemeralREST. Change it there
-                (or use "Forgot password" on its site); then use the new one here. Your key is renewed each time you log in.</>}
-          </p>
-        </section>
-      ) : (
-      <form class="card form-card" onSubmit={onSubmit}>
-        <h2>Change password</h2>
-        {error && <Notice tone="error">{error}</Notice>}
-        {done && <Notice tone="success">Password changed. You've been logged out on your other devices.</Notice>}
-        <Field
-          label="Current password"
-          type="password"
-          value={current}
-          onValue={setCurrent}
-          autoComplete="current-password"
-          required
-        />
-        <Field
-          label="New password"
-          type="password"
-          value={next}
-          onValue={setNext}
-          autoComplete="new-password"
-          hint="At least 10 characters."
-          required
-        />
-        <div class="actions">
-          <Button type="submit" variant="primary" busy={busy}>Change password</Button>
-        </div>
-      </form>
-      )}
-      {!session.user.is_owner && <YourUsage />}
-      <section class="card">
-        <h2>Your activity</h2>
-        <p class="muted">Logins and changes to your account, newest first. Something you don't recognise? Change your password.</p>
-        <Activity path="/account/activity" />
-      </section>
-      <YourData />
-      {!session.user.is_owner && <DeleteAccount ephemeral={session.user.signs_in_with === 'ephemeral'} email={session.user.email} />}
-    </>
+    <form class="form account__narrow" onSubmit={onSubmit}>
+      <h2>Change password</h2>
+      {error && <Notice tone="error">{error}</Notice>}
+      {done && <Notice tone="success">Password changed. You've been logged out on your other devices.</Notice>}
+      <Field label="Current password" type="password" value={current} onValue={setCurrent} autoComplete="current-password" required />
+      <Field label="New password" type="password" value={next} onValue={setNext} autoComplete="new-password"
+             hint="At least 10 characters." required />
+      <div class="actions">
+        <Button type="submit" variant="primary" busy={busy}>Change password</Button>
+      </div>
+    </form>
   );
 }
 
@@ -92,26 +117,28 @@ function YourUsage() {
   const [usage] = useLoad(() => api<Usage>('/account/usage'));
   if (usage.state !== 'ready' || Object.values(usage.data.periods).every((p) => p.limit === null)) return null;
   return (
-    <section class="card form-card">
+    <div class="account__usage">
       <h2>Your limits</h2>
       <p class="muted">How many new calculations this site makes for you. Looking at charts you've already opened doesn't count.</p>
       <UsageLines usage={usage.data} />
-    </section>
+    </div>
   );
 }
 
 /** A copy of everything kept here for you, as one file. */
 function YourData() {
   return (
-    <section class="card form-card">
-      <h2>Your data</h2>
-      <p class="muted">
-        Download a copy of everything AstrologyStudio keeps for you: your chart list with birth details, notes, folders,
-        ratings and tags, your activity, and all your settings, themes, layouts and presets. It's one JSON file.
-      </p>
-      <div class="actions"><a class="btn" href="/api/v1/account/export" download>Download my data</a></div>
-      <Organisation />
-    </section>
+    <div class="account-columns">
+      <div>
+        <h2>Download my data</h2>
+        <p class="muted">
+          A copy of everything AstrologyStudio keeps for you: your chart list with birth details, notes, folders,
+          ratings and tags, your activity, and all your settings, themes, layouts and presets. It's one JSON file.
+        </p>
+        <div class="actions"><a class="btn" href="/api/v1/account/export" download>Download my data</a></div>
+      </div>
+      <div><Organisation /></div>
+    </div>
   );
 }
 
@@ -136,7 +163,7 @@ function Organisation() {
   };
   return (
     <>
-      <h3>From another site</h3>
+      <h2>From another site</h2>
       <p class="muted">
         Moved here from another AstrologyStudio site? Choose the file you downloaded there to bring across your
         folders, tags, ratings and notes, for the charts you have here. Running it again doesn't make copies.
@@ -160,19 +187,21 @@ function Organisation() {
 function BringCharts() {
   const [status, reload] = useLoad(() => api<KeyStatus>('/account/ephemeral-key'));
   return (
-    <section class="card form-card">
-      <h2>Bring your charts from another site</h2>
-      <p class="muted">Used AstrologyStudio on another site that works with this one? Log in with that account here and
-        its charts come with it.</p>
-      <Loading result={status}>{() => status.state === 'ready' && <KeyFromElsewhere onSaved={reload} />}</Loading>
+    <div class="account-columns">
+      <div>
+        <h2>Bring your charts from another site</h2>
+        <p class="muted">Used AstrologyStudio on another site that works with this one? Log in with that account here and
+          its charts come with it.</p>
+        <Loading result={status}>{() => status.state === 'ready' && <KeyFromElsewhere onSaved={reload} />}</Loading>
+      </div>
       {status.state === 'ready' && status.data.configured && (
-        <>
-          <h3>Your access key</h3>
+        <div>
+          <h2>Your access key</h2>
           <p class="muted">You only need this to use your charts on another site or in another app.</p>
           <KeyActions onReplaced={reload} />
-        </>
+        </div>
       )}
-    </section>
+    </div>
   );
 }
 
@@ -189,7 +218,7 @@ function DeleteAccount({ ephemeral, email }: { ephemeral: boolean; email: string
     window.location.href = '/?deleted=1';
   });
   return (
-    <form class="card form-card card--danger" onSubmit={onSubmit}>
+    <form class="form account__narrow" onSubmit={onSubmit}>
       <h2>Delete your account</h2>
       <p class="muted">
         Removes your account and everything kept here for you: settings, themes, layouts, presets, notes and folders.
@@ -211,12 +240,9 @@ function DeleteAccount({ ephemeral, email }: { ephemeral: boolean; email: string
 function EphemeralKey() {
   const [status, reload] = useLoad(() => api<KeyStatus>('/account/ephemeral-key'));
   return (
-    <section class="card form-card">
-      <h2>Your ephemeralREST key</h2>
-      <Loading result={status}>
-        {() => status.state === 'ready' && <ApiKeyForm status={status.data} onSaved={reload} />}
-      </Loading>
-    </section>
+    <Loading result={status}>
+      {() => status.state === 'ready' && <ApiKeyForm status={status.data} onSaved={reload} columns />}
+    </Loading>
   );
 }
 
@@ -265,8 +291,10 @@ function useKeyOutcome(onSaved: () => void) {
 }
 
 /** Enter, replace or forget your own ephemeralREST key. The key is checked before it's saved. */
-export function ApiKeyForm({ status, onSaved, disabled, inSetup }: {
+export function ApiKeyForm({ status, onSaved, disabled, inSetup, columns }: {
   status: KeyStatus; onSaved: () => void; disabled?: boolean; inSetup?: boolean;
+  /** Your account: your key on the left, another site's key (or getting one) on the right. */
+  columns?: boolean;
 }) {
   const [key, setKey] = useState('');
   const [forgetError, setForgetError] = useState<string | null>(null);
@@ -280,9 +308,15 @@ export function ApiKeyForm({ status, onSaved, disabled, inSetup }: {
     if (!confirm('Forget your key? You won\'t be able to open or calculate charts until you add one again.')) return;
     api('/account/ephemeral-key', 'DELETE').then(onSaved).catch((e: unknown) => setForgetError(describe(e)));
   };
-  return (
-    <>
+  const noKey = !status.configured && (
+    <details class="disclosure">
+      <summary>I don't have a key</summary>
+      <NoKey disabled={disabled} />
+    </details>
+  );
+  const form = (
     <form class="form" onSubmit={onSubmit}>
+      {columns && <h2>Your ephemeralREST key</h2>}
       {outcome.dialog}
       {outcome.message && <Notice tone="success">{outcome.message}</Notice>}
       {status.configured && (
@@ -303,18 +337,31 @@ export function ApiKeyForm({ status, onSaved, disabled, inSetup }: {
         {status.configured && <Button variant="danger" onClick={forget}>Forget key</Button>}
       </div>
     </form>
+  );
+  if (columns) return (
+    <div class="account-columns">
+      <div>
+        {form}
+        {status.configured && !inSetup && <KeyActions onReplaced={onSaved} />}
+      </div>
+      <div>
+        <h2>Use my key from another site</h2>
+        <p class="muted">Log in with the ephemeralREST account you used there; its key, and the charts on it, come here.</p>
+        <KeyFromElsewhere onSaved={onSaved} disabled={disabled} />
+        {noKey}
+      </div>
+    </div>
+  );
+  return (
+    <>
+    {form}
     {status.configured && !inSetup && <KeyActions onReplaced={onSaved} />}
     <details class="disclosure">
       <summary>Use my key from another site</summary>
       <p class="muted">Log in with the ephemeralREST account you used there; its key, and the charts on it, come here.</p>
       <KeyFromElsewhere onSaved={onSaved} disabled={disabled} />
     </details>
-    {!status.configured && (
-      <details class="disclosure">
-        <summary>I don't have a key</summary>
-        <NoKey disabled={disabled} />
-      </details>
-    )}
+    {noKey}
     </>
   );
 }

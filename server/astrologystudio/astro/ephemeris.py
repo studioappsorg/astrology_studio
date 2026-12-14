@@ -34,8 +34,8 @@ FIRST_YEAR, LAST_YEAR = 1800, 2199
 _NOON0 = datetime(2000, 1, 1, 12, tzinfo=UTC)
 
 
-def _compact(day: dict[str, Any]) -> dict[str, dict[str, float]]:
-    geo = day.get("geocentric") or day
+def _compact(day: dict[str, Any], frame: str = "geocentric") -> dict[str, dict[str, float]]:
+    geo = day.get(frame) or ({} if frame == "heliocentric" else day)
     out: dict[str, dict[str, float]] = {}
     for name, raw in geo.items():
         if isinstance(raw, dict) and isinstance(raw.get("longitude"), int | float):
@@ -73,29 +73,43 @@ class Ephemeris:
         self.sidereal = sidereal
         self._months: dict[tuple[int, int], dict[str, dict[str, dict[str, float]]]] = {}
         self._ayanamsas: dict[tuple[int, int], dict[str, dict[str, float]]] = {}
+        self._helio: dict[tuple[int, int], dict[str, dict[str, dict[str, float]]]] = {}
 
-    def month(self, year: int, month: int) -> dict[str, dict[str, dict[str, float]]]:
+    def month(self, year: int, month: int, *, helio: bool = False) -> dict[str, dict[str, dict[str, float]]]:
+        """A month's noon positions: geocentric, or heliocentric with `helio`."""
+        data = self._month(year, month, helio)
+        return self._helio.get((year, month), {}) if helio else data
+
+    def _month(self, year: int, month: int, helio: bool) -> dict[str, dict[str, dict[str, float]]]:
         if not FIRST_YEAR <= year <= LAST_YEAR:
             raise ProblemError(422, "out-of-range", "Outside the ephemeris", "Dates from 1800 to 2199 work.")
         key = (year, month)
-        if key in self._months:
+        if key in self._months and (not helio or key in self._helio):
             return self._months[key]
         row = self.conn.execute(
-            "SELECT data, ayanamsas, fetched_at FROM ephemeris_months WHERE year = ? AND month = ?",
+            "SELECT data, ayanamsas, fetched_at, helio FROM ephemeris_months WHERE year = ? AND month = ?",
             (year, month),
         ).fetchone()
-        if row is not None and not (self.sidereal and _without_ayanamsas(row)):
+        if (
+            row is not None
+            and not (self.sidereal and _without_ayanamsas(row))
+            and not (helio and row["helio"] is None)
+        ):
             data: dict[str, dict[str, dict[str, float]]] = json.loads(row["data"])
             self._ayanamsas[key] = json.loads(row["ayanamsas"] or "{}")
+            if row["helio"] is not None:
+                self._helio[key] = json.loads(row["helio"])
         else:
             from ..charts import FULL_OUTPUT
 
-            output = {**FULL_OUTPUT, "heliocentric": False}
+            output = {**FULL_OUTPUT, "heliocentric": True}
             raw = self.eph.post("/ephemeris", {"year": year, "month": month, "output": output})
             days = raw.get("days") if isinstance(raw, dict) else None
             if not isinstance(days, dict) or not days:
                 raise ProblemError(502, "ephemeral-error", "ephemeralREST sent no ephemeris", None)
             data = {d: _compact(v) for d, v in days.items() if isinstance(v, dict)}
+            helio_data = {d: _compact(v, "heliocentric") for d, v in days.items() if isinstance(v, dict)}
+            self._helio[key] = helio_data
             raw_ayanamsas = raw.get("ayanamsa")
             ayanamsas = {
                 d: {k: float(v) for k, v in values.items() if isinstance(v, int | float)}
@@ -105,14 +119,15 @@ class Ephemeris:
             self._ayanamsas[key] = ayanamsas
             with transaction(self.conn):
                 self.conn.execute(
-                    "INSERT OR REPLACE INTO ephemeris_months (year, month, data, fetched_at, ayanamsas)"
-                    " VALUES (?, ?, ?, ?, ?)",
+                    "INSERT OR REPLACE INTO ephemeris_months"
+                    " (year, month, data, fetched_at, ayanamsas, helio) VALUES (?, ?, ?, ?, ?, ?)",
                     (
                         year,
                         month,
                         json.dumps(data, separators=(",", ":")),
                         now(),
                         json.dumps(ayanamsas, separators=(",", ":")),
+                        json.dumps(helio_data, separators=(",", ":")),
                     ),
                 )
         self._months[key] = data
@@ -139,9 +154,11 @@ class Ephemeris:
             return a if b is None else b
         return a + (b - a) * (moment - before).total_seconds() / 86400.0
 
-    def shown_month(self, year: int, month: int) -> dict[str, dict[str, dict[str, float]]]:
+    def shown_month(
+        self, year: int, month: int, *, helio: bool = False
+    ) -> dict[str, dict[str, dict[str, float]]]:
         """month(), sidereal day by day when it's sidereal (a copy: the cache stays tropical)."""
-        data = self.month(year, month)
+        data = self.month(year, month, helio=helio)
         if not self.sidereal:
             return data
         out: dict[str, dict[str, dict[str, float]]] = {}

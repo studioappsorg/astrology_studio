@@ -643,9 +643,11 @@ a.btn--primary { color: var(--ui-on-accent, #fff); }
    chosen theme's light and dark versions). These names are what the drawing rules use. A theme
    preview sets its own --t-* tokens on a .themed element, so they're mapped there too. */
 :root, .themed {
-  --canvas-bg: var(--t-canvas);
+  /* The chart area, the wheel and the dial are drawn on the app's light or dark background
+     (Colours), not on colours of their own. */
+  --canvas-bg: var(--ui-bg);
   --canvas-text: var(--t-canvas-text);
-  --wheel-bg: var(--t-chart-bg);
+  --wheel-bg: var(--ui-bg);
   --wheel-line: var(--t-line);
   --wheel-faint: var(--t-faint);
   --wheel-scale: var(--t-scale);
@@ -665,7 +667,7 @@ a.btn--primary { color: var(--ui-on-accent, #fff); }
   --wheel-focus: var(--t-focus);
   --wheel-ring-1: var(--t-chart-2);
   --wheel-ring-2: var(--t-chart-3);
-  --dial-bg: var(--t-dial-bg);
+  --dial-bg: var(--ui-bg);
   --dial-pointer: var(--t-pointer);
   --dial-gold: var(--t-pointer-axis);
   --tree-line: var(--t-tree-line);
@@ -787,10 +789,40 @@ a.btn--primary { color: var(--ui-on-accent, #fff); }
 /* Events and ephemeris */
 .events-table { max-width: 900px; }
 .month-row td { background: var(--ui-surface-hover); font-weight: 700; font-size: 13px; }
-.ephemeris-layout { display: grid; grid-template-columns: 1fr 340px; gap: 20px; align-items: start; }
+/* A screen that fills its pane without scrolling (Ephemeris, Your account): its last panel reaches
+   down to 16px above the status bar, a pager at its foot. */
+.frame .content.content--fill { display: flex; flex-direction: column; padding-bottom: 16px; }
+.fill-page { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.fill-page > .page-header { margin-bottom: 14px; align-items: center; }
+.fill-page > .tabs { margin-bottom: 14px; }
+.fill-card { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; margin: 0; }
+.fill-card > .pages { flex: 1 0 auto; display: flex; flex-direction: column; }
+.fill-card > .pages > .pager { margin-top: auto; padding-top: 12px; }
+/* Your account: each tab one panel; two columns where there are two things to do. */
+.account__panel { gap: 12px; overflow: hidden; }
+.account__panel h2 { font-size: 16px; margin-bottom: 6px; }
+.account-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 40px; align-items: start; }
+.account-columns > div { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.account-columns > div + div { border-left: 1px solid var(--ui-border); padding-left: 40px; }
+.account__narrow { max-width: 560px; }
+.account-columns .btn { align-self: flex-start; }
+.account__usage { padding-bottom: 12px; border-bottom: 1px solid var(--ui-border); }
+.fill-card .activity { flex: 1 0 auto; display: flex; flex-direction: column; gap: 12px; }
+.fill-card .activity > .segmented { align-self: flex-start; }
+.fill-card .activity > .pages { flex: 1 0 auto; display: flex; flex-direction: column; }
+.fill-card .activity > .pages > .pager { margin-top: auto; padding-top: 12px; }
+@media (max-width: 820px) {
+  .account-columns { grid-template-columns: minmax(0, 1fr); }
+  .account-columns > div + div { border-left: 0; padding-left: 0; border-top: 1px solid var(--ui-border); padding-top: 16px; }
+}
+.ephemeris__controls { margin: 0; padding: 0; border: 0; background: none; flex-wrap: wrap; justify-content: flex-end; }
+.ephemeris-events__note { margin-bottom: 10px; }
 .ephemeris-table { border: 1px solid var(--ui-border); border-radius: var(--radius); }
 .ephemeris-table .table { border: 0; border-radius: 0; }
-.ephemeris-table td, .ephemeris-table th { padding: 5px 9px; font-size: 16px; }
+.ephemeris-table { border-radius: 0; border: 0; }
+.ephemeris-table .table { width: 100%; table-layout: fixed; }
+.ephemeris-table td, .ephemeris-table th { padding: 5px 4px; font-size: 15px; overflow: hidden; text-overflow: clip; }
+.ephemeris-table th.ephemeris-table__day { width: 46px; }
 .ephemeris-table .retro { font-size: 13px; }
 .glyph-head { font-size: 19px !important; text-transform: none !important; font-variant-emoji: text; }
 .event-list li { display: flex; gap: 8px; align-items: baseline; font-size: 16px; }
@@ -893,33 +925,8 @@ a.btn--primary { color: var(--ui-on-accent, #fff); }
   border-right: 1px solid var(--ui-border); display: flex; flex-direction: column; gap: 12px;
 }
 .workspace__stage {
-  background: color-mix(in srgb, var(--canvas-bg), var(--stage-mix, #fff) var(--stage-amount, 0%)); color: var(--canvas-text);
-  position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 14px 56px 10px 20px; }
-/* Background brightness slider, down the right side of the chart area (lighter at the top). */
-/* The slider shades the inside of the wheel or dial too. Past halfway, its text switches to the
-   other theme's colours so it stays readable (Workspace.tsx adds .stage--invert). */
-.workspace__stage {
-  --wheel-inner: color-mix(in srgb, var(--wheel-bg), var(--stage-mix, #fff) var(--stage-amount, 0%));
-  --dial-inner: color-mix(in srgb, var(--dial-bg), var(--stage-mix, #fff) var(--stage-amount, 0%));
-}
-/* Past halfway the text takes the theme's other version, so it stays readable. */
-.workspace__stage.stage--invert {
-  --wheel-text: var(--t-alt-text); --wheel-muted: var(--t-alt-muted); --wheel-faint: var(--t-alt-faint);
-  --dial-gold: var(--t-alt-pointer-axis); --canvas-text: var(--t-alt-canvas-text); --tree-text: var(--t-alt-tree-text);
-}
-/* In the plain (mono) colours the sign band is the wheel's background, so it shades with it. */
-
-.stage-shade {
-  position: absolute; right: 12px; top: 50%; transform: translateY(-50%); height: min(46%, 320px);
-  display: flex; flex-direction: column; align-items: center; gap: 6px;
-  padding: 8px 4px; border-radius: 999px; background: var(--ui-surface); box-shadow: 0 1px 3px rgba(0, 0, 0, .12);
-}
-.stage-shade__slider {
-  flex: 1; width: 22px; margin: 0; writing-mode: vertical-lr; direction: rtl;
-  accent-color: var(--ui-accent); cursor: ns-resize; opacity: .7; transition: opacity .15s;
-}
-.stage-shade:hover .stage-shade__slider, .stage-shade__slider:focus-visible { opacity: 1; }
-.stage-shade__label { font-size: 9px; letter-spacing: .04em; text-transform: uppercase; color: var(--ui-muted); }
+  background: var(--canvas-bg); color: var(--canvas-text);
+  position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 14px 20px 10px; }
 .workspace__chart { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; container-type: size; }
 .stage-chart { width: min(100cqw, 100cqh); height: min(100cqw, 100cqh); }
 .stage-chart svg { width: 100%; height: 100%; }
@@ -1602,7 +1609,21 @@ kbd {
 
 /* A report fills the stage and scrolls by itself. */
 .workspace__report { position: relative; min-width: 0; min-height: 0; overflow: auto; background: var(--ui-bg); }
-.report { padding: 18px 24px 40px; display: flex; flex-direction: column; gap: 14px; container-type: inline-size; }
+.report { padding: 18px 24px 16px; display: flex; flex-direction: column; gap: 14px; container-type: inline-size; }
+/* Panels that reach the bottom: the same 16px above the status bar as between the panels. Each
+   card is as tall as the room; a pager sits at the foot of its card, so both panels' line up. */
+/* The chart cards sit above the report in its pane: the report takes the rest. */
+.workspace__report:has(> .report--fill) { display: flex; flex-direction: column; }
+.workspace__report:has(> .report--fill) > * { flex: none; }
+.workspace__report > .report--fill { flex: 1 1 0; min-height: 360px; }
+.report--fill > .report__columns { flex: 1 1 auto; min-height: 0; align-items: stretch; grid-template-rows: minmax(0, 1fr); }
+.report--fill > .report__columns > .report__card { display: flex; flex-direction: column; min-height: 0; }
+.report--fill > .report__columns > .report__card > .pages,
+.report--fill > .report__columns > .report__card > .midpoint-panel,
+.report--fill .midpoint-panel > .pages { flex: 1 0 auto; display: flex; flex-direction: column; }
+.report--fill .pages > .pager { margin-top: auto; padding-top: 12px; }
+/* The midpoint trees: as tall as the panel beside them, scrolling within when there are more. */
+.report--fill .midpoint-trees-card .mp-trees--report { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
 .report__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px 20px; flex-wrap: wrap; }
 .report__name { font-size: 18px; letter-spacing: -.2px; }
 .report__line { font-size: 13px; color: var(--ui-muted); }

@@ -578,7 +578,19 @@ class FakeEphemeral:
         days = {}
         for d in range(1, calendar.monthrange(year, month)[1] + 1):
             noon = datetime(year, month, d, 12, tzinfo=UTC)
-            days[noon.date().isoformat()] = {"geocentric": positions_for(noon)}
+            geo = positions_for(noon)
+            days[noon.date().isoformat()] = {"geocentric": geo}
+            if (body.get("output") or {}).get("heliocentric"):
+                # Not real heliocentric positions: different enough to tell apart, and no Moon.
+                days[noon.date().isoformat()]["heliocentric"] = {
+                    k: {
+                        **v,
+                        "longitude": (v["longitude"] + 180.0) % 360.0,
+                        "longitude_speed": abs(v.get("longitude_speed") or 1.0),
+                    }
+                    for k, v in geo.items()
+                    if k != "moon" and isinstance(v, dict) and "longitude" in v
+                }
         result: dict[str, Any] = {"year": year, "month": month, "days": days}
         if self.with_ayanamsas:
             result["ayanamsa"] = {

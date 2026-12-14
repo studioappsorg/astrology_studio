@@ -42,6 +42,8 @@ type Params = Record<string, string>;
 /** Screens with a wheel or dial get the wider layout. */
 const WIDE = /^\/view\/(themes|layouts)\/[^/]+$|^\/ephemeris$|^\/charts\/[^/]+\/(events|sheet)$/;
 /** Screens with a chart or dial: one panel on the left and the chart filling the rest. */
+/** Screens that fill the pane without scrolling. */
+const FILL = /^\/ephemeris$|^\/account$/;
 const WORKSPACE = /^\/charts\/(?!new$)[^/]+(\/(with|returns|edit))?$/;
 
 /** A chart's screen, with the Edit dialog over it at /charts/{id}/edit (the same tree either
@@ -76,7 +78,7 @@ export const ROUTES: Array<[string, (p: Params) => JSX.Element]> = [
   ['/users', () => <Users />],
   ['/account', () => <Account />],
   // A reset link opened while logged in: change the password under Account instead.
-  ['/reset-password', () => <Redirect to="/account" />],
+  ['/reset-password', () => <Redirect to="/account?section=password" />],
 ];
 
 function Redirect({ to }: { to: string }) {
@@ -117,7 +119,7 @@ export function Shell() {
       <div class="frame__body">
         <div class="frame__work">
           <TabBar activeKey={activeKey} />
-          <main class={`content${WORKSPACE.test(path) ? ' content--workspace' : WIDE.test(path) ? ' content--wide' : ''}`}>{page ?? <NotFound />}</main>
+          <main class={`content${WORKSPACE.test(path) ? ' content--workspace' : WIDE.test(path) ? ' content--wide' : ''}${FILL.test(path) ? ' content--fill' : ''}`}>{page ?? <NotFound />}</main>
         </div>
       </div>
       {statusBar && <StatusBar activeKey={activeKey} />}

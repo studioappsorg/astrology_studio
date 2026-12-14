@@ -16,8 +16,7 @@
 
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { getPref, setPref, usePref } from '../prefs';
-import { useTheme } from '../theme';
+import { getPref, setPref } from '../prefs';
 import { toCss } from '../zoom';
 
 const KEY = 'panel-width';
@@ -61,21 +60,8 @@ export function Workspace({ panel, children, stageFooter, bar, above, dock, repo
   );
 }
 
-const SHADE_LIMIT = 80;
-const INVERT_AT = 45;
-const isShade = (v: unknown): v is number => typeof v === 'number' && Math.abs(v) <= SHADE_LIMIT;
-
-/**
- * The area the chart sits in, with a slider down its right side to lighten or darken the
- * background and the inside of the chart. Remembered separately for the light and dark themes; double-click resets it.
- */
+/** The area the chart sits in, on the app's light or dark background. */
 function Stage({ footer, dock, children }: { footer?: ComponentChildren; dock?: ComponentChildren; children: ComponentChildren }) {
-  const [theme] = useTheme();
-  const [shade, setShade] = usePref(`canvas-shade-${theme}`, 0, isShade);
-  // styles.css mixes the theme's background towards white or black by this much.
-  const mix = { '--stage-mix': shade > 0 ? '#ffffff' : '#000000', '--stage-amount': `${Math.abs(shade)}%` };
-  // Past halfway the inside of the chart is closer to the other theme, so its text follows that theme.
-  const invert = theme === 'light' ? shade <= -INVERT_AT : shade >= INVERT_AT;
   // Docked cards go beside the chart when the stage is wide enough to keep them clear of it,
   // otherwise in a row above it. Measured here rather than with a size container query: size
   // containment on the stage made the dial flicker while its pointer was dragged.
@@ -93,17 +79,10 @@ function Stage({ footer, dock, children }: { footer?: ComponentChildren; dock?: 
     return () => observer.disconnect();
   }, [!!dock]);
   return (
-    <section ref={stage} class={`workspace__stage${invert ? ' stage--invert' : ''}${dock && row ? ' stage--dock-row' : ''}`} style={mix}>
+    <section ref={stage} class={`workspace__stage${dock && row ? ' stage--dock-row' : ''}`}>
       {dock && <div class="workspace__dock">{dock}</div>}
       <div class="workspace__chart">{children}</div>
       {footer && <div class="workspace__footer">{footer}</div>}
-      <div class="stage-shade" title="Lighten or darken the background. Double-click to reset.">
-        <span class="stage-shade__label" aria-hidden="true">Light</span>
-        <input type="range" class="stage-shade__slider" min={-SHADE_LIMIT} max={SHADE_LIMIT} step={1} value={shade}
-               aria-label="Background brightness" aria-orientation="vertical"
-               onInput={(e) => setShade(Number(e.currentTarget.value))} onDblClick={() => setShade(0)} />
-        <span class="stage-shade__label" aria-hidden="true">Dark</span>
-      </div>
     </section>
   );
 }

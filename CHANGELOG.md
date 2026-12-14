@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.36.0
+
+- **Panels end level above the status bar.** On Aspects, Midpoints, Hellenistic and Events the two
+  panels reach down to the same 16px above the status bar as the gap between them, with each
+  panel's page buttons at its foot. The midpoint trees no longer run under the status bar (their
+  panel scrolls when there are more than fit). Overview stays within its area.
+- **The chart sits on the app's light or dark background.** The background brightness slider is
+  gone, and so are the theme's Canvas, Active chart and Dial background colours: the chart area,
+  wheel and dial are drawn on the light or dark background chosen under Colours. The theme editor
+  checks text contrast against that background.
+- **Ephemeris.** Fits the window and pages properly, with every column in view. *This month* has
+  its own tab. A new *Positions* choice shows **heliocentric** positions (the planets and the Earth
+  from the Sun, with heliocentric ingresses and stations); it's remembered. Heliocentric months
+  come from ephemeralREST with the geocentric ones and are cached alongside them.
+- **Your account, redesigned.** A tab for each part (ephemeralREST key, Password, Activity, Your
+  data, Delete account), each in one panel that fits the window: nothing scrolls. The key tab puts
+  your key and *Use my key from another site* side by side. A password-reset link opened while
+  logged in goes straight to the Password tab.
+
 ## 1.35.0
 
 - **Fit to screen.** A new Text size, and the default: the app scales itself to your window, a
