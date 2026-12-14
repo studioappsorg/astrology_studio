@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.30.1
+
+- The Aspects report's two panels, the aspectarian and the list, are the same height, and the
+  list no longer has a box of its own inside its panel.
+
 ## 1.30.0
 
 - **The aspect list comes a page at a time**, as many as fit, with Back, Next and a page number,
