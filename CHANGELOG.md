@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.34.0
+
+- **Colours: the Studio Apps palettes.** A palette button between light/dark and your account
+  menu opens *Colours*: a light background (Linen, White or Mist), a dark background (Navy,
+  Charcoal or Black) and an accent (AstrologyStudio's own, the twelve Studio Apps accents, or your
+  own), with previews of light and dark. Each choice shows at once and is kept for your account;
+  *Standard colours* goes back to AstrologyStudio's own. Text stays readable (WCAG AA) on every
+  combination. The chart itself keeps the colours of its theme.
+
 ## 1.33.0
 
 - **Events in two panels**: one under the dates and body choices, and one beside them from the top
