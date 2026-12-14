@@ -634,6 +634,10 @@ def test_presets_tab(page: Page) -> None:
     p.get_by_role("tab", name="Presets").wait_for()
     expect(p.get_by_role("tab", name="Presets")).to_have_attribute("aria-selected", "true")
     row = p.locator(".preset-row", has_text="Tab test")
+    # Presets come a page at a time: earlier tests' presets can put this one on a later page.
+    pager = p.locator(".presets-tab .pager")
+    while not row.count():
+        pager.get_by_role("button", name=re.compile("^Next")).click()
     row.get_by_role("button", name="Edit").click()
     p.get_by_role("button", name="Add a view").click()
     # The editor shows one view at a time; adding one shows it.
@@ -665,11 +669,16 @@ def test_presets_tab(page: Page) -> None:
     copy = p.locator(".preset-row", has_text="Tab test copy")
     copy.wait_for()
     copy.get_by_role("button", name="Move Tab test copy up").click()
-    p.wait_for_function(
-        "() => [...document.querySelectorAll('.preset-row strong')].map(s => s.textContent)"
-        ".indexOf('Tab test copy') < [...document.querySelectorAll('.preset-row strong')]"
-        ".map(s => s.textContent).indexOf('Tab test')"
-    )
+
+    def order() -> list[str]:
+        return [x["name"] for x in page.api("GET", "/preferences/appearance")["presets"]]
+
+    for _ in range(30):
+        if order().index("Tab test copy") < order().index("Tab test"):
+            break
+        p.wait_for_timeout(200)
+    assert order().index("Tab test copy") < order().index("Tab test")
+    expect(copy).to_be_visible()  # the list stays on the moved preset's page
     copy.get_by_role("button", name="Delete").click()
     copy.wait_for(state="detached")
 
