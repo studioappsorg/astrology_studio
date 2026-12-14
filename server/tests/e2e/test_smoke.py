@@ -99,7 +99,10 @@ def test_theme_editor(page: Page) -> None:
     p.get_by_role("tab", name="Appearance").click()
     p.locator(".theme-card", has_text="Parchment").get_by_role("button", name="Duplicate").click()
     p.wait_for_url(re.compile(r"/view/themes/"))
-    p.get_by_label("Canvas background (hex)").fill("#2d3b2f")
+    # The chart area, wheel and dial follow the light or dark background: no colours of their own.
+    expect(p.get_by_label("Canvas background (hex)")).to_have_count(0)
+    expect(p.get_by_label("Dial background (hex)")).to_have_count(0)
+    p.get_by_label("Lines (hex)", exact=True).fill("#2d3b2f")
     p.get_by_role("button", name="Save").click()
     p.wait_for_url("**/view")
     p.locator(".theme-card", has_text="Parchment copy").get_by_role("button", name="Use").click()
@@ -107,11 +110,22 @@ def test_theme_editor(page: Page) -> None:
     page.go(f"/charts/{page.chart_id()}")
     stage = p.locator(".workspace__stage")
     stage.wait_for()
-    # As drawn: the canvas colour (color-mix() reports it in its own notation, so read a pixel's worth).
-    drawn = stage.evaluate("""e => { const c = document.createElement('canvas').getContext('2d');
-        c.fillStyle = getComputedStyle(e).backgroundColor; c.fillRect(0, 0, 1, 1);
+    assert (
+        p.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--t-line').trim()")
+        == "#2d3b2f"
+    )
+    # As drawn: the app's light background, behind the chart and inside the wheel.
+    pixel = """e => { const c = document.createElement('canvas').getContext('2d');
+        c.fillStyle = getComputedStyle(e)[e instanceof SVGElement ? 'fill' : 'backgroundColor'];
+        c.fillRect(0, 0, 1, 1);
+        return [...c.getImageData(0, 0, 1, 1).data].slice(0, 3); }"""
+    ui_bg = p.evaluate("""() => { const c = document.createElement('canvas').getContext('2d');
+        c.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--ui-bg').trim();
+        c.fillRect(0, 0, 1, 1);
         return [...c.getImageData(0, 0, 1, 1).data].slice(0, 3); }""")
-    assert drawn == [45, 59, 47]
+    assert stage.evaluate(pixel) == ui_bg
+    assert p.locator(".wheel__bg").first.evaluate(pixel) == ui_bg
+    assert p.get_by_label("Background brightness").count() == 0
 
 
 def test_presets(page: Page) -> None:
@@ -169,10 +183,12 @@ def test_downloading_data_and_deleting_an_account(page: Page, browser: object) -
     bea.api("PUT", "/account/ephemeral-key", {"api_key": "eph_test_key_123456"})
     # (The stand-in ephemeralREST has one chart list for every key, so Bea sees Jane: no welcome here.)
     bea.go("/account")
+    p.get_by_role("tab", name="Your data").click()
     with p.expect_download() as download:
         p.get_by_role("link", name="Download my data").click()
     assert download.value.suggested_filename.endswith(".json")
     p.on("dialog", lambda d: d.accept())
+    p.get_by_role("tab", name="Delete account").click()
     p.get_by_label("Your password, to confirm").fill(PASSWORD)
     p.get_by_role("button", name="Delete my account").click()
     p.get_by_text("Your account has been deleted.").wait_for()
@@ -888,11 +904,12 @@ def test_forgot_password(page: Page, browser: Any, server: str, monkeypatch: pyt
         p.get_by_label("Password").fill("second-password-2")
         p.get_by_role("button", name="Log in").click()
         p.wait_for_url("**/charts")
-        # The link is used up; opened while logged in, it goes to Account (to change it there).
+        # The link is used up; opened while logged in, it goes to Account's Password tab.
         token = link.group(1).split("token=")[1]
         assert p.request.get(f"{server}/api/v1/auth/password-reset/{token}").status == 410
         p.goto(server + link.group(1))
-        p.wait_for_url("**/account")
+        p.wait_for_url("**/account?section=password")
+        expect(p.get_by_role("button", name="Change password")).to_be_visible()
     finally:
         context.close()
         page.api("DELETE", f"/users/{ann['id']}")
@@ -1331,4 +1348,71 @@ def test_fit_to_screen(page: Page) -> None:
     finally:
         page.api("PATCH", "/preferences/appearance", {"text_size": 100})
         p.set_viewport_size({"width": 1400, "height": 900})
+    assert not page.errors
+
+
+GAP_TO_STATUS = """sel => { const bar = document.querySelector('.status-bar').getBoundingClientRect().top;
+    return [...document.querySelectorAll(sel)]
+        .map((e) => Math.round(bar - e.getBoundingClientRect().bottom)); }"""
+
+
+def test_panels_end_above_the_status_bar(page: Page) -> None:
+    """Events, Aspects and Midpoints panels end level, the same 16px above the status bar as the gap
+    between them; Overview stays inside its area."""
+    p = page.page
+    page.go(f"/charts/{page.chart_id()}")
+    p.locator("svg.wheel").first.wait_for()
+    for name, cards in (
+        ("Aspects", ".report__columns > .report__card"),
+        ("Midpoints", ".report__columns > .report__card"),
+        ("Events", ".events-pane"),
+    ):
+        report(p, name)
+        p.locator(cards).first.wait_for()
+        p.wait_for_timeout(300)
+        gaps = p.evaluate(GAP_TO_STATUS, cards)
+        assert gaps and all(14 <= g <= 20 for g in gaps), (name, gaps)
+        assert len(set(gaps)) == 1, (name, gaps)
+    report(p, "Overview")
+    p.locator(".overview__tabs").wait_for()
+    area = "document.querySelector('.workspace__report')"
+    assert p.evaluate(f"{area}.scrollHeight - {area}.clientHeight") <= 1
+    assert not page.errors
+
+
+def test_ephemeris_tabs_and_heliocentric(page: Page) -> None:
+    p = page.page
+    page.go("/ephemeris")
+    p.locator(".ephemeris-table").wait_for()
+    content = "document.querySelector('.content')"
+    assert p.evaluate(f"{content}.scrollHeight - {content}.clientHeight") <= 1
+    assert all(14 <= g <= 20 for g in p.evaluate(GAP_TO_STATUS, ".fill-card"))
+    moon = p.locator(".ephemeris-table th[title='Moon']")
+    expect(moon).to_have_count(1)
+    p.get_by_label("Geocentric or heliocentric").select_option("helio")
+    expect(p.get_by_text("Heliocentric positions at noon UT each day.")).to_be_visible()
+    expect(moon).to_have_count(0)
+    p.get_by_role("tab", name="This month").click()
+    expect(p.locator(".ephemeris-events .event-list li").first).to_be_visible()
+    assert p.evaluate(f"{content}.scrollHeight - {content}.clientHeight") <= 1
+    # The choice is remembered.
+    page.go("/ephemeris")
+    expect(p.get_by_label("Geocentric or heliocentric")).to_have_value("helio")
+    p.get_by_label("Geocentric or heliocentric").select_option("geo")
+    assert not page.errors
+
+
+def test_account_fits_the_screen(page: Page) -> None:
+    p = page.page
+    page.go("/account")
+    content = "document.querySelector('.content')"
+    for name in ("ephemeralREST key", "Password", "Activity", "Your data"):
+        p.get_by_role("tab", name=name).click()
+        expect(p.get_by_role("tabpanel", name=name)).to_be_visible()
+        p.wait_for_timeout(200)
+        assert p.evaluate(f"{content}.scrollHeight - {content}.clientHeight") <= 1, name
+        assert all(14 <= g <= 20 for g in p.evaluate(GAP_TO_STATUS, ".fill-card")), name
+    assert p.url.endswith("/account?section=data")
+    page.go("/account?section=password")
+    expect(p.get_by_role("button", name="Change password")).to_be_visible()
     assert not page.errors

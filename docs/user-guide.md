@@ -212,6 +212,10 @@ canvas, are the two charts: **chart 1** to the left of the wheel or dial and **c
 right (above it in a row when the window isn't wide enough, and above every report).
 The report tab you're on is remembered, and presets set it too.
 
+The two panels of Aspects, Midpoints, Hellenistic and Events end level, as far above the status
+bar as the gap between them, with each panel's page buttons at its foot. When there are more
+midpoint trees than fit, their panel scrolls.
+
 The chart type picker in the title bar switches the Chart tab between the
 **chart wheel**, the **Hellenistic chart** and the **dial** (each only when its feature is switched
 on in My View). The dial is 90° unless you switch on other sizes under My View → Charts & dials;
@@ -247,9 +251,8 @@ edge to widen or narrow it; double-click the edge to put it back.
   aspect lines fill the centre. With two (a bi-wheel), chart 2's bodies go round chart 1's, the
   house numbers sit in a small ring and the centre is left empty: the aspects, between the charts
   too, are in the Aspects report.
-- **Background slider** (Chart tab): down the right-hand side, lightens or darkens the canvas and
-  the inside of the wheel, starting from your theme's colours. Double-click it to go back to the
-  theme's own.
+- **Background**: the chart area, the wheel and the dial are drawn on the app's light or dark
+  background (☀/☾, and the backgrounds you choose under Colours), so the chart sits in the app.
 
 ### Views
 
@@ -441,8 +444,11 @@ solar arc directions or progressions round the natal chart.
   click). Every position is multiplied by that number, so conjunctions in it are that harmonic's
   aspects in the chart. Put it in chart 2 to see it round the natal chart, or alone in chart 1.
   It works on the chart wheel, the Hellenistic chart and the dial. Harmonic charts have no houses.
-- **Ephemeris** (Tools → Ephemeris): a month of daily positions with ingresses, stations, lunations
-  and eclipses.
+- **Ephemeris** (Tools → Ephemeris): a month of daily positions at noon UT, a page at a time, with
+  the month, *Go to* and *Positions* (Geocentric or Heliocentric, remembered) beside the title. The
+  *This month* tab lists the month's ingresses, stations, lunations and eclipses. Heliocentric shows
+  the planets and the Earth as seen from the Sun (no Sun, Moon or nodes), with heliocentric
+  ingresses and stations; lunations and eclipses are as seen from the Earth either way.
 
 ## My View and profiles
 
@@ -492,7 +498,7 @@ solar arc directions or progressions round the natal chart.
   tropical and the chart says so.
 
 My View, your themes, layouts and presets, your profiles and everything the screens remember (light or dark, chart type, layout,
-background shade, panel width, which charts are on the wheel) belong to your account, so they're
+panel width, which charts are on the wheel) belong to your account, so they're
 the same on any computer you log in from. The ephemeralREST address and whether new people can
 create accounts are the owner's settings and apply to everyone, as are the shared themes and the
 theme new accounts start with.
@@ -503,15 +509,15 @@ The palette button in the title bar, between light/dark and your account menu, o
 the same palettes as the Studio Apps. Choose a light background (Linen, White or Mist), a dark
 background (Navy, Charcoal or Black) and an accent colour (AstrologyStudio's own, one of twelve, or
 your own). Each choice shows straight away and is kept for your account; *Standard colours* goes
-back to AstrologyStudio's own. They colour the app around the chart; the chart itself follows its
-theme (below).
+back to AstrologyStudio's own. The light and dark backgrounds are also what the chart, wheel and
+dial are drawn on; everything drawn on them follows the theme (below).
 
 ## Appearance
 
 ### Themes
 
-A theme colours the canvas, charts and dials: the background round the chart, the inside of the
-wheel or dial, the zodiac band, bodies, aspect lines, the pointer and midpoint trees, and the
+A theme colours what's drawn in charts and dials (they sit on the app's light or dark
+background, from Colours): the zodiac band, bodies, aspect lines, the pointer and midpoint trees, and the
 highlights. It doesn't change the app window (title bar, panels, menus, forms): the ☀/☾ button in
 the title bar still switches that between light and dark. Every theme has a light and a dark
 version, and the same button picks which one you see.
@@ -529,7 +535,7 @@ My View → Appearance shows each theme on a sample chart. Click one, or *Use*, 
   sharing one, and chooses the theme new accounts start with. People who have already chosen a
   theme keep theirs.
 
-**The theme editor.** Colours are grouped, each group opening with a click: Canvas, Chart, Signs,
+**The theme editor.** Colours are grouped, each group opening with a click: Canvas (its text), Chart, Signs,
 Bodies, Aspects, Dial, Highlights and Multi-chart. On the right is a live preview: a sample wheel
 with a second chart round it, and a 90° dial.
 
@@ -668,9 +674,11 @@ plain colours, so they look the same in Inkscape, Illustrator and other drawing 
 
 ## Your account
 
-Your account menu (your initial and name, top right) → Account:
+Your account menu (your initial and name, top right) → Account. Like every screen it fits the
+window without scrolling: a tab for each part.
 
-- **Your ephemeralREST key** (on a hosted site: *Your access key*): the start of your key, and:
+- **ephemeralREST key** (on a hosted site: *Your charts*): your key on the left, *Use my key from
+  another site* on the right. The start of your key, and:
   - *Show my key*, to copy it into another site or app. You confirm it's you first: your password
     (or, if you sign in through ephemeralREST, its password and an emailed code, even on a
     remembered browser). That lasts 5 minutes, and five wrong tries lock it for 15. The key is
@@ -681,15 +689,17 @@ Your account menu (your initial and name, top right) → Account:
   - *Use a different key*, *Use my key from another site* (log in with that ephemeralREST account)
     and *Forget key*. When a different key's chart list is missing some of your charts, you're
     asked whether to add them to it, leave them out (they're not deleted), or keep your current key.
-- **Your limits**: if the owner has set limits, how much you've used.
-- **Your activity**: your logins and account changes, newest first.
+- **Password**: change your password (or, if you log in through ephemeralREST, where to change it).
+  A password-reset link opened while you're logged in comes here.
+- **Activity**: your logins and account changes, newest first, a page at a time; above them, if the
+  owner has set limits, how much you've used.
 - **Your data**: *Download my data* saves one JSON file with everything AstrologyStudio keeps for
   you: your chart list (birth details, and what each derived chart was worked out from), notes,
   folders, ratings and tags, your activity, and every setting, theme, layout and preset. Your
   ephemeralREST key isn't in it. *From another site* takes such a file from another AstrologyStudio
   site and brings across the folders, tags, ratings and notes for the charts you have here;
   running it again doesn't make copies.
-- **Delete your account**: removes your account and everything kept here for you, and logs you out
+- **Delete account** (not for the owner): removes your account and everything kept here for you, and logs you out
   everywhere. Confirm with your password (or, if you log in through ephemeralREST, by typing your
   email address). *Also delete my charts* takes every chart off your chart list too; otherwise they
   stay there, for other apps you use them in. The owner's account can't be deleted this way,

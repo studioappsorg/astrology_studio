@@ -36,18 +36,21 @@ def month(
     person: UserPrincipal,
     year: Annotated[int, Query(ge=1800, le=2199)],
     month: Annotated[int, Query(ge=1, le=12)],
+    helio: bool = False,
 ) -> dict[str, Any]:
-    """In the active profile's zodiac: sidereal days, ingresses and lunations when it's sidereal."""
+    """In the active profile's zodiac: sidereal days, ingresses and lunations when it's sidereal.
+    With `helio`, positions, ingresses and stations are heliocentric (seen from the Sun); the
+    lunations and eclipses are the same either way."""
     profile = prefs.active_profile(conn, person.id)
     sidereal = zodiac.selection(profile["zodiac"], profile["ayanamsa"]).get(zodiac.SIDEREAL)
     source = Ephemeris(eph, conn, sidereal)
-    days = source.shown_month(year, month)
+    days = source.shown_month(year, month, helio=helio)
     # The last day of the previous month, so an ingress or station on the 1st is found.
     prev_y, prev_m = (year - 1, 12) if month == 1 else (year, month - 1)
     prev_last = f"{prev_y:04d}-{prev_m:02d}-{calendar.monthrange(prev_y, prev_m)[1]:02d}"
     span = dict(days)
     with contextlib.suppress(ProblemError, KeyError):
-        span[prev_last] = source.shown_month(prev_y, prev_m)[prev_last]
+        span[prev_last] = source.shown_month(prev_y, prev_m, helio=helio)[prev_last]
     start = f"{year:04d}-{month:02d}-01"
     end = f"{year:04d}-{month:02d}-{calendar.monthrange(year, month)[1]:02d}"
     lunations = eph.post("/lunations", {"reference_date": start, "start_date": start, "end_date": end})
@@ -70,6 +73,7 @@ def month(
     return {
         "year": year,
         "month": month,
+        "helio": helio,
         "days": days,
         "events": [e for e in events.month_events(span) if e["date"] >= start],
         "lunations": found_lunations,

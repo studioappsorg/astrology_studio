@@ -17,6 +17,7 @@ import { useAppearance, type BodyMode, type Dash, type SignMode, type Theme } fr
 import { ASPECT_INFO } from '../astro';
 import { ThemePreview } from '../components/ThemePreview';
 import { contrast, flipped } from '../colour';
+import { currentLook, tokens as lookTokens } from '../look';
 import type { Theme as Mode } from '../theme';
 import { navigate } from '../router';
 import { Button, describe, EmptyState, Field, Notice, PageHeader } from '../ui';
@@ -25,8 +26,19 @@ const SIGN_MODES: Array<[SignMode, string]> = [['element', 'By element'], ['moda
 const BODY_MODES: Array<[BodyMode, string]> = [['single', 'One colour'], ['element', 'By the element of the sign'], ['sect', 'By sect'], ['body', 'Each body']];
 const DASHES: Array<[Dash, string]> = [['solid', 'Solid'], ['dashed', 'Dashed'], ['dotted', 'Dotted']];
 
+/** Backgrounds that follow the app's light or dark background (Colours) rather than the theme. */
+const FOLLOW_BACKGROUND = new Set(['canvas', 'chart-bg', 'dial-bg']);
+
+/** The light or dark background the chart is drawn on now (Colours, or the standard one), which
+ * the contrast checks measure against. */
+function background(mode: Mode): string {
+  const look = currentLook();
+  return look ? lookTokens(look, mode).bg! : mode === 'light' ? '#eef1f4' : '#14181e';
+}
+
 /** Which tokens a group shows, given the theme's choices. */
-function shownTokens(group: string, tokens: string[], theme: Theme): string[] {
+function shownTokens(group: string, all: string[], theme: Theme): string[] {
+  const tokens = all.filter((t) => !FOLLOW_BACKGROUND.has(t));
   if (group === 'signs') {
     const keep = theme.signs === 'element' ? ['fire', 'earth', 'air', 'water']
       : theme.signs === 'modality' ? ['cardinal', 'fixed', 'mutable']
@@ -199,7 +211,7 @@ export function ThemeEditor({ id }: { id: string }) {
                     )}
                     {shown.map((key) => {
                       const label = tokens.find((t) => t.key === key)?.label ?? key;
-                      const warning = lowContrast(key, colours, draft);
+                      const warning = lowContrast(key, { ...colours, canvas: background(mode), 'chart-bg': background(mode), 'dial-bg': background(mode) }, draft);
                       const aspect = key.startsWith('aspect-') ? key.slice(7) : null;
                       return (
                         <div key={key} class="colour-row">

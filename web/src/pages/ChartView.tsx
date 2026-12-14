@@ -745,11 +745,13 @@ function HouseCusps({ houses, system }: { houses: number[]; system: string | nul
 // Reports: the tabs across the top of the chart screen, other than the chart itself.
 
 /** A report's heading: what it is (the chart it's about is on its card, just above). */
-function ReportHead({ what, tools, children }: {
-  what: string; tools?: preact.ComponentChildren; children: preact.ComponentChildren;
+/** A report's heading and tools above what it shows. With `fill`, its panels reach down to the
+ * same gap above the status bar as between them, their pagers at their feet. */
+function ReportHead({ what, tools, fill, children }: {
+  what: string; tools?: preact.ComponentChildren; fill?: boolean; children: preact.ComponentChildren;
 }) {
   return (
-    <div class="report">
+    <div class={`report${fill ? ' report--fill' : ''}`}>
       <header class="report__head">
         <div>
           <p class="report__what">{what}</p>
@@ -785,7 +787,7 @@ function AspectsReport({ base, partner, selected, between, onChoose, ownKeys, ow
     </div>
   );
   return between && partner ? (
-    <ReportHead what={`Aspects between charts 1 and 2: chart 1 (${base.name}) down the side, chart 2 (${partner.name}) along the top`} tools={choice}>
+    <ReportHead what={`Aspects between charts 1 and 2: chart 1 (${base.name}) down the side, chart 2 (${partner.name}) along the top`} tools={choice} fill>
       <div class="report__columns report__columns--halves report__columns--even">
         <div class="report__card report__grid" ref={crossGrid} style={{ '--n': partnerKeys.length + 1 }}>
           <AspectGrid rows={baseKeys} columns={partnerKeys} aspects={crossAspects} glyphs={glyphs} focus={focus} onFocus={onFocus} labels={labels} />
@@ -797,7 +799,7 @@ function AspectsReport({ base, partner, selected, between, onChoose, ownKeys, ow
       </div>
     </ReportHead>
   ) : (
-    <ReportHead what={`${bySign ? 'Aspects by whole sign' : 'Aspects'}${partner ? `: chart ${which}` : ''}`} tools={choice}>
+    <ReportHead what={`${bySign ? 'Aspects by whole sign' : 'Aspects'}${partner ? `: chart ${which}` : ''}`} tools={choice} fill>
       <div class="report__columns report__columns--halves report__columns--even">
         <div class="report__card report__grid" ref={ownGrid} style={{ '--n': ownKeys.length }}>
           <AspectGrid rows={ownKeys} aspects={ownAspects} glyphs={glyphs} focus={focus} onFocus={onFocus} diagonal bySign={bySign} labels={labels} />
@@ -859,7 +861,7 @@ function MidpointsReport({ index, count, lons, glyphs, modulus, orb, half, onOrb
     </div>
   );
   return (
-    <ReportHead tools={tools}
+    <ReportHead tools={tools} fill
                 what={`${count > 1 ? `Chart ${index + 1}: ` : ''}midpoints on the ${sizeLabel(modulus)} dial`}>
       <div class="report__columns report__columns--split report__columns--midpoints" ref={split.box} style={split.style}>
         <div class="report__card midpoint-panel-card">
@@ -905,7 +907,7 @@ function HellenisticReport({ slot, chartId, glyphs, keysFor, profileTick, focus,
   const [chart] = useLoad(() => loadSlot(slot, true), [slot.id, profileTick]);
   const split = useSplit('hellenistic-split', 'half');
   return (
-    <ReportHead what="Hellenistic: sect, lords and dignities, whole-sign houses, and timing"
+    <ReportHead what="Hellenistic: sect, lords and dignities, whole-sign houses, and timing" fill
                 tools={<Checkbox label="Modern bodies" checked={modernBodies} onChecked={onModernBodies} />}>
       <div class="report__columns report__columns--split" ref={split.box} style={split.style}>
         <div class="report__card">
