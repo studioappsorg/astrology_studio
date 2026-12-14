@@ -92,4 +92,11 @@ export const useLineGlyphs = () => usePref<boolean>('aspect-line-glyphs', true, 
 
 /** Whether the chart wheel draws a line from a symbol moved aside (to make room) back to its tick
  * on the graduation. Off by default; My View → Charts & dials. The ticks themselves always show. */
+export type PlanetTips = 'full' | 'minimal' | 'none';
+
+/** What hovering a body on the wheel or dial shows: the full card (name and sign, raw and
+ * zodiacal longitude, declination), a one-line name and position, or nothing. My View → Charts
+ * & dials; full by default. */
+export const usePlanetTips = () => usePref<PlanetTips>('planet-tips', 'full', oneOf<PlanetTips>('full', 'minimal', 'none'));
+
 export const useLeaderLines = () => usePref<boolean>('wheel-leader-lines', false, isBoolean);

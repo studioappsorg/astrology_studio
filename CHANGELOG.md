@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.27.0
+
+- **Planetary tips** in My View → Charts & dials: what hovering a body on the wheel or dial shows.
+  *Full* (the default), *Minimal* (the name with its degree, sign and minutes) or *None*.
+- The full card's title is the body and its sign ("Sun in Libra"), and its zodiacal longitude is
+  degree, sign symbol and minutes (24° ♎ 16').
+
 ## 1.26.0
 
 - **A card for each body on hover**, on the wheel and the dial: its name, raw longitude (0–360°),
