@@ -635,9 +635,15 @@ def test_presets_tab(page: Page) -> None:
     expect(p.get_by_role("tab", name="Presets")).to_have_attribute("aria-selected", "true")
     row = p.locator(".preset-row", has_text="Tab test")
     # Presets come a page at a time: earlier tests' presets can put this one on a later page.
+    # (The list settles how many fit after it first draws, so look again until it's there.)
     pager = p.locator(".presets-tab .pager")
-    while not row.count():
-        pager.get_by_role("button", name=re.compile("^Next")).click()
+    for _ in range(40):
+        p.wait_for_timeout(250)
+        if row.count():
+            break
+        following = pager.get_by_role("button", name=re.compile("^Next"))
+        if pager.count() and following.is_enabled():
+            following.click()
     row.get_by_role("button", name="Edit").click()
     p.get_by_role("button", name="Add a view").click()
     # The editor shows one view at a time; adding one shows it.
