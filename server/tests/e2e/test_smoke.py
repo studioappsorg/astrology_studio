@@ -577,6 +577,15 @@ def test_presets_as_sets_of_views(page: Page) -> None:
     # A chart with no views yet opens with the default preset, transits worked out for now.
     john = next(c["id"] for c in page.api("GET", "/charts")["data"] if c["name"] == "John Smith")
     page.api("PATCH", "/preferences/remembered", {"values": {"preset-apply-mode": ""}})
+    # The default is remembered a moment after it's chosen: wait until it's saved before opening
+    # another chart (on a slow machine the next chart could otherwise open first).
+    for _ in range(100):
+        remembered = page.api("GET", "/preferences/remembered").get("values", {})
+        if remembered.get("default-preset") == saved["id"]:
+            break
+        p.wait_for_timeout(100)
+    else:
+        raise AssertionError("the default preset was never saved")
     page.go(f"/charts/{john}")
     p.wait_for_function("() => document.querySelectorAll('.view-chip').length === 3")
     assert p.locator(".view-chip").last.text_content() == "Dial 90° + Transits"
