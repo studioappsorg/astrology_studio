@@ -321,7 +321,8 @@ A chart can be looked at in more than one way in its tab, for example as a Weste
   between the selected chart's own bodies, whichever you choose here. Orbs and which aspects count come from your calculation profile. On
   the Hellenistic chart, aspects are by whole sign.
 - **Midpoints** (for the selected chart, in the dial size in use): *Midpoint sort* and *Search* on
-  the left, and the midpoint trees on the right. The sort lists everything *Round the dial*, in
+  the left, and the midpoint trees on the right; drag the handle between them to share the room
+  (double-click it to put it back). The sort lists everything *Round the dial*, in
   order from 0°, or *Closest to exact*: each midpoint within orb of a factor, with that factor,
   the tightest first. The orb and *Include 45°*
   (half the dial's size on other dials) are at the top and apply to the dial's gold lines too.

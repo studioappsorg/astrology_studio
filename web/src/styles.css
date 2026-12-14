@@ -1598,7 +1598,18 @@ kbd {
 .report__note { margin-bottom: 6px; }
 .report .aspect-list { margin-top: 0; background: transparent; }
 .report .aspect-grid th, .report .aspect-grid td { width: 32px; height: 32px; }
-.report__columns--midpoints .midpoint-panel-card { flex: 0 1 500px; }
+.report__columns--midpoints { display: grid; grid-template-columns: minmax(0, var(--mp-left, 500px)) 14px minmax(0, 1fr); gap: 0 6px; align-items: start; }
+.report__columns--midpoints > .report__card { max-width: none; min-width: 0; }
+/* The handle between the Midpoints report's panels */
+.split-handle { align-self: stretch; position: relative; cursor: col-resize; touch-action: none; display: flex; justify-content: center; outline: none; border-radius: 6px; }
+.split-handle::before { content: ""; width: 2px; border-radius: 1px; background: var(--ui-border); transition: background .15s; }
+.split-handle__grip { position: absolute; top: 50%; left: 50%; width: 6px; height: 34px; margin: -17px 0 0 -3px; border-radius: 3px; background: var(--ui-border); transition: background .15s; }
+.split-handle:hover::before, .split-handle.is-active::before, .split-handle:focus-visible::before,
+.split-handle:hover .split-handle__grip, .split-handle.is-active .split-handle__grip, .split-handle:focus-visible .split-handle__grip { background: var(--ui-accent); }
+@container (max-width: 760px) {
+  .report__columns--midpoints { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .report__columns--midpoints .split-handle { display: none; }
+}
 .mp-trees--report {
   --tree-text: var(--ui-text); --wheel-muted: var(--ui-muted); --tree-line: var(--ui-input-border); --dial-gold: var(--ui-accent);
   --line: 1.55em; font-size: 14px; overflow: visible;

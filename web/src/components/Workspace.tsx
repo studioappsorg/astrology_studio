@@ -135,6 +135,40 @@ function Handle({ width, onResize }: { width: number; onResize: (w: number) => v
   );
 }
 
+/** A handle between two side-by-side panels (as in a report): drag it left or right, or use the
+ * arrow keys; double-click puts it back to `reset`. */
+export function SplitHandle({ value, min, max, reset, label, onResize }: {
+  value: number; min: number; max: number; reset: number; label: string; onResize: (value: number) => void;
+}) {
+  const drag = useRef<{ x: number; value: number } | null>(null);
+  const [active, setActive] = useState(false);
+  const end = () => { drag.current = null; setActive(false); };
+  return (
+    <div class={`split-handle${active ? ' is-active' : ''}`} role="separator" aria-orientation="vertical"
+         aria-label={label} aria-valuenow={Math.round(value)} aria-valuemin={Math.round(min)} aria-valuemax={Math.round(max)} tabIndex={0}
+         title="Drag to resize. Double-click to reset."
+         onPointerDown={(e) => {
+           if (e.button !== 0) return;
+           e.preventDefault();
+           e.currentTarget.setPointerCapture(e.pointerId);
+           drag.current = { x: e.clientX, value };
+           setActive(true);
+         }}
+         onPointerMove={(e) => drag.current && onResize(drag.current.value + e.clientX - drag.current.x)}
+         onPointerUp={end} onPointerCancel={end} onLostPointerCapture={end}
+         onDblClick={() => onResize(reset)}
+         onKeyDown={(e) => {
+           const step = e.shiftKey ? 64 : 16;
+           const next = ({ ArrowLeft: value - step, ArrowRight: value + step, Home: min, End: max } as Record<string, number>)[e.key];
+           if (next === undefined) return;
+           e.preventDefault();
+           onResize(next);
+         }}>
+      <span class="split-handle__grip" aria-hidden="true" />
+    </div>
+  );
+}
+
 /** A titled, collapsible block in the panel. */
 export function PanelSection({ title, children, open = true }: { title: string; children: ComponentChildren; open?: boolean }) {
   return (

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.31.0
+
+- **A handle between the Midpoints report's two panels**: drag it left or right to share the room
+  between the sort and search and the midpoint trees (which reflow into more or fewer columns).
+  The arrow keys move it too, double-click puts it back, and the width is remembered.
+
 ## 1.30.1
 
 - The Aspects report's two panels, the aspectarian and the list, are the same height, and the
