@@ -1255,3 +1255,31 @@ def test_events_two_panels_and_kept(page: Page) -> None:
     expect(left.nth(1)).to_have_attribute("title", second or "")
     expect(pager.locator("select")).to_have_value("1")
     assert not page.errors
+
+
+def test_colours_palette(page: Page) -> None:
+    page.go("/charts")
+    p = page.page
+    var = "getComputedStyle(document.documentElement).getPropertyValue('--ui-bg').trim()"
+    standard = p.evaluate(var)
+    # The palette button sits between light/dark and the account menu.
+    order = p.locator(".title-bar__end > *").evaluate_all(
+        "els => els.map(e => e.getAttribute('aria-label') || e.className)"
+    )
+    look = next(i for i, x in enumerate(order) if x == "Colours")
+    assert "mode" in order[look - 1] and order[look + 1] == "Account"
+    try:
+        p.get_by_role("button", name="Colours").click()
+        dialog = p.get_by_role("dialog")
+        dialog.locator("label.look__bg", has_text="White").click()
+        dialog.locator("label.look__dot[title=Teal]").click()
+        dialog.get_by_role("button", name="Done").click()
+        assert p.evaluate(var) == "#f7f7f8"
+        page.go("/charts")
+        assert p.evaluate(var) == "#f7f7f8"  # kept
+        p.get_by_role("button", name="Colours").click()
+        p.get_by_role("dialog").get_by_role("button", name="Standard colours").click()
+        assert p.evaluate(var) == standard
+    finally:
+        page.api("PATCH", "/preferences/remembered", {"values": {"look": None}})
+    assert not page.errors

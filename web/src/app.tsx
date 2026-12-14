@@ -16,6 +16,7 @@ import { useCallback, useEffect, useState } from 'preact/hooks';
 import { api, onSessionEnded, setCsrfToken, type AuthStatus, type Session } from './api';
 import { Login } from './pages/Login';
 import { forgetRemembered, loadRemembered } from './prefs';
+import { applyLook, currentLook } from './look';
 import { Setup } from './pages/Setup';
 import { Shell } from './pages/Shell';
 import { navigate } from './router';
@@ -50,11 +51,12 @@ export function App() {
   const signedIn = useCallback((session: Session) => {
     setCsrfToken(session.csrf_token);
     setOwner(session.user.is_owner);
-    void loadRemembered().then(() => setState({ kind: 'app', session }));
+    void loadRemembered().then(() => { applyLook(currentLook()); setState({ kind: 'app', session }); });
   }, []);
 
   const signedOut = useCallback(() => {
     void forgetRemembered();
+    applyLook(null);
     resetCharts();
     resetViews();
     resetDefaults();

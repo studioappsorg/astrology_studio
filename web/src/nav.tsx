@@ -16,6 +16,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { useLayouts } from './appearance';
 import { Modal, ModalBody, ModalFooter } from './components/Modal';
+import { LookPicker, PaletteIcon } from './components/LookPicker';
 import { NewChartPresets, PresetNotice, PresetPicker } from './presets';
 import { isChartScreen, sizeLabel, useDialModulus, useDialSizes, useDisplay, useLayout, type DialModulus, type DisplayKey } from './display';
 import { closeTab, chartOf, LIBRARY, useTabs } from './frame/store';
@@ -77,6 +78,7 @@ export function AppBar({ activeKey }: { activeKey: string | null }) {
     navigate(tabs[(at + by + tabs.length) % tabs.length]!.path);
   };
   const toggleTheme = () => setTheme(theme === 'dark' ? 'light' : 'dark');
+  const [colours, setColours] = useState(false);
 
   // Keyboard shortcuts. e.code, so they work whatever the keyboard layout or Option-key characters.
   useEffect(() => {
@@ -177,10 +179,15 @@ export function AppBar({ activeKey }: { activeKey: string | null }) {
                 title={theme === 'dark' ? 'Light mode' : 'Dark mode'}>
           {theme === 'dark' ? '☀' : '☾'}
         </button>
+        <button type="button" class="icon-button title-bar__look" onClick={() => setColours(true)}
+                aria-label="Colours" title="Colours: background and accent">
+          <PaletteIcon />
+        </button>
         <Menus menus={[account]} label="Account" class="title-bar__account" />
       </div>
       <PresetNotice />
       <NewChartPresets />
+      {colours && <LookPicker onClose={() => setColours(false)} />}
       {dialog === 'keys' && (
         <Modal title="Keyboard shortcuts" onClose={() => setDialog(null)}>
           <ModalBody>

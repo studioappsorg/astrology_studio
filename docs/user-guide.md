@@ -497,6 +497,15 @@ the same on any computer you log in from. The ephemeralREST address and whether 
 create accounts are the owner's settings and apply to everyone, as are the shared themes and the
 theme new accounts start with.
 
+## Colours
+
+The palette button in the title bar, between light/dark and your account menu, opens **Colours**:
+the same palettes as the Studio Apps. Choose a light background (Linen, White or Mist), a dark
+background (Navy, Charcoal or Black) and an accent colour (AstrologyStudio's own, one of twelve, or
+your own). Each choice shows straight away and is kept for your account; *Standard colours* goes
+back to AstrologyStudio's own. They colour the app around the chart; the chart itself follows its
+theme (below).
+
 ## Appearance
 
 ### Themes
