@@ -205,7 +205,9 @@ choose from) come a page at a time, as many as fit the window, so nothing scroll
 A bar of **report tabs** runs across the top of every chart, centred: **Chart**, **Overview**,
 **Aspects**, **Midpoints**, **Hellenistic** and **Events** (Overview and the last three only when
 their features are switched on in My View). The bar sits over the chart only. The panel on the left runs from the
-top, beside it, and holds the selected chart's positions and nothing else. Under the bar, on the
+top, beside it, and holds the selected chart's positions and nothing else: its name, the zodiac
+and house system it's worked out in (e.g. *Tropical · Placidus houses*), and two tabs,
+**Positions** and **Houses** (the twelve cusps; not on a dial, which has no houses). Under the bar, on the
 canvas, are the two charts: **chart 1** to the left of the wheel or dial and **chart 2** to the
 right (above it in a row when the window isn't wide enough, and above every report).
 The report tab you're on is remembered, and presets set it too.

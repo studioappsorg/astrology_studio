@@ -690,9 +690,9 @@ a.btn--primary { color: #fff; }
 .wheel__sign--water { fill: var(--wheel-water); }
 .wheel__sign-glyph { font-size: 20px; fill: var(--wheel-sign-text, var(--wheel-text)); }
 .wheel__tick { stroke: var(--wheel-scale); stroke-width: calc(.6 * var(--lw)); }
-.wheel__cusp { stroke: var(--wheel-faint); stroke-width: calc(1 * var(--lw)); }
-.wheel__cusp--angle { stroke: var(--wheel-line); stroke-width: calc(1.6 * var(--lw)); }
-.wheel__angle-line { stroke: var(--wheel-accent); stroke-width: calc(2 * var(--lw)); }
+.wheel__cusp { stroke: var(--wheel-faint); stroke-width: calc(1.5 * var(--lw)); }
+.wheel__cusp--angle { stroke: var(--wheel-line); stroke-width: calc(2.4 * var(--lw)); }
+.wheel__angle-line { stroke: var(--wheel-accent); stroke-width: calc(2.8 * var(--lw)); }
 .wheel__angle-tag { font-size: 10px; font-weight: 800; fill: var(--wheel-accent); font-family: Inter, system-ui, sans-serif; }
 .wheel__house-number { font-size: 11px; fill: var(--wheel-house); font-family: Inter, system-ui, sans-serif; }
 .wheel__axis-dot { fill: var(--wheel-accent); }
@@ -1978,3 +1978,8 @@ kbd {
 .table--picks tr.is-picked td { background: var(--ui-accent-soft); }
 .list-actions { display: flex; align-items: center; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
 .list-actions .muted { margin-left: 6px; }
+
+/* The panel: the chart's zodiac and houses under its name; Positions and Houses tabs */
+.panel-heading__system { margin: -2px 0 6px; font-size: 12px; color: var(--ui-muted); }
+.workspace__panel .positions-tabs { margin: 0 0 6px; }
+.slot-houses td:first-child { width: 1%; white-space: nowrap; }

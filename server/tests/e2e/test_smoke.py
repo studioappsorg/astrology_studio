@@ -607,7 +607,7 @@ def test_presets_tab(page: Page) -> None:
     page.go(f"/charts/{page.chart_id()}")
     p.get_by_label("Preset", exact=True).select_option("__manage")
     p.get_by_role("tab", name="Presets").wait_for()
-    assert p.get_by_role("tab", name="Presets").get_attribute("aria-selected") == "true"
+    expect(p.get_by_role("tab", name="Presets")).to_have_attribute("aria-selected", "true")
     row = p.locator(".preset-row", has_text="Tab test")
     row.get_by_role("button", name="Edit").click()
     p.get_by_role("button", name="Add a view").click()
@@ -1074,4 +1074,27 @@ def test_move_and_delete_ticked_charts(page: Page) -> None:
     p.get_by_text("No charts match").wait_for()
     names = [c["name"] for c in page.api("GET", "/charts")["data"]]
     assert "Tick One" not in names and "Tick Two" not in names and JANE["name"] in names
+    assert not page.errors
+
+
+def test_panel_zodiac_houses_and_houses_tab(page: Page) -> None:
+    page.go(f"/charts/{page.chart_id()}")
+    p = page.page
+    p.locator("svg.wheel").first.wait_for()
+    system = p.locator(".panel-heading__system")
+    assert system.inner_text() == "Tropical · Placidus houses"
+    panel = p.locator(".workspace__panel")
+    panel.get_by_role("tab", name="Houses").click()
+    cusps = p.locator(".slot-houses tbody tr")
+    assert cusps.count() == 12
+    assert cusps.first.locator("td").first.inner_text() == "1"
+    # A dial has no houses, so no tabs; the Hellenistic chart uses Whole Sign houses.
+    p.get_by_label("Chart type").select_option("dial")
+    p.locator("svg.dial").wait_for()
+    assert p.locator(".positions-tabs").count() == 0
+    p.get_by_label("Chart type").select_option("hellenistic")
+    p.wait_for_function(
+        "() => document.querySelector('.panel-heading__system')?.textContent.includes('Whole Sign')"
+    )
+    panel.get_by_role("tab", name="Positions").click()
     assert not page.errors

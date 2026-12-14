@@ -25,7 +25,7 @@ import { Dial } from '../components/Dial';
 import { sizeLabel, useLayout, useSchoolStart, type Report } from '../display';
 import { useLayouts, PROFILE_CHANGED } from '../appearance';
 import { newViewId, rememberDefaults, setActiveView, useChartViews, type ChartViewsHandle, type View } from '../views';
-import { isBoolean, usePref } from '../prefs';
+import { isBoolean, oneOf, usePref } from '../prefs';
 import { Link, navigate } from '../router';
 import { Checkbox, Notice, useLoad } from '../ui';
 import { AddView, ViewsRow } from '../components/ViewsRow';
@@ -67,6 +67,16 @@ interface SlotChart {
   hellenistic: HellenisticBlock | null;
   /** Set for noon because the birth time isn't known: the houses and angles are placeholders. */
   timeUnknown: boolean;
+  /** Its zodiac and house system, e.g. "Tropical · Placidus houses". */
+  system: string;
+}
+
+/** The zodiac and house system a chart is worked out in, for under its name in the panel. */
+function systemLine(data: ChartData & { sidereal_pending?: boolean }, hellenistic: boolean): string {
+  const zodiacName = zodiacText(data.zodiac, data.sidereal_pending) || 'Tropical';
+  const system = hellenistic ? 'whole_sign' : data.house_system;
+  const houses = !data.houses ? 'no houses' : system ? `${HOUSE_SYSTEM_NAMES[system] ?? system} houses` : '';
+  return [zodiacName, houses].filter(Boolean).join(' · ');
 }
 
 /** The bodies a Hellenistic chart shows: the seven planets (unless switched off in My View),
@@ -86,12 +96,14 @@ function loadSlot(ref: SlotRef | null, hellenistic: boolean): Promise<SlotChart 
       id: d.id, name: d.name, line: [derivedLine(d), zodiacText(d.zodiac, d.sidereal_pending)].filter(Boolean).join(' · '),
       home: d.parent_id ?? ref.parent ?? d.id,
       points: d.points, houses: d.houses, aspects: d.aspects, hellenistic: d.hellenistic ?? null, timeUnknown: false,
+      system: systemLine(d, hellenistic),
     }));
   }
   return api<ChartDetail>(`/charts/${ref.id}${query}`).then((c) => ({
     id: c.id, name: c.name, line: [birthLine(c), zodiacText(c.zodiac, c.sidereal_pending)].filter(Boolean).join(' · '),
     home: c.id, points: c.points, houses: c.houses, aspects: c.aspects,
     hellenistic: c.hellenistic ?? null, timeUnknown: !!c.note?.time_unknown,
+    system: systemLine(c, hellenistic),
   }));
 }
 
@@ -142,6 +154,7 @@ function ViewScreen({ id, handle, view }: { id: string; handle: ChartViewsHandle
   const modulus = view.dial_size;
   const [dialHalf, setDialHalf] = usePref<boolean>('dial-half', true, isBoolean);
   const [dialOrb, setDialOrb] = usePref<number>('dial-orb', 1.5, isOrb);
+  const [panelTab, setPanelTab] = usePref<'positions' | 'houses'>('panel-tab', 'positions', oneOf<'positions' | 'houses'>('positions', 'houses'));
   // With two charts, the Aspects report lists chart 1's or chart 2's own, or those between them
   // (synastry). The chart itself only ever draws the selected chart's own aspects.
   const betweenPref = view.between;
@@ -316,8 +329,19 @@ function ViewScreen({ id, handle, view }: { id: string; handle: ChartViewsHandle
         <section class="slot-positions-block" aria-label={`Chart ${currentIndex + 1} positions`}>
           <h3 class="panel-heading"><span class={`layer-key layer-key--${currentIndex}`} />Chart {currentIndex + 1} Positions</h3>
           <p class="panel-heading__name" title={current.name}>{current.name}</p>
-          <SlotPositions points={current.points} keys={currentKeys} houses={current.houses} focus={focus} onFocus={setFocus}
-                         hellenistic={hellenistic ? current.hellenistic : null} head noHouses={showDial} />
+          <p class="panel-heading__system">{current.system}{current.timeUnknown && current.houses ? ' (time unknown)' : ''}</p>
+          {current.houses && !showDial && (
+            <nav class="tabs positions-tabs" role="tablist" aria-label="Positions or houses">
+              {([['positions', 'Positions'], ['houses', 'Houses']] as const).map(([t, l]) => (
+                <button key={t} type="button" role="tab" aria-selected={panelTab === t} class={`tabs__tab${panelTab === t ? ' is-active' : ''}`}
+                        onClick={() => setPanelTab(t)}>{l}</button>
+              ))}
+            </nav>
+          )}
+          {panelTab === 'houses' && current.houses && !showDial ? <SlotHouses houses={current.houses} /> : (
+            <SlotPositions points={current.points} keys={currentKeys} houses={current.houses} focus={focus} onFocus={setFocus}
+                           hellenistic={hellenistic ? current.hellenistic : null} head noHouses={showDial} />
+          )}
         </section>
       ) : <p class="muted small">Calculating…</p>}
       {choosing !== null && (
@@ -499,6 +523,24 @@ function SlotPositions({ points, keys, houses, focus, onFocus, hellenistic, deta
             </tr>,
           ];
         })}
+      </tbody>
+    </table>
+  );
+}
+
+/** The house cusps of the selected chart, in the panel's Houses tab. */
+function SlotHouses({ houses }: { houses: number[] }) {
+  return (
+    <table class="table table--compact data-table slot-positions slot-houses">
+      <thead><tr><th scope="col">House</th><th scope="col">Cusp</th><th scope="col" class="num">Long.</th></tr></thead>
+      <tbody>
+        {houses.map((cusp, i) => (
+          <tr key={i}>
+            <td class="num">{i + 1}</td>
+            <td class="nowrap">{zodiac(cusp)}</td>
+            <td class="num muted">{degrees(cusp)}</td>
+          </tr>
+        ))}
       </tbody>
     </table>
   );
