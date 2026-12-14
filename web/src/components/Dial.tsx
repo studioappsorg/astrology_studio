@@ -29,6 +29,8 @@ import type { Point } from '../api';
 import { bodyFill, signFill, useChartStyle, type ChartStyle, type LayoutOptions } from '../appearance';
 import { dialDistance, midpoint, norm, textGlyph } from '../astro';
 import { spread, steps } from '../geometry';
+import { useBodyLabels } from '../view';
+import { BodyTip, bodyName, type Tip } from './BodyTip';
 
 /** What a dial layout can change (see appearance.py DIAL_OPTIONS). */
 export interface DialOptions {
@@ -129,6 +131,8 @@ export function Dial({ modulus, rings, pointer: committed, onPointer, half, glyp
   // While the pointer is dragged, only the dial redraws: the screen around it hears where it
   // ended up when you let go. Redrawing the whole chart screen on every move made it flicker.
   const [live, setLive] = useState<number | null>(null);
+  const [tip, setTip] = useState<Tip | null>(null);
+  const labels = useBodyLabels();
   const lastLive = useRef<number | null>(null);
   const pointer = live ?? committed;
   const move = (value: number) => {
@@ -232,13 +236,14 @@ export function Dial({ modulus, rings, pointer: committed, onPointer, half, glyp
       {rings.map((_, i) => (
         <DialBodies key={i} index={colours?.[i] ?? i} layout={layouts[i]!} geo={ringGeometry(i)} at={at}
                     glyphs={glyphs} focus={focus ?? null} onPick={onPick} glyphSize={glyphSize} style={style}
-                    points={rings[i]!.points} sun={rings[i]!.points.sun?.lon} />
+                    points={rings[i]!.points} sun={rings[i]!.points.sun?.lon} onTip={setTip} />
       ))}
       <g class="dial__pointer">
         <line x1={o.pointer === 'arrow' ? C : tailX} y1={o.pointer === 'arrow' ? C : tailY} x2={tipX} y2={tipY} />
         {o.pointer !== 'line' && <path d={arrowHead(tipX, tipY, theta(pointer))} />}
         <circle cx={C} cy={C} r={3.2} />
       </g>
+      {tip && <BodyTip tip={tip} name={bodyName(tip.key, labels(tip.key))} />}
     </svg>
   );
 }
@@ -355,10 +360,10 @@ function circularMean(values: number[], modulus: number): number {
   return ((mean % modulus) + modulus) % modulus;
 }
 
-function DialBodies({ index, layout, geo, at, glyphs, focus, onPick, glyphSize, style, points, sun }: {
+function DialBodies({ index, layout, geo, at, glyphs, focus, onPick, glyphSize, style, points, sun, onTip }: {
   index: number; layout: RingLayout; geo: RingGeometry; at: (v: number, r: number) => [number, number];
   glyphs: Record<string, string>; focus: string | null; onPick?: (key: string) => void; glyphSize: number;
-  style: ChartStyle; points: Record<string, Point>; sun?: number;
+  style: ChartStyle; points: Record<string, Point>; sun?: number; onTip?: (tip: Tip | null) => void;
 }) {
   const { keys, exact, shown, level } = layout;
   return (
@@ -374,13 +379,13 @@ function DialBodies({ index, layout, geo, at, glyphs, focus, onPick, glyphSize, 
         return (
           <g key={key} class={`wheel__body dial__body${focus === key ? ' is-focus' : ''}`}
              style={index === 0 ? { '--body-fill': bodyFill(style, key, points[key]!.lon, sun) } : undefined}
-             onPointerDown={(e) => { e.stopPropagation(); onPick?.(key); }}>
+             onPointerDown={(e) => { e.stopPropagation(); onPick?.(key); }}
+             onMouseEnter={() => onTip?.({ key, point: points[key]!, x: gx, y: gy })} onMouseLeave={() => onTip?.(null)}>
             <line x1={sx} y1={sy} x2={dx} y2={dy} class="dial__leader" />
             <circle cx={dx} cy={dy} r={DOT} class="dial__dot" />
             <text x={gx} y={gy} class={`wheel__glyph dial__glyph${letters ? ' wheel__glyph--angle' : ''}`}
                   style={{ fontSize: `${letters ? glyphSize * 0.7 : glyphSize}px` }}
                   dominant-baseline="central" text-anchor="middle">{textGlyph(glyph)}</text>
-            <title>{`${key} ${exact[i]!.toFixed(2)}° on the dial`}</title>
           </g>
         );
       })}

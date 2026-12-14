@@ -80,6 +80,13 @@ function applyAspectColours(colours: Record<string, string | null>): void {
   el.textContent = vars ? `:root:root:root{${vars}}` : '';
 }
 
+/** Body labels from the catalog, where there's one (charts drawn outside the app's screens have
+ * none, and fall back to the body's key). */
+export function useBodyLabels(): (key: string) => string | undefined {
+  const value = useContext(ViewContext);
+  return (key) => value?.catalog.bodies.find((b) => b.key === key)?.label;
+}
+
 export function useView(): ViewContextValue {
   const value = useContext(ViewContext);
   if (!value) throw new Error('useView() used outside ViewProvider');
