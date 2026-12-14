@@ -1173,3 +1173,31 @@ def test_aspects_report_fits_with_pages(page: Page) -> None:
     p.locator(".report__list .pager").get_by_role("button", name=re.compile("^Next")).click()
     assert rows.first.inner_text() != first
     assert not page.errors
+
+
+def test_midpoints_split_handle(page: Page) -> None:
+    page.go(f"/charts/{page.chart_id()}")
+    p = page.page
+    p.locator("svg.wheel").first.wait_for()
+    report(p, "Midpoints")
+    p.locator(".mp-tree").first.wait_for()
+
+    def left() -> int:
+        return int(p.evaluate("document.querySelector('.midpoint-panel-card').offsetWidth"))
+
+    start = left()
+    handle = p.get_by_role("separator", name="Resize the midpoint panels")
+    box = handle.bounding_box()
+    assert box
+    p.mouse.move(box["x"] + box["width"] / 2, box["y"] + 100)
+    p.mouse.down()
+    p.mouse.move(box["x"] + box["width"] / 2 - 120, box["y"] + 100, steps=6)
+    p.mouse.up()
+    dragged = left()
+    assert start - 140 < dragged < start - 100
+    handle.focus()
+    p.keyboard.press("ArrowRight")
+    assert left() == dragged + 16
+    handle.dblclick()
+    assert left() == 500
+    assert not page.errors

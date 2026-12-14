@@ -20,7 +20,7 @@ import { Pages } from '../components/Pages';
 import { cardWhen, ChartModal, derivedCard, derivedLine, SlotCard, type SlotRef } from '../components/ChartSlots';
 import { ExportButtons, type ExportChart } from '../components/Export';
 import { OverviewReport } from './OverviewReport';
-import { Workspace } from '../components/Workspace';
+import { SplitHandle, Workspace } from '../components/Workspace';
 import { Wheel, type WheelRing } from '../components/Wheel';
 import { Dial } from '../components/Dial';
 import { sizeLabel, useLayout, useSchoolStart, type Report } from '../display';
@@ -808,12 +808,36 @@ function AspectsReport({ base, partner, selected, between, onChoose, ownKeys, ow
   );
 }
 
+const MP_DEFAULT = 500;
+const MP_MIN = 280;
+const isSplit = (v: unknown): v is number => typeof v === 'number' && v >= MP_MIN && v <= 4000;
+
+/** The width of the Midpoints report's left panel (the sort and search), dragged with the handle
+ * between the panels and remembered; each panel keeps at least MP_MIN. */
+function useMidpointSplit() {
+  const box = useRef<HTMLDivElement>(null);
+  const [wanted, setWanted] = usePref<number>('midpoints-split', MP_DEFAULT, isSplit);
+  const [width, setWidth] = useState(0);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const watch = new ResizeObserver(() => setWidth(el.clientWidth));
+    watch.observe(el);
+    setWidth(el.clientWidth);
+    return () => watch.disconnect();
+  }, []);
+  const max = Math.max(MP_MIN, width - MP_MIN - 24);
+  const left = Math.min(Math.max(wanted, MP_MIN), max);
+  return { box, left, max, resize: (v: number) => setWanted(Math.round(Math.min(Math.max(v, MP_MIN), max))) };
+}
+
 /** Midpoints for the selected chart: on the pointer, sorted round the dial, search, and the trees. */
 function MidpointsReport({ index, count, lons, glyphs, modulus, orb, half, onOrb, onHalf, pointer, onPointer, focus, onFocus, onPick }: {
   index: number; count: number; lons: Record<string, number>; glyphs: Record<string, string>;
   modulus: number; orb: number; half: boolean; onOrb: (v: number) => void; onHalf: (v: boolean) => void;
   pointer: number; onPointer: (v: number) => void; focus: string | null; onFocus: (k: string | null) => void; onPick: (k: string) => void;
 }) {
+  const split = useMidpointSplit();
   const trees = midpointTrees(lons, orb, modulus, half);
   const glyph = (k: string) => <span class="glyph">{textGlyph(glyphs[k] ?? k.slice(0, 2))}</span>;
   const tools = (
@@ -829,11 +853,12 @@ function MidpointsReport({ index, count, lons, glyphs, modulus, orb, half, onOrb
   return (
     <ReportHead tools={tools}
                 what={`${count > 1 ? `Chart ${index + 1}: ` : ''}midpoints on the ${sizeLabel(modulus)} dial`}>
-      <div class="report__columns report__columns--midpoints">
+      <div class="report__columns report__columns--midpoints" ref={split.box} style={{ '--mp-left': `${split.left}px` }}>
         <div class="report__card midpoint-panel-card">
           <MidpointPanel lons={lons} glyphs={glyphs} modulus={modulus} orb={orb} half={half} pointer={pointer} onPointer={onPointer} />
         </div>
-        <div class="report__card">
+        <SplitHandle value={split.left} min={MP_MIN} max={split.max} reset={MP_DEFAULT} label="Resize the midpoint panels" onResize={split.resize} />
+        <div class="report__card midpoint-trees-card">
           <h3 class="report__section">Midpoint trees</h3>
           <div class="mp-trees mp-trees--report">
             {!trees.length ? <p class="mp-trees__none">No midpoints within orb.</p> : (
