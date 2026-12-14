@@ -24,7 +24,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
 import { useAppearance, type Preset, type PresetBody, type ViewTemplate } from './appearance';
 import { Modal, ModalBody, ModalFooter } from './components/Modal';
 import { isModulus, sizeLabel } from './display';
@@ -130,7 +130,9 @@ export function NewChartPresets() {
   const { view } = useAppearance();
   const { feature } = useView();
   const [chosen] = usePref<string>(DEFAULT_PRESET, '', isString);
-  useEffect(() => {
+  // Before the browser paints (not after, as useEffect would), so a chart drawn at the same time
+  // already knows about the default preset when its views come back.
+  useLayoutEffect(() => {
     const preset = view.presets.find((p) => p.id === chosen);
     setNewChartViews(preset ? async (chartId) => {
       const built = await viewsFromPreset(preset, chartId, feature, view.layouts);

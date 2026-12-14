@@ -130,9 +130,14 @@ export function requestViewChange(chartId: string, patch: Partial<View>): void {
 
 /** Makes the views of a chart that has none yet (from your default preset), if one is set. */
 let newChartViews: ((chartId: string) => Promise<ChartViews | null>) | null = null;
+/** Settled once the screens have said whether there's a default preset. A chart can start loading
+ * before then (it's drawn first), and one with no views mustn't decide without it. */
+let markKnown: () => void = () => undefined;
+const known = new Promise<void>((resolve) => { markKnown = resolve; });
 
 export function setNewChartViews(make: ((chartId: string) => Promise<ChartViews | null>) | null): void {
   newChartViews = make;
+  markKnown();
 }
 
 function load(chartId: string): void {
@@ -142,6 +147,8 @@ function load(chartId: string): void {
     .catch(() => null)
     .then(async (stored) => {
       const fresh = !stored || !stored.views?.length;
+      // Wait (briefly) to know about the default preset before making a new chart's first view.
+      if (fresh) await Promise.race([known, new Promise((resolve) => setTimeout(resolve, 3000))]);
       const made = fresh && newChartViews ? await newChartViews(chartId).catch(() => null) : null;
       let data: ChartViews = made ?? (fresh ? (() => { const v = defaultView(); return { views: [v], active: v.id, preset: null }; })()
         : { views: stored!.views.map((v) => ({ ...defaultView(), ...v })), active: stored!.active, preset: stored!.preset ?? null });

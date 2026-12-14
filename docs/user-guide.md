@@ -290,7 +290,9 @@ A chart can be looked at in more than one way in its tab, for example as a Weste
 ### The reports
 
 - **Overview**, the first interpretive page: the basics read before anything else, for the selected
-  chart (choose *Chart 1* or *Chart 2* with two charts).
+  chart (choose *Chart 1* or *Chart 2* with two charts). It's in tabs, so nothing needs scrolling:
+  *Balance* (elements and modalities beside the chart signature), *Sun, Moon & rising* (with the
+  chart's shape), *Houses*, and *Patterns & rulers*. The tab you're on is remembered.
   - *Elements and modalities*: a table of fire, earth, air and water (the triplicities) against
     cardinal, fixed and mutable (the quadruplicities), with each planet in its square and the totals.
     The **chart signature** is the sign where the leading element and modality meet (fixed water is
