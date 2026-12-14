@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.29.0
+
+- **Chart cards are three lines**: the name, the date and time as "12 Jun 1985 - 02:30 pm", and
+  the place on a line of its own. A derived chart's second line says what it is and when (in UT).
+- **Reports no longer repeat the chart's name and details** under the cards: each starts with
+  what it is (OVERVIEW, ASPECTS: CHART 2 and so on).
+- On the Overview's Balance tab, *Elements and modalities* and *Chart signature* are the same width.
+
 ## 1.28.0
 
 - **The Overview is in tabs**, so nothing needs scrolling: *Balance* (first), *Sun, Moon & rising*,

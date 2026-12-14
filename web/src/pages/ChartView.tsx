@@ -16,7 +16,7 @@ import { api, type ChartData, type ChartDetail, type ChartSummary, type DerivedD
 import { ASPECT_INFO, BODY_LETTERS, degrees, dignities, dm, HOUSE_SYSTEM_NAMES, houseOf, midpointTrees, signed, textGlyph, zodiac, zodiacLong, zodiacText } from '../astro';
 import { AspectGrid } from '../components/AspectGrid';
 import { TimingControls, TimingPane } from '../components/Timing';
-import { ChartModal, derivedLine, SlotCard, type SlotRef } from '../components/ChartSlots';
+import { cardWhen, ChartModal, derivedCard, derivedLine, SlotCard, type SlotRef } from '../components/ChartSlots';
 import { ExportButtons, type ExportChart } from '../components/Export';
 import { OverviewReport } from './OverviewReport';
 import { Workspace } from '../components/Workspace';
@@ -69,6 +69,9 @@ interface SlotChart {
   timeUnknown: boolean;
   /** Its zodiac and house system, e.g. "Tropical · Placidus houses". */
   system: string;
+  /** For its card: when ("12 Jun 1985 - 02:30 pm", or what it is), and where. */
+  when: string;
+  where: string;
 }
 
 /** The zodiac and house system a chart is worked out in, for under its name in the panel. */
@@ -97,6 +100,7 @@ function loadSlot(ref: SlotRef | null, hellenistic: boolean): Promise<SlotChart 
       home: d.parent_id ?? ref.parent ?? d.id,
       points: d.points, houses: d.houses, aspects: d.aspects, hellenistic: d.hellenistic ?? null, timeUnknown: false,
       system: systemLine(d, hellenistic),
+      ...derivedCard(d),
     }));
   }
   return api<ChartDetail>(`/charts/${ref.id}${query}`).then((c) => ({
@@ -104,6 +108,8 @@ function loadSlot(ref: SlotRef | null, hellenistic: boolean): Promise<SlotChart 
     home: c.id, points: c.points, houses: c.houses, aspects: c.aspects,
     hellenistic: c.hellenistic ?? null, timeUnknown: !!c.note?.time_unknown,
     system: systemLine(c, hellenistic),
+    when: cardWhen(c.date, c.time, !!c.note?.time_unknown) || birthLine(c),
+    where: c.place ?? c.location?.name ?? '',
   }));
 }
 
@@ -299,7 +305,8 @@ function ViewScreen({ id, handle, view }: { id: string; handle: ChartViewsHandle
     const l = loads[i]!;
     return (
       <SlotCard index={i} selected={currentIndex === i} canClear={i > 0}
-                name={ref && l.state === 'ready' ? l.data?.name ?? null : null} line={l.state === 'ready' ? l.data?.line ?? '' : ''}
+                name={ref && l.state === 'ready' ? l.data?.name ?? null : null}
+                when={l.state === 'ready' ? l.data?.when ?? '' : ''} where={l.state === 'ready' ? l.data?.where ?? '' : ''}
                 loading={ref !== null && l.state === 'loading'} error={ref && l.state === 'error' ? l.error : null}
                 onSelect={() => (ref ? setSelected(i) : setChoosing(i))} onChange={() => setChoosing(i)}
                 onClear={() => setSlot(i, null)} />
@@ -404,17 +411,17 @@ function ViewScreen({ id, handle, view }: { id: string; handle: ChartViewsHandle
                          ownKeys={currentKeys} ownAspects={currentAspects} baseKeys={baseKeys} partnerKeys={partnerKeys}
                          crossAspects={crossAspects} glyphs={glyphs} focus={focus} onFocus={setFocus} bySign={hellenistic} />
         ) : report === 'midpoints' && current ? (
-          <MidpointsReport chart={current} index={currentIndex} count={rings.length} lons={lons(current, currentKeys)}
+          <MidpointsReport index={currentIndex} count={rings.length} lons={lons(current, currentKeys)}
                            glyphs={glyphs} modulus={modulus} orb={dialOrb} half={dialHalf} onOrb={setDialOrb} onHalf={setDialHalf}
                            pointer={pointerAt} onPointer={setPointer} focus={focus} onFocus={setFocus}
                            onPick={(k) => pointTo(k)} />
         ) : report === 'hellenistic' ? (
-          <HellenisticReport slot={slots[0] ?? { id, derived: false }} chartId={id} name={base.name} line={base.line}
+          <HellenisticReport slot={slots[0] ?? { id, derived: false }} chartId={id}
                              glyphs={glyphs} keysFor={(p) => keysFor(p, true)} profileTick={profileTick}
                              focus={focus} onFocus={setFocus} modernBodies={modernBodies} onModernBodies={setModernBodies}
                              onMark={(m, lord) => { setTimingMarks(m); setFocus(lord); }} />
         ) : report === 'events' ? (
-          <ReportHead name={base.name} line={base.line} what="Events: exact transits, progressions and solar arc directions to chart 1">
+          <ReportHead what="Events: exact transits, progressions and solar arc directions to chart 1">
             {slots[0] && !slots[0].derived
               ? <EventsPane chartId={slots[0].id} glyphs={glyphs} onFocus={setFocus} />
               : <p class="muted small">Events are for a saved chart. Put one in chart 1 to list its transits, progressions and solar arc directions.</p>}
@@ -700,16 +707,14 @@ function HouseCusps({ houses, system }: { houses: number[]; system: string | nul
 // ---------------------------------------------------------------------------
 // Reports: the tabs across the top of the chart screen, other than the chart itself.
 
-/** A report's heading: which chart it's about, and what it is. */
-function ReportHead({ name, line, what, tools, children }: {
-  name: string; line: string; what: string; tools?: preact.ComponentChildren; children: preact.ComponentChildren;
+/** A report's heading: what it is (the chart it's about is on its card, just above). */
+function ReportHead({ what, tools, children }: {
+  what: string; tools?: preact.ComponentChildren; children: preact.ComponentChildren;
 }) {
   return (
     <div class="report">
       <header class="report__head">
         <div>
-          <h2 class="report__name">{name}</h2>
-          <p class="report__line">{line}</p>
           <p class="report__what">{what}</p>
         </div>
         {tools && <div class="report__tools">{tools}</div>}
@@ -730,7 +735,7 @@ function AspectsReport({ base, partner, selected, between, onChoose, ownKeys, ow
   const { catalog } = useView();
   const labels = Object.fromEntries(catalog.bodies.map((b) => [b.key, b.label]));
   const label = (k: string) => labels[k] ?? k;
-  const chart = selected === 1 && partner ? partner : base;
+  const which = selected === 1 && partner ? 2 : 1;
   const choice = partner && (
     <div class="segmented" role="group" aria-label="Which aspects">
       {[0, 1].map((i) => (
@@ -741,8 +746,7 @@ function AspectsReport({ base, partner, selected, between, onChoose, ownKeys, ow
     </div>
   );
   return between && partner ? (
-    <ReportHead name={`${base.name} and ${partner.name}`} line="Aspects between charts 1 and 2"
-                what={`Chart 1 (${base.name}) down the side, chart 2 (${partner.name}) along the top`} tools={choice}>
+    <ReportHead what={`Aspects between charts 1 and 2: chart 1 (${base.name}) down the side, chart 2 (${partner.name}) along the top`} tools={choice}>
       <div class="report__columns report__columns--halves">
         <div class="report__card report__grid" style={{ '--n': partnerKeys.length + 1 }}>
           <AspectGrid rows={baseKeys} columns={partnerKeys} aspects={crossAspects} glyphs={glyphs} focus={focus} onFocus={onFocus} labels={labels} />
@@ -754,7 +758,7 @@ function AspectsReport({ base, partner, selected, between, onChoose, ownKeys, ow
       </div>
     </ReportHead>
   ) : (
-    <ReportHead name={chart.name} line={chart.line} what={bySign ? 'Aspects by whole sign' : 'Aspects'} tools={choice}>
+    <ReportHead what={`${bySign ? 'Aspects by whole sign' : 'Aspects'}${partner ? `: chart ${which}` : ''}`} tools={choice}>
       <div class="report__columns report__columns--halves">
         <div class="report__card report__grid" style={{ '--n': ownKeys.length }}>
           <AspectGrid rows={ownKeys} aspects={ownAspects} glyphs={glyphs} focus={focus} onFocus={onFocus} diagonal bySign={bySign} labels={labels} />
@@ -768,8 +772,8 @@ function AspectsReport({ base, partner, selected, between, onChoose, ownKeys, ow
 }
 
 /** Midpoints for the selected chart: on the pointer, sorted round the dial, search, and the trees. */
-function MidpointsReport({ chart, index, count, lons, glyphs, modulus, orb, half, onOrb, onHalf, pointer, onPointer, focus, onFocus, onPick }: {
-  chart: SlotChart; index: number; count: number; lons: Record<string, number>; glyphs: Record<string, string>;
+function MidpointsReport({ index, count, lons, glyphs, modulus, orb, half, onOrb, onHalf, pointer, onPointer, focus, onFocus, onPick }: {
+  index: number; count: number; lons: Record<string, number>; glyphs: Record<string, string>;
   modulus: number; orb: number; half: boolean; onOrb: (v: number) => void; onHalf: (v: boolean) => void;
   pointer: number; onPointer: (v: number) => void; focus: string | null; onFocus: (k: string | null) => void; onPick: (k: string) => void;
 }) {
@@ -786,7 +790,7 @@ function MidpointsReport({ chart, index, count, lons, glyphs, modulus, orb, half
     </div>
   );
   return (
-    <ReportHead name={chart.name} line={chart.line} tools={tools}
+    <ReportHead tools={tools}
                 what={`${count > 1 ? `Chart ${index + 1}: ` : ''}midpoints on the ${sizeLabel(modulus)} dial`}>
       <div class="report__columns report__columns--midpoints">
         <div class="report__card midpoint-panel-card">
@@ -822,15 +826,15 @@ function MidpointsReport({ chart, index, count, lons, glyphs, modulus, orb, half
 /** Chart 1 the Hellenistic way: sect, the lords and dignities of each body's place, whole-sign
  * houses, and timing (profections, zodiacal releasing). The signs timing picks out are marked on
  * the Hellenistic chart. */
-function HellenisticReport({ slot, chartId, name, line, glyphs, keysFor, profileTick, focus, onFocus, modernBodies, onModernBodies, onMark }: {
-  slot: SlotRef; chartId: string; name: string; line: string; glyphs: Record<string, string>;
+function HellenisticReport({ slot, chartId, glyphs, keysFor, profileTick, focus, onFocus, modernBodies, onModernBodies, onMark }: {
+  slot: SlotRef; chartId: string; glyphs: Record<string, string>;
   keysFor: (points: Record<string, Point>) => string[]; profileTick: number;
   focus: string | null; onFocus: (k: string | null) => void; modernBodies: boolean; onModernBodies: (v: boolean) => void;
   onMark: (marks: Record<number, string>, focus: string | null) => void;
 }) {
   const [chart] = useLoad(() => loadSlot(slot, true), [slot.id, profileTick]);
   return (
-    <ReportHead name={name} line={line} what="Hellenistic: sect, lords and dignities, whole-sign houses, and timing"
+    <ReportHead what="Hellenistic: sect, lords and dignities, whole-sign houses, and timing"
                 tools={<Checkbox label="Modern bodies" checked={modernBodies} onChecked={onModernBodies} />}>
       <div class="report__columns report__columns--halves">
         <div class="report__card">

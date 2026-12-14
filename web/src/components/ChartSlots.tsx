@@ -69,6 +69,32 @@ export function useDerivedKinds(): DerivedKind[] {
 }
 
 /** One line under a derived chart's name: what it is and when. */
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** A chart card's date line: "12 Jun 1985 - 02:30 pm". `date` is YYYY-MM-DD, `time` HH:MM (or
+ * null when it isn't known); "" when there's no date. */
+export function cardWhen(date: string | null | undefined, time: string | null | undefined, timeUnknown = false): string {
+  const m = /^(-?\d+)-(\d\d)-(\d\d)/.exec(date ?? '');
+  if (!m) return '';
+  const day = `${Number(m[3])} ${MONTHS[Number(m[2]) - 1]} ${m[1]}`;
+  if (timeUnknown) return `${day} - time unknown`;
+  const t = /^(\d\d):(\d\d)/.exec(time ?? '');
+  if (!t) return day;
+  const h = Number(t[1]);
+  return `${day} - ${String(h % 12 || 12).padStart(2, '0')}:${t[2]} ${h < 12 ? 'am' : 'pm'}`;
+}
+
+/** A derived chart's card: what it is and when, then where. */
+export function derivedCard(d: DerivedDetail): { when: string; where: string } {
+  if (d.kind === 'harmonic') return { when: `Harmonic ${d.harmonic ?? ''} · every position × ${d.harmonic ?? 'n'}`, where: '' };
+  if (d.kind === 'composite') return { when: 'Composite · the midpoints of the two charts', where: '' };
+  const at = d.moment_utc ? `${cardWhen(d.moment_utc.slice(0, 10), d.moment_utc.slice(11, 16))} UT` : cardWhen(d.reference_date, null);
+  if (d.kind === 'davison') return { when: `Davison ${at}`.trim(), where: d.location.name };
+  const label = DERIVED_LABELS[d.kind as DerivedKind] ?? 'Derived chart';
+  const to = d.kind === 'progressed' || d.kind === 'solar_arc' ? ' to' : '';
+  return { when: `${label}${to} ${at}`.trim(), where: d.location.name };
+}
+
 export function derivedLine(d: DerivedDetail): string {
   if (d.kind === 'harmonic') return `Harmonic ${d.harmonic ?? ''} · every position × ${d.harmonic ?? 'n'}`;
   if (d.kind === 'composite') return 'Composite · the midpoints of the two charts';
@@ -82,12 +108,14 @@ export function derivedLine(d: DerivedDetail): string {
   return [`${label}${to} ${when}`.trim(), d.location.name].filter(Boolean).join(' · ');
 }
 
-export function SlotCard({ index, selected, name, line, loading, error, canClear, onSelect, onChange, onClear }: {
+export function SlotCard({ index, selected, name, when, where, loading, error, canClear, onSelect, onChange, onClear }: {
   index: number;
   selected: boolean;
   /** null: nothing chosen yet. */
   name: string | null;
-  line: string;
+  /** Its date and time (or what it is), and its place: a line each under the name. */
+  when: string;
+  where: string;
   loading: boolean;
   error: string | null;
   canClear: boolean;
@@ -112,7 +140,8 @@ export function SlotCard({ index, selected, name, line, loading, error, canClear
       ) : (
         <>
           <p class="slot__name" title={name}>{name}</p>
-          <p class="slot__line">{line}</p>
+          {when && <p class="slot__line" title={when}>{when}</p>}
+          {where && <p class="slot__line slot__place" title={where}>{where}</p>}
         </>
       )}
     </div>
