@@ -64,31 +64,26 @@ export function AspectsTab() {
   };
 
   return (
-    <div class="columns columns--single">
-      <section class="card form-card aspects-tab">
-        <h2>Aspects</h2>
-        {error && <Notice tone="error">{error}</Notice>}
-        <Loading result={calc}>
-          {() => {
-            if (calc.state !== 'ready') return null;
-            const profile = calc.data.profiles.find((p) => p.id === calc.data.active) ?? calc.data.profiles[0]!;
-            const all = calc.data.aspects;
-            const setAll = (which: (major: boolean) => boolean) =>
-              saveProfile(Object.fromEntries(all.map((a) => [a.key, { on: which(a.major) }])));
-            return (
-              <>
-                <p class="muted small">
-                  Switch off the aspects you don't use: they aren't drawn on charts or listed in any report (aspect
-                  grids and lists, synastry, Hellenistic aspects by sign, events). Which aspects are on, and their
-                  orbs, belong to your calculation profile <strong>{profile.name}</strong>, so a preset that changes
-                  profile changes them too (more in <Link href="/settings">Settings</Link>). Colours are yours, whichever
-                  theme you use.
-                </p>
-                <p class="aspects-tab__quick">
-                  <button type="button" class="link-button" onClick={() => setAll(() => true)}>All</button>
-                  <button type="button" class="link-button" onClick={() => setAll((major) => major)}>Major only</button>
-                  <button type="button" class="link-button" onClick={() => setAll(() => false)}>None</button>
-                </p>
+    <div class="fill-row fill-row--aspects" role="tabpanel" aria-label="Aspects">
+      <Loading result={calc}>
+        {() => {
+          if (calc.state !== 'ready') return null;
+          const profile = calc.data.profiles.find((p) => p.id === calc.data.active) ?? calc.data.profiles[0]!;
+          const all = calc.data.aspects;
+          const setAll = (which: (major: boolean) => boolean) =>
+            saveProfile(Object.fromEntries(all.map((a) => [a.key, { on: which(a.major) }])));
+          return (
+            <>
+              <section class="card aspects-tab">
+                <div class="card-head">
+                  <h2>Aspects</h2>
+                  <p class="aspects-tab__quick">
+                    <button type="button" class="link-button" onClick={() => setAll(() => true)}>All</button>
+                    <button type="button" class="link-button" onClick={() => setAll((major) => major)}>Major only</button>
+                    <button type="button" class="link-button" onClick={() => setAll(() => false)}>None</button>
+                  </p>
+                </div>
+                {error && <Notice tone="error">{error}</Notice>}
                 <table class="table table--compact aspect-settings">
                   <thead><tr><th>Use</th><th>Aspect</th><th class="num">Angle</th><th>Orb</th><th>Colour</th></tr></thead>
                   <tbody>
@@ -120,13 +115,26 @@ export function AspectsTab() {
                     })}
                   </tbody>
                 </table>
+              </section>
+              <section class="card">
+                <h2>About aspects</h2>
+                <p class="muted small">
+                  Switch off the aspects you don't use: they aren't drawn on charts or listed in any report (aspect
+                  grids and lists, synastry, Hellenistic aspects by sign, events).
+                </p>
+                <p class="muted small">
+                  Which aspects are on, and their orbs, belong to your calculation profile <strong>{profile.name}</strong>,
+                  so a preset that changes profile changes them too (more in <Link href="/settings">Settings</Link>).
+                  Colours are yours, whichever theme you use.
+                </p>
+                <h2>On the chart</h2>
                 <Checkbox label="Show each aspect's symbol in the middle of its line" checked={lineGlyphs} onChecked={setLineGlyphs}
                           hint="On the chart wheel and the Hellenistic chart." />
-              </>
-            );
-          }}
-        </Loading>
-      </section>
+              </section>
+            </>
+          );
+        }}
+      </Loading>
     </div>
   );
 }

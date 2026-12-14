@@ -21,6 +21,7 @@ import { usePref } from '../prefs';
 import { Button, describe, Notice, useLoad } from '../ui';
 import { useView } from '../view';
 import { MAX_VIEWS } from '../views';
+import { Pages } from '../components/Pages';
 
 const DISPLAYS: Array<[DisplayKey, string, string | null]> = [['wheel', 'Chart wheel', null], ['hellenistic', 'Hellenistic chart', 'hellenistic'], ['dial', 'Dial', 'dials']];
 const REPORTS: Array<[ViewTemplate['report'], string, string | null]> = [
@@ -53,6 +54,8 @@ export function PresetsTab() {
   const [defaultPreset, setDefaultPreset] = usePref<string>(DEFAULT_PRESET, '', isString);
   const [mode, setMode] = usePref<string>(APPLY_MODE, '', isString);
   const [editing, setEditing] = useState<string | null>(null);
+  /** A preset just made or moved: the list turns to its page. */
+  const [turnTo, setTurnTo] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const run = (p: Promise<unknown>) => { setError(null); p.catch((e: unknown) => setError(describe(e))); };
   const presets = view.presets;
@@ -60,14 +63,16 @@ export function PresetsTab() {
     const ids = presets.map((p) => p.id);
     const [id] = ids.splice(i, 1);
     ids.splice(i + by, 0, id!);
+    setTurnTo(id!);
     run(orderPresets(ids));
   };
   const theme = (id: string | null) => (id ? view.themes.find((t) => t.id === id)?.name ?? 'theme deleted' : null);
   const profile = (id: string | null) => (id ? profiles?.profiles.find((p) => p.id === id)?.name ?? 'profile deleted' : null);
 
+  const editingPreset = presets.find((p) => p.id === editing) ?? null;
   return (
-    <div class="columns columns--single">
-      <section class="card form-card presets-tab">
+    <div class="fill-row fill-row--presets" role="tabpanel" aria-label="Presets">
+      <section class="card presets-tab">
         <h2>Presets</h2>
         <p class="muted small">
           A preset is the set of views a chart opens with (chart type, layout, report tab and chart 2), and the theme and
@@ -94,34 +99,50 @@ export function PresetsTab() {
           </label>
         </div>
         {presets.length === 0 ? <p class="muted small">No presets yet.</p> : (
-          <ul class="plain-list preset-rows">
-            {presets.map((p, i) => (
-              <li key={p.id} class="preset-row">
-                <div class="preset-row__head">
-                  <div class="preset-row__text">
-                    <strong>{p.name}</strong>
-                    {p.id === defaultPreset && <span class="badge badge--accent">Default for new charts</span>}
-                    <div class="preset-row__chips">
-                      {describeViews(p).split(' · ').map((label, j) => <span key={j} class="chip">{label}</span>)}
-                    </div>
-                    {(p.theme || p.profile) && (
-                      <small class="muted">{[theme(p.theme) && `Theme: ${theme(p.theme)}`, profile(p.profile) && `Profile: ${profile(p.profile)}`].filter(Boolean).join(' · ')}</small>
-                    )}
-                  </div>
-                  <span class="layout-row__actions">
-                    <button type="button" class="link-button" onClick={() => setEditing(editing === p.id ? null : p.id)}>{editing === p.id ? 'Close' : 'Edit'}</button>
-                    <button type="button" class="link-button" onClick={() => run(addPreset({ ...legacy(p.views), name: `${p.name} copy`.slice(0, 60), views: p.views, theme: p.theme, profile: p.profile }))}>Duplicate</button>
-                    <button type="button" class="link-button" disabled={i === 0} onClick={() => move(i, -1)} aria-label={`Move ${p.name} up`}>↑</button>
-                    <button type="button" class="link-button" disabled={i === presets.length - 1} onClick={() => move(i, 1)} aria-label={`Move ${p.name} down`}>↓</button>
-                    <button type="button" class="link-button link-button--danger"
-                            onClick={() => confirm(`Delete the preset “${p.name}”? Charts keep their views; its layouts, theme and profile stay.`) && run(deletePreset(p.id).then(() => { if (defaultPreset === p.id) setDefaultPreset(''); }))}>Delete</button>
-                  </span>
-                </div>
-                {editing === p.id && <PresetEditor preset={p} onDone={() => setEditing(null)} onError={setError} />}
-              </li>
-            ))}
-          </ul>
+          <Pages items={presets} row={78} head={0} of="presets" focus={turnTo ? presets.findIndex((p) => p.id === turnTo) : null}>
+            {(shown) => (
+              <ul class="plain-list preset-rows">
+                {shown.map((p) => {
+                  const i = presets.indexOf(p);
+                  return (
+                    <li key={p.id} class={`preset-row${editing === p.id ? ' is-active' : ''}`}>
+                      <div class="preset-row__head">
+                        <div class="preset-row__text">
+                          <strong>{p.name}</strong>
+                          {p.id === defaultPreset && <span class="badge badge--accent">Default for new charts</span>}
+                          <div class="preset-row__chips">
+                            {describeViews(p).split(' · ').map((label, j) => <span key={j} class="chip">{label}</span>)}
+                          </div>
+                          {(p.theme || p.profile) && (
+                            <small class="muted">{[theme(p.theme) && `Theme: ${theme(p.theme)}`, profile(p.profile) && `Profile: ${profile(p.profile)}`].filter(Boolean).join(' · ')}</small>
+                          )}
+                        </div>
+                        <span class="layout-row__actions">
+                          <button type="button" class="link-button" onClick={() => setEditing(editing === p.id ? null : p.id)}>{editing === p.id ? 'Close' : 'Edit'}</button>
+                          <button type="button" class="link-button" onClick={() => run(addPreset({ ...legacy(p.views), name: `${p.name} copy`.slice(0, 60), views: p.views, theme: p.theme, profile: p.profile }).then(setTurnTo))}>Duplicate</button>
+                          <button type="button" class="link-button" disabled={i === 0} onClick={() => move(i, -1)} aria-label={`Move ${p.name} up`}>↑</button>
+                          <button type="button" class="link-button" disabled={i === presets.length - 1} onClick={() => move(i, 1)} aria-label={`Move ${p.name} down`}>↓</button>
+                          <button type="button" class="link-button link-button--danger"
+                                  onClick={() => confirm(`Delete the preset “${p.name}”? Charts keep their views; its layouts, theme and profile stay.`) && run(deletePreset(p.id).then(() => { if (defaultPreset === p.id) setDefaultPreset(''); if (editing === p.id) setEditing(null); }))}>Delete</button>
+                        </span>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </Pages>
         )}
+      </section>
+      <section class="card preset-edit-card" aria-label="Edit preset">
+        {editingPreset
+          ? <PresetEditor key={editingPreset.id} preset={editingPreset} onDone={() => setEditing(null)} onError={setError} />
+          : (
+            <div class="preset-edit-card__empty">
+              <h2>Edit a preset</h2>
+              <p class="muted small">Choose <em>Edit</em> on a preset to change its name, theme, profile and views here.</p>
+            </div>
+          )}
       </section>
     </div>
   );
@@ -135,6 +156,7 @@ function PresetEditor({ preset, onDone, onError }: { preset: Preset; onDone: () 
   const [theme, setTheme] = useState(preset.theme ?? '');
   const [profile, setProfile] = useState(preset.profile ?? '');
   const [views, setViews] = useState<ViewTemplate[]>(preset.views);
+  const [at, setAt] = useState(0);
   const [busy, setBusy] = useState(false);
   const needsCharts = views.some((v) => v.partner.role === 'fixed');
   const [charts] = useLoad(() => (needsCharts ? api<{ data: ChartSummary[] }>('/charts') : Promise.resolve({ data: [] })), [needsCharts]);
@@ -147,7 +169,9 @@ function PresetEditor({ preset, onDone, onError }: { preset: Preset; onDone: () 
     const [v] = next.splice(i, 1);
     next.splice(i + by, 0, v!);
     setViews(next);
+    setAt(i + by);
   };
+  const shown = Math.min(at, views.length - 1);
   const save = () => {
     if (!name.trim()) { onError('Give the preset a name.'); return; }
     const fixedWithout = views.findIndex((v) => v.partner.role === 'fixed' && !v.partner.chart);
@@ -162,6 +186,7 @@ function PresetEditor({ preset, onDone, onError }: { preset: Preset; onDone: () 
 
   return (
     <div class="preset-editor">
+      <h2>Edit “{preset.name}”</h2>
       <div class="form-grid form-grid--3">
         <label class="field"><span>Name</span><input value={name} maxLength={60} onInput={(e) => setName(e.currentTarget.value)} /></label>
         <label class="field"><span>Theme</span>
@@ -179,8 +204,18 @@ function PresetEditor({ preset, onDone, onError }: { preset: Preset; onDone: () 
           </select>
         </label>
       </div>
+      {/* One view at a time: a tab for each, and one to add another. */}
+      <nav class="tabs preset-editor__tabs" role="tablist" aria-label="Views of the preset">
+        {views.map((v, i) => (
+          <button key={i} type="button" role="tab" aria-selected={i === shown} class={i === shown ? 'is-active' : ''}
+                  onClick={() => setAt(i)}>{v.name?.trim() || `View ${i + 1}`}</button>
+        ))}
+        <button type="button" class="preset-editor__add" disabled={views.length >= MAX_VIEWS}
+                onClick={() => { setViews([...views, { name: null, display: 'wheel', dial_size: null, layout: null, report: 'chart', between: false, partner: { role: 'none' } }]); setAt(views.length); }}>+ Add a view</button>
+      </nav>
       <ol class="preset-editor__views">
         {views.map((v, i) => {
+          if (i !== shown) return null;
           const layouts = view.layouts.filter((l) => l.display === v.display);
           return (
             <li key={i} class="preset-editor__view">
@@ -189,7 +224,7 @@ function PresetEditor({ preset, onDone, onError }: { preset: Preset; onDone: () 
                 <span class="layout-row__actions">
                   <button type="button" class="link-button" disabled={i === 0} onClick={() => moveView(i, -1)} aria-label={`Move view ${i + 1} up`}>↑</button>
                   <button type="button" class="link-button" disabled={i === views.length - 1} onClick={() => moveView(i, 1)} aria-label={`Move view ${i + 1} down`}>↓</button>
-                  <button type="button" class="link-button link-button--danger" disabled={views.length < 2} onClick={() => setViews(views.filter((_, j) => j !== i))}>Remove</button>
+                  <button type="button" class="link-button link-button--danger" disabled={views.length < 2} onClick={() => { setViews(views.filter((_, j) => j !== i)); setAt(Math.max(0, i - 1)); }}>Remove</button>
                 </span>
               </div>
               <div class="form-grid form-grid--3">
@@ -251,7 +286,7 @@ function PresetEditor({ preset, onDone, onError }: { preset: Preset; onDone: () 
         })}
       </ol>
       <div class="preset-editor__foot">
-        <Button disabled={views.length >= MAX_VIEWS} onClick={() => setViews([...views, { name: null, display: 'wheel', dial_size: null, layout: null, report: 'chart', between: false, partner: { role: 'none' } }])}>Add a view</Button>
+        <span />
         <span class="preset-editor__save">
           <Button onClick={onDone}>Cancel</Button>
           <Button variant="primary" busy={busy} onClick={save}>Save preset</Button>

@@ -7,7 +7,7 @@
  * the same palettes as the Studio Apps (StudioHub's Appearance): a light background, a dark
  * background and one accent colour. The hover, link, highlight and button-text colours are worked
  * out from the accent for the background they're on, so every text colour meets WCAG AA (4.5:1).
- * The chart's own colours come from its theme (My View → Appearance) and aren't changed.
+ * The chart's own colours come from its theme (My View → Themes) and aren't changed.
  *
  * Kept per person with the other remembered choices (`look`); none chosen leaves AstrologyStudio's
  * own colours.

@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.37.0
+
+- **My View, redesigned to fit the window.** Every tab is panels that end 16px above the status
+  bar, with nothing to scroll:
+  - **Features** in columns, with *Default school* in a panel beside them.
+  - **Appearance** is now two tabs: **Themes** (the gallery, a page at a time: built-in, shared,
+    then yours) and **Display** (every display option in one panel). Old links to the Appearance
+    tab open Themes.
+  - **Charts & dials**: layouts, chart wheel lines with planetary tips, and dial sizes, side by side.
+  - **Aspects**: the table, with *All*, *Major only* and *None* above it, and the explanation and
+    the line-symbol choice beside it.
+  - **Presets**: the list, a page at a time, with the editor in the panel beside it. A preset's
+    views are edited one at a time, under a tab each, with *+ Add a view*. A duplicated or moved
+    preset turns the list to its page.
+
 ## 1.36.0
 
 - **Panels end level above the status bar.** On Aspects, Midpoints, Hellenistic and Events the two

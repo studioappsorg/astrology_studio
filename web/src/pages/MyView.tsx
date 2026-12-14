@@ -4,10 +4,10 @@
  *
  * My View:
  *
- * the features, bodies and look you want. Only changes what you see. Six tabs: Features (and
- * default school), Appearance (themes and display options), Charts & dials (dial sizes and
- * layouts), Bodies & points, Aspects (which, orbs, colours) and Presets (sets of views charts open
- * with).
+ * the features, bodies and look you want. Only changes what you see. Seven tabs, each fitting the
+ * window without scrolling: Features (and default school), Themes, Display (symbols, sizes and how
+ * things are written), Charts & dials (layouts, tips and dial sizes), Bodies & points, Aspects
+ * (which, orbs, colours) and Presets (sets of views charts open with).
  *
  * Copyright (c) 2026 Gavin Melhuish
  * MIT License; see LICENSE in the project root.
@@ -21,14 +21,17 @@ import { BODY_LETTERS, textGlyph } from '../astro';
 import { oneOf, usePref } from '../prefs';
 import { Button, describe, Notice, PageHeader } from '../ui';
 import { useView } from '../view';
-import { AppearanceTab } from './AppearanceTab';
+import { DisplayTab, ThemesTab } from './AppearanceTab';
 import { AspectsTab } from './AspectsTab';
 import { PresetsTab } from './PresetsTab';
 import { ChartsDialsTab } from './ChartsDialsTab';
 
-type Tab = 'features' | 'appearance' | 'charts' | 'bodies' | 'aspects' | 'presets';
-const TABS: Array<[Tab, string]> = [['features', 'Features'], ['appearance', 'Appearance'], ['charts', 'Charts & dials'], ['bodies', 'Bodies & points'], ['aspects', 'Aspects'], ['presets', 'Presets']];
-const isTab = oneOf<Tab>('features', 'appearance', 'charts', 'bodies', 'aspects', 'presets');
+type Tab = 'features' | 'themes' | 'display' | 'charts' | 'bodies' | 'aspects' | 'presets';
+const TABS: Array<[Tab, string]> = [
+  ['features', 'Features'], ['themes', 'Themes'], ['display', 'Display'], ['charts', 'Charts & dials'],
+  ['bodies', 'Bodies & points'], ['aspects', 'Aspects'], ['presets', 'Presets'],
+];
+const isTab = oneOf<Tab>('features', 'themes', 'display', 'charts', 'bodies', 'aspects', 'presets');
 
 const FEATURE_HINTS: Record<string, string> = {
   transits: 'Transits around a chart, in event lists and on the dial',
@@ -55,7 +58,8 @@ export function MyView() {
   const [tab, setTab] = usePref<Tab>('view-tab', 'features', isTab);
   // ?tab=presets (Manage presets… in the preset picker) opens on that tab.
   useEffect(() => {
-    const wanted = new URLSearchParams(location.search).get('tab');
+    const asked = new URLSearchParams(location.search).get('tab');
+    const wanted = asked === 'appearance' ? 'themes' : asked; // before 1.37 Themes and Display were one tab
     if (isTab(wanted) && wanted !== tab) setTab(wanted);
   }, []);
   const schools = catalog.schools ?? [];
@@ -81,25 +85,26 @@ export function MyView() {
     run(update({ bodies: Object.fromEntries(catalog.bodies.filter((b) => b.group === group).map((b) => [b.key, on])) }));
 
   return (
-    <>
+    <div class="fill-page myview">
       <PageHeader title="My View" intro="Switch off what you don't use, and choose how charts look. It only changes what you see."
                   actions={<Button onClick={() => confirm('Put every feature, body, display choice and aspect colour back to how it started?') && run(update({ reset: true }))}>Reset to defaults</Button>} />
       {error && <Notice tone="error">{error}</Notice>}
-      <div class="tabs" role="tablist" aria-label="My View">
+      <nav class="tabs" role="tablist" aria-label="My View">
         {TABS.map(([key, label]) => (
           <button key={key} type="button" role="tab" aria-selected={tab === key} class={tab === key ? 'is-active' : ''}
                   onClick={() => setTab(key)}>{label}</button>
         ))}
-      </div>
-      {tab === 'appearance' && <AppearanceTab />}
+      </nav>
+      {tab === 'themes' && <ThemesTab />}
+      {tab === 'display' && <DisplayTab />}
       {tab === 'charts' && <ChartsDialsTab />}
       {tab === 'aspects' && <AspectsTab />}
       {tab === 'presets' && <PresetsTab />}
-      {tab === 'features' && <div class="columns">
-        <section class="card form-card">
+      {tab === 'features' && <div class="fill-row fill-row--features" role="tabpanel" aria-label="Features">
+        <section class="card">
           <h2>Features</h2>
           <p class="muted small">Natal charts, positions, aspects and houses are always there.</p>
-          <div class="feature-list">
+          <div class="feature-list feature-list--grid">
             {catalog.features.map((f) => (
               <label key={f.key} class="feature-row">
                 <input type="checkbox" checked={feature(f.key)} onChange={(e) => run(update({ features: { [f.key]: e.currentTarget.checked } }))} />
@@ -108,8 +113,7 @@ export function MyView() {
             ))}
           </div>
         </section>
-        <div>
-          <section class="card form-card">
+        <section class="card">
             <h2>Default school</h2>
             <p class="muted small">Choosing a school doesn't switch anything on or off. With Self-selected you mix and match: start from the most common techniques and switch on what you need from any school under Features and Bodies &amp; points. With Modern Western, Hellenistic or Cosmobiology, charts open on that school's chart type each visit.</p>
             <fieldset class="switches switches--wide">
@@ -123,12 +127,10 @@ export function MyView() {
               ))}
             </fieldset>
             <Button onClick={limit}>{own ? 'Back to the most common techniques' : `Show only what ${schoolLabel} uses`}</Button>
-          </section>
-        </div>
+        </section>
       </div>}
-      {tab === 'bodies' && <div class="columns columns--single">
-        <div>
-          <section class="card form-card">
+      {tab === 'bodies' && <div class="fill-row" role="tabpanel" aria-label="Bodies & points">
+          <section class="card bodies-card">
             <h2>Bodies and points</h2>
             {groups.map((group) => (
               <fieldset key={group} class="switches">
@@ -143,8 +145,7 @@ export function MyView() {
               </fieldset>
             ))}
           </section>
-        </div>
       </div>}
-    </>
+    </div>
   );
 }
