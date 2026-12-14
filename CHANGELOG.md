@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.38.0
+
+- **No more lines between rows.** The faint dividers between entries are gone from the Positions
+  and Houses panel, My View (features, layouts, display rows, presets), the chart library and other
+  tables and lists. Section dividers, tab underlines and printed sheets are unchanged.
+- **One screen width throughout.** Every screen except the chart workspace is now the same width
+  (1280px): My View, Ephemeris, the theme and layout editors, Events and the chart sheet are a
+  little narrower, and Charts, Account, Settings and the rest a little wider, so panels line up
+  as you move around the app. Features on My View still sit three to a row, and the ephemeris
+  text is a touch smaller so every column stays in view.
+
 ## 1.37.0
 
 - **My View, redesigned to fit the window.** Every tab is panels that end 16px above the status
