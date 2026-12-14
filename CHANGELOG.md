@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.25.0
+
+- **Bodies on the wheel are drawn as in the classic chart programs**: the symbol, then its degree,
+  sign and minutes stacked towards the centre, with the tick at its exact place. The wheel's own
+  look (zodiac band, houses, angles, colours) is unchanged.
+- **Bi-wheels work the same way**: chart 2's bodies go round chart 1's, each ring with its own
+  stacked positions, the house numbers in a small ring and the centre left empty, with no aspect
+  lines. The aspects, including those between the two charts, are in the Aspects report.
+- Layouts: *Degree beside each body* is now *Position under each body*: degree, sign and minutes
+  (the new default), degree and sign, or none.
+
 ## 1.24.0
 
 - **Heavier house lines on the wheel.** The intermediate cusps are a little thicker, and the
