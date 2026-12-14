@@ -19,6 +19,7 @@ import { api } from '../api';
 import { textGlyph } from '../astro';
 import { oneOf, usePref } from '../prefs';
 import { Loading, useLoad } from '../ui';
+import { Pages } from './Pages';
 
 const SIGNS = ['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces'];
 const SIGN_GLYPH = ['♈', '♉', '♊', '♋', '♌', '♍', '♎', '♏', '♐', '♑', '♒', '♓'];
@@ -134,21 +135,26 @@ function ProfectionsList({ id, g, sg, onMark }: {
                 {row.planets.length > 0 && <> · activates {row.planets.map((p) => <span key={p}>{g(p)}</span>)}</>}</div>
             </div>
             <div class="timing-scroll">
-              <table class="table table--compact data-table timing-table">
-                <thead><tr><th>Age</th><th>Year</th><th>Sign</th><th>Lord</th><th>Natal</th></tr></thead>
-                <tbody>
-                  {data.data.years.map((y) => (
-                    <tr key={y.age} class={`${y.age === age ? 'is-focus' : ''}${y.age === data.data.current_age ? ' is-current' : ''}`}
-                        onClick={() => setPicked(y.age)} style={{ cursor: 'pointer' }}>
-                      <td class="num">{y.age}</td>
-                      <td class="muted num">{y.start.slice(0, 4)}</td>
-                      <td class="nowrap">{sg(y.sign)} {cap(y.sign)}</td>
-                      <td>{g(y.lord)}</td>
-                      <td>{y.planets.map((p) => <span key={p}>{g(p)}</span>)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              {/* A page of years at a time, opening at the year shown above. */}
+              <Pages items={data.data.years} row={36} head={34} of={id} focus={data.data.years.findIndex((y) => y.age === age)}>
+                {(years) => (
+                  <table class="table table--compact data-table timing-table">
+                    <thead><tr><th>Age</th><th>Year</th><th>Sign</th><th>Lord</th><th>Natal</th></tr></thead>
+                    <tbody>
+                      {years.map((y) => (
+                        <tr key={y.age} class={`${y.age === age ? 'is-focus' : ''}${y.age === data.data.current_age ? ' is-current' : ''}`}
+                            onClick={() => setPicked(y.age)} style={{ cursor: 'pointer' }}>
+                          <td class="num">{y.age}</td>
+                          <td class="muted num">{y.start.slice(0, 4)}</td>
+                          <td class="nowrap">{sg(y.sign)} {cap(y.sign)}</td>
+                          <td>{g(y.lord)}</td>
+                          <td>{y.planets.map((p) => <span key={p}>{g(p)}</span>)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </Pages>
             </div>
           </div>
         );
@@ -211,49 +217,54 @@ function ReleasingList({ id, from, year, toAge, sg, onMark }: {
               )}
             </div>
             <div class="timing-scroll">
-              <ol class="zr-list">
-                {periods.map((p) => {
-                  const expanded = open === p.start;
-                  return (
-                    <li key={p.start} class={`zr zr--l1${isNow(p) ? ' is-current' : ''}`}>
-                      <button type="button" class="zr__row" aria-expanded={expanded} onClick={() => setOpen(expanded ? null : p.start)}>
-                        <span class="zr__caret" aria-hidden="true">{expanded ? '▾' : '▸'}</span>
-                        <ZrLabel p={p} sg={sg} />
-                      </button>
-                      {expanded && (
-                        <ol class="zr-list zr-list--l2">
-                          {(p.periods ?? []).map((q) => {
-                            const l3 = level3[q.start];
-                            const shownL3 = Array.isArray(l3);
-                            return (
-                              <li key={q.start} class={`zr zr--l2${isNow(q) ? ' is-current' : ''}`}>
-                                <button type="button" class="zr__row" aria-expanded={shownL3}
-                                        onClick={() => (shownL3 || l3 === 'error'
-                                          ? setLevel3((m) => { const n = { ...m }; delete n[q.start]; return n; })
-                                          : loadLevel3(q))}>
-                                  <span class="zr__caret" aria-hidden="true">{shownL3 ? '▾' : '▸'}</span>
-                                  <ZrLabel p={q} sg={sg} />
-                                </button>
-                                {l3 === 'loading' && <p class="muted small zr__note">Loading…</p>}
-                                {l3 === 'error' && <p class="muted small zr__note">Couldn't load level 3.</p>}
-                                {shownL3 && (
-                                  <ol class="zr-list zr-list--l3">
-                                    {l3.map((r) => (
-                                      <li key={r.start} class={`zr zr--l3${isNow(r) ? ' is-current' : ''}`}>
-                                        <div class="zr__row"><ZrLabel p={r} sg={sg} /></div>
-                                      </li>
-                                    ))}
-                                  </ol>
-                                )}
-                              </li>
-                            );
-                          })}
-                        </ol>
-                      )}
-                    </li>
-                  );
-                })}
-              </ol>
+              {/* A page of periods at a time, opening at the one you're in now. */}
+              <Pages items={periods} row={33} head={0} of={`${id}|${from}|${year}`} focus={periods.findIndex(isNow)}>
+                {(page) => (
+                  <ol class="zr-list">
+                    {page.map((p) => {
+                      const expanded = open === p.start;
+                      return (
+                        <li key={p.start} class={`zr zr--l1${isNow(p) ? ' is-current' : ''}`}>
+                          <button type="button" class="zr__row" aria-expanded={expanded} onClick={() => setOpen(expanded ? null : p.start)}>
+                            <span class="zr__caret" aria-hidden="true">{expanded ? '▾' : '▸'}</span>
+                            <ZrLabel p={p} sg={sg} />
+                          </button>
+                          {expanded && (
+                            <ol class="zr-list zr-list--l2">
+                              {(p.periods ?? []).map((q) => {
+                                const l3 = level3[q.start];
+                                const shownL3 = Array.isArray(l3);
+                                return (
+                                  <li key={q.start} class={`zr zr--l2${isNow(q) ? ' is-current' : ''}`}>
+                                    <button type="button" class="zr__row" aria-expanded={shownL3}
+                                            onClick={() => (shownL3 || l3 === 'error'
+                                              ? setLevel3((m) => { const n = { ...m }; delete n[q.start]; return n; })
+                                              : loadLevel3(q))}>
+                                      <span class="zr__caret" aria-hidden="true">{shownL3 ? '▾' : '▸'}</span>
+                                      <ZrLabel p={q} sg={sg} />
+                                    </button>
+                                    {l3 === 'loading' && <p class="muted small zr__note">Loading…</p>}
+                                    {l3 === 'error' && <p class="muted small zr__note">Couldn't load level 3.</p>}
+                                    {shownL3 && (
+                                      <ol class="zr-list zr-list--l3">
+                                        {l3.map((r) => (
+                                          <li key={r.start} class={`zr zr--l3${isNow(r) ? ' is-current' : ''}`}>
+                                            <div class="zr__row"><ZrLabel p={r} sg={sg} /></div>
+                                          </li>
+                                        ))}
+                                      </ol>
+                                    )}
+                                  </li>
+                                );
+                              })}
+                            </ol>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ol>
+                )}
+              </Pages>
             </div>
           </div>
         );

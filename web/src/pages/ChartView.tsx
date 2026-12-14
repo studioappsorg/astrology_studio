@@ -808,15 +808,15 @@ function AspectsReport({ base, partner, selected, between, onChoose, ownKeys, ow
   );
 }
 
-const MP_DEFAULT = 500;
-const MP_MIN = 280;
-const isSplit = (v: unknown): v is number => typeof v === 'number' && v >= MP_MIN && v <= 4000;
+const SPLIT_MIN = 280;
+const isSplit = (v: unknown): v is number => typeof v === 'number' && v >= SPLIT_MIN && v <= 4000;
 
-/** The width of the Midpoints report's left panel (the sort and search), dragged with the handle
- * between the panels and remembered; each panel keeps at least MP_MIN. */
-function useMidpointSplit() {
+/** The width of a two-panel report's left panel (Midpoints, Hellenistic), dragged with the handle
+ * between the panels and remembered under `key`; each panel keeps at least SPLIT_MIN. `start` is
+ * where it begins (and goes back to on double-click): a width, or 'half'. */
+function useSplit(key: string, start: number | 'half') {
   const box = useRef<HTMLDivElement>(null);
-  const [wanted, setWanted] = usePref<number>('midpoints-split', MP_DEFAULT, isSplit);
+  const [wanted, setWanted] = usePref<number>(key, 0, (v): v is number => v === 0 || isSplit(v));
   const [width, setWidth] = useState(0);
   useLayoutEffect(() => {
     const el = box.current;
@@ -826,9 +826,15 @@ function useMidpointSplit() {
     setWidth(el.clientWidth);
     return () => watch.disconnect();
   }, []);
-  const max = Math.max(MP_MIN, width - MP_MIN - 24);
-  const left = Math.min(Math.max(wanted, MP_MIN), max);
-  return { box, left, max, resize: (v: number) => setWanted(Math.round(Math.min(Math.max(v, MP_MIN), max))) };
+  const max = Math.max(SPLIT_MIN, width - SPLIT_MIN - 24);
+  const reset = start === 'half' ? (width - 26) / 2 : start; // 26: the handle and the gaps either side
+  const left = Math.min(Math.max(wanted || reset, SPLIT_MIN), max);
+  return {
+    box, left, max, reset,
+    style: { '--split-left': `${left}px` },
+    // Back at the start (double-click) it's forgotten, so 'half' stays half as the window changes.
+    resize: (v: number) => setWanted(v === reset ? 0 : Math.round(Math.min(Math.max(v, SPLIT_MIN), max))),
+  };
 }
 
 /** Midpoints for the selected chart: on the pointer, sorted round the dial, search, and the trees. */
@@ -837,7 +843,7 @@ function MidpointsReport({ index, count, lons, glyphs, modulus, orb, half, onOrb
   modulus: number; orb: number; half: boolean; onOrb: (v: number) => void; onHalf: (v: boolean) => void;
   pointer: number; onPointer: (v: number) => void; focus: string | null; onFocus: (k: string | null) => void; onPick: (k: string) => void;
 }) {
-  const split = useMidpointSplit();
+  const split = useSplit('midpoints-split', 500);
   const trees = midpointTrees(lons, orb, modulus, half);
   const glyph = (k: string) => <span class="glyph">{textGlyph(glyphs[k] ?? k.slice(0, 2))}</span>;
   const tools = (
@@ -853,11 +859,11 @@ function MidpointsReport({ index, count, lons, glyphs, modulus, orb, half, onOrb
   return (
     <ReportHead tools={tools}
                 what={`${count > 1 ? `Chart ${index + 1}: ` : ''}midpoints on the ${sizeLabel(modulus)} dial`}>
-      <div class="report__columns report__columns--midpoints" ref={split.box} style={{ '--mp-left': `${split.left}px` }}>
+      <div class="report__columns report__columns--split report__columns--midpoints" ref={split.box} style={split.style}>
         <div class="report__card midpoint-panel-card">
           <MidpointPanel lons={lons} glyphs={glyphs} modulus={modulus} orb={orb} half={half} pointer={pointer} onPointer={onPointer} />
         </div>
-        <SplitHandle value={split.left} min={MP_MIN} max={split.max} reset={MP_DEFAULT} label="Resize the midpoint panels" onResize={split.resize} />
+        <SplitHandle value={split.left} min={SPLIT_MIN} max={split.max} reset={split.reset} label="Resize the midpoint panels" onResize={split.resize} />
         <div class="report__card midpoint-trees-card">
           <h3 class="report__section">Midpoint trees</h3>
           <div class="mp-trees mp-trees--report">
@@ -895,10 +901,11 @@ function HellenisticReport({ slot, chartId, glyphs, keysFor, profileTick, focus,
   onMark: (marks: Record<number, string>, focus: string | null) => void;
 }) {
   const [chart] = useLoad(() => loadSlot(slot, true), [slot.id, profileTick]);
+  const split = useSplit('hellenistic-split', 'half');
   return (
     <ReportHead what="Hellenistic: sect, lords and dignities, whole-sign houses, and timing"
                 tools={<Checkbox label="Modern bodies" checked={modernBodies} onChecked={onModernBodies} />}>
-      <div class="report__columns report__columns--halves">
+      <div class="report__columns report__columns--split" ref={split.box} style={split.style}>
         <div class="report__card">
           <h3 class="report__section">Sect and dignities</h3>
           {chart.state === 'loading' && <p class="muted small">Calculating…</p>}
@@ -906,11 +913,17 @@ function HellenisticReport({ slot, chartId, glyphs, keysFor, profileTick, focus,
           {chart.state === 'ready' && chart.data && (
             <>
               {chart.data.hellenistic && <SectLine block={chart.data.hellenistic} glyphs={glyphs} />}
-              <SlotPositions points={chart.data.points} keys={keysFor(chart.data.points)} houses={chart.data.houses}
-                             focus={focus} onFocus={onFocus} hellenistic={chart.data.hellenistic} detail />
+              {/* A page of bodies at a time, each with its lords and dignities under it. */}
+              <Pages items={keysFor(chart.data.points)} row={64} head={40} of={chart.data.id}>
+                {(keys) => (
+                  <SlotPositions points={chart.data!.points} keys={keys} houses={chart.data!.houses}
+                                 focus={focus} onFocus={onFocus} hellenistic={chart.data!.hellenistic} detail />
+                )}
+              </Pages>
             </>
           )}
         </div>
+        <SplitHandle value={split.left} min={SPLIT_MIN} max={split.max} reset={split.reset} label="Resize the Hellenistic panels" onResize={split.resize} />
         <div class="report__card timing-card">
           <h3 class="report__section">Timing</h3>
           <TimingControls />

@@ -331,6 +331,8 @@ A chart can be looked at in more than one way in its tab, for example as a Weste
 - **Hellenistic** (chart 1): sect, and each body with the lords and dignities of its place,
   whole-sign houses, and timing (profections and zodiacal releasing), in two cards of the same
   width. See below.
+  Drag the handle between its two panels to share the room (double-click for half and half);
+  the bodies, profection years and releasing periods come a page at a time.
 - **Events** (chart 1, which has to be a saved chart): every exact transit, progression or solar
   arc aspect to it over a range of dates, by month. Hovering an event picks out its natal body in
   the positions. Click the symbols to choose which bodies move (*Transiting*, *Progressed* or
