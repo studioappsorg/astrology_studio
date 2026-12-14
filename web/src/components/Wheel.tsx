@@ -4,10 +4,13 @@
  *
  * The chart wheel, drawn as SVG:
  *
- * zodiac, houses, one to three rings of bodies, and aspect lines for one ring (the innermost
- * unless `aspectRing` says otherwise), each with its aspect's symbol in the middle unless switched
- * off in My View → Aspects. Hovering a body shows only its aspects. The Ascendant sits at nine
- * o'clock when there are houses; otherwise 0° Aries does. Colours come from --wheel-* tokens.
+ * zodiac, houses, one or two rings of bodies and, for one chart, its aspect lines, each with its
+ * aspect's symbol in the middle unless switched off in My View → Aspects. Hovering a body shows
+ * only its aspects. Each body is drawn as in the classic chart programs: its symbol, then its
+ * degree, sign and minutes stacked towards the centre, with a tick at its place. With two charts
+ * (a bi-wheel), chart 2 goes round chart 1 and the centre is left empty: no aspect lines.
+ * The Ascendant sits at nine o'clock when there are houses; otherwise 0° Aries does. Colours come
+ * from --wheel-* tokens.
  *
  * Copyright (c) 2026 Gavin Melhuish
  * MIT License; see LICENSE in the project root.
@@ -16,7 +19,7 @@
 
 import type { FoundAspect, Point } from '../api';
 import { aspectStroke, bodyFill, signFill, useChartStyle, type ChartStyle, type LayoutOptions } from '../appearance';
-import { ASPECT_INFO, norm, SIGN_GLYPHS, textGlyph } from '../astro';
+import { ASPECT_INFO, element, norm, SIGN_GLYPHS, textGlyph } from '../astro';
 import { spread } from '../geometry';
 
 export { spread };
@@ -38,7 +41,7 @@ export interface WheelOptions {
 }
 
 export const WHEEL_DEFAULTS: WheelOptions = {
-  sign_band: true, scale: '1', houses: true, house_numbers: true, angles: 'badges', labels: 'deg', retro: true,
+  sign_band: true, scale: '1', houses: true, house_numbers: true, angles: 'badges', labels: 'degmin', retro: true,
   aspects: 'all', rings: 'compact', glyphs: 'normal',
 };
 
@@ -79,7 +82,8 @@ const AXIS_DOT = 11;
 const R_OUT = C - AXIS_DOT - 4;
 const BAND = 40;
 const R_ASPECT_ONE = 138;
-const R_ASPECT_MANY = 112;
+/** With two charts the centre holds only the house numbers round an empty circle. */
+const R_CENTRE_MANY = 48;
 /** "Roomy" rings: a smaller aspect circle leaves more room for the bodies. */
 const ROOMY = 22;
 
@@ -90,14 +94,14 @@ const signIn = (o: WheelOptions) => R_OUT - (o.sign_band ? BAND : 6);
 
 /** The band each ring of bodies gets, for this many rings. */
 function bandFor(ringCount: number, o: WheelOptions = WHEEL_DEFAULTS): { inner: number; width: number; aspect: number } {
-  const aspect = (ringCount > 1 ? R_ASPECT_MANY : R_ASPECT_ONE) - (o.rings === 'roomy' ? ROOMY : 0);
+  const aspect = ringCount > 1 ? R_CENTRE_MANY : R_ASPECT_ONE - (o.rings === 'roomy' ? ROOMY : 0);
   const inner = aspect + 16;
   return { inner, width: (signIn(o) - 8 - inner) / Math.max(ringCount, 1), aspect };
 }
 
 /** The size of the bodies' symbols, in the wheel's own units (it is 600 across). */
 export function wheelGlyphSize(ringCount: number, o: WheelOptions = WHEEL_DEFAULTS, style?: ChartStyle): number {
-  const base = Math.max(13, Math.min(21, bandFor(ringCount, o).width * 0.36));
+  const base = Math.max(13, Math.min(20, bandFor(ringCount, o).width * 0.27));
   return base * (o.glyphs === 'large' ? 1.2 : 1) * (style?.glyphScale ?? 1);
 }
 
@@ -107,7 +111,8 @@ export function Wheel({ rings, houses: allHouses, aspects: allAspects, cross, gl
   const R_SIGN_IN = signIn(o);
   // Without houses drawn, the Ascendant still sits at nine o'clock.
   const houses = o.houses ? allHouses : null;
-  const aspects = o.aspects === 'none' ? []
+  // A bi-wheel's centre is left empty.
+  const aspects = o.aspects === 'none' || rings.length > 1 ? []
     : o.aspects === 'hard' ? allAspects.filter((a) => ASPECT_INFO[a.aspect]?.kind === 'hard')
     : o.aspects === 'hover' ? allAspects.filter((a) => focus && (a.a === focus || a.b === focus))
     : allAspects;
@@ -127,7 +132,6 @@ export function Wheel({ rings, houses: allHouses, aspects: allAspects, cross, gl
   // Rings of bodies share the band between the zodiac and the aspect circle; ring 0 is innermost.
   const bandInner = band.inner;
   const bandWidth = band.width;
-  const ringRadius = (i: number) => bandInner + bandWidth * (i + 0.5);
   const aspectOf = rings[aspectRing] ?? rings[0];
 
   return (
@@ -144,7 +148,7 @@ export function Wheel({ rings, houses: allHouses, aspects: allAspects, cross, gl
       <circle cx={C} cy={C} r={bandInner} class="wheel__ring-line" />
       <circle cx={C} cy={C} r={R_ASPECT} class="wheel__aspect-bg" />
       {houses && <Houses houses={houses} at={at} inner={R_ASPECT} outer={R_SIGN_IN} bandInner={bandInner} numbers={o.house_numbers} />}
-      {cross ? (
+      {rings.length > 1 ? null : cross ? (
         <AspectLines aspects={cross.aspects} points={rings[0]?.points ?? {}} from={cross.from} keys={new Set(rings[0]?.keys ?? [])}
                      fromKeys={new Set(cross.fromKeys ?? rings[1]?.keys ?? Object.keys(cross.from))} at={at} focus={focus ?? null} r={R_ASPECT} style={style} />
       ) : (
@@ -152,8 +156,9 @@ export function Wheel({ rings, houses: allHouses, aspects: allAspects, cross, gl
                      points={aspectOf?.points ?? {}} keys={new Set(aspectOf?.keys ?? [])} at={at} focus={focus ?? null} r={R_ASPECT} style={style} />
       )}
       {rings.map((ring, i) => (
-        <BodyRing key={i} ring={allHouses ? { ...ring, keys: ring.keys.filter((k) => i > 0 || (k !== 'asc' && k !== 'mc')) } : ring} radius={ringRadius(i)} bandWidth={bandWidth} at={at} glyphs={glyphs}
-                  tickFrom={R_SIGN_IN} focus={focus ?? null} onFocus={onFocus} ringIndex={i} o={o} style={style}
+        <BodyRing key={i} ring={allHouses ? { ...ring, keys: ring.keys.filter((k) => i > 0 || (k !== 'asc' && k !== 'mc')) } : ring}
+                  top={i === rings.length - 1 ? R_SIGN_IN : bandInner + bandWidth * (i + 1)} bottom={bandInner + bandWidth * i} at={at} glyphs={glyphs}
+                  focus={focus ?? null} onFocus={onFocus} ringIndex={i} o={o} style={style}
                   fontSize={wheelGlyphSize(rings.length, o, style)} sun={sun} />
       ))}
       {allHouses && (o.angles === 'lines'
@@ -320,36 +325,64 @@ function AspectLines({ aspects, points, from, keys, fromKeys, at, focus, r, styl
   );
 }
 
-function BodyRing({ ring, radius, bandWidth, at, glyphs, tickFrom, focus, onFocus, ringIndex, o, style, fontSize, sun }: {
-  ring: WheelRing; radius: number; bandWidth: number; at: At; glyphs: Record<string, string>; tickFrom: number;
+/** One chart's bodies in its ring, between `bottom` and `top`: each body's tick at the top of the
+ * ring, on its place, then its symbol, degree, sign and minutes towards the centre. Symbols that
+ * would overlap are spread apart, their labels with them. */
+function BodyRing({ ring, top, bottom, at, glyphs, focus, onFocus, ringIndex, o, style, fontSize, sun }: {
+  ring: WheelRing; top: number; bottom: number; at: At; glyphs: Record<string, string>;
   focus: string | null; onFocus?: (key: string | null) => void; ringIndex: number; o: WheelOptions; style: ChartStyle;
   fontSize: number; sun?: number;
 }) {
-  const outerRing = ringIndex > 0;
   const keys = ring.keys.filter((k) => ring.points[k]);
   const lons = keys.map((k) => ring.points[k]!.lon);
-  const glyphR = radius + bandWidth * 0.12;
-  const minGap = Math.min(9, (360 / Math.max(keys.length, 1)) * 0.9) * (190 / glyphR);
+  // The stack, from the top of the ring inwards: tick, symbol, degree, sign, minutes.
+  const tick = 7;
+  const small = fontSize * 0.56;
+  const glyphR = top - tick - 2 - fontSize * 0.55;
+  const lines = o.labels === 'none' ? 0 : o.labels === 'deg' ? 2 : 3;
+  /** Where the labels go: `across` is 1 where the stack runs across the page (3 and 9 o'clock),
+   * so each label needs its width rather than its height, and 0 where it runs up and down. */
+  const stack = (across: number) => {
+    const degR = glyphR - fontSize * (0.55 + 0.15 * across) - small * (0.75 + 0.4 * across);
+    const step = small * (1.1 + 0.7 * across);
+    const wanted = [degR, degR - step, degR - 2 * step] as const;
+    // Kept inside the ring: a stack that would run past its inner edge is closed up.
+    const last = wanted[Math.max(0, lines - 1)]!;
+    const floor = bottom + small * (0.6 + 0.6 * across);
+    if (!lines || last >= floor) return wanted;
+    const k = Math.max(0.5, (glyphR - floor) / (glyphR - last));
+    return wanted.map((r) => glyphR - (glyphR - r) * k) as unknown as typeof wanted;
+  };
+  const lowest = [glyphR, ...stack(1)][lines]!;
+  // Far enough apart that neither the symbols nor the labels (about three characters) touch.
+  const apart = Math.max(fontSize * 1.05 / glyphR, small * 1.9 / Math.max(lowest, bottom + 4)) * (180 / Math.PI);
+  const minGap = Math.min(apart, (360 / Math.max(keys.length, 1)) * 0.92);
   const shown = spread(lons, minGap);
-  // The tick on the graduation always marks each body's place; the line from a symbol that's been
-  // moved aside back to that tick only when switched on in My View → Charts & dials.
+  // The tick always marks each body's place; the line from a symbol that's been moved aside back
+  // to it only when switched on in My View → Charts & dials.
   const [leaders] = useLeaderLines();
   return (
-    <g class={outerRing ? `wheel__bodies wheel__bodies--ring-${ringIndex}` : 'wheel__bodies wheel__bodies--ring-0'}>
+    <g class={`wheel__bodies wheel__bodies--ring-${ringIndex}`}>
       {keys.map((key, i) => {
         const p = ring.points[key]!;
-        const [tx1, ty1] = at(p.lon, outerRing ? radius + bandWidth / 2 : tickFrom);
-        const [tx2, ty2] = at(p.lon, (outerRing ? radius + bandWidth / 2 : tickFrom) - 7);
-        const [lx, ly] = at(shown[i]!, glyphR + fontSize * 0.62);
+        const [tx1, ty1] = at(p.lon, top);
+        const [tx2, ty2] = at(p.lon, top - tick);
+        const [lx, ly] = at(shown[i]!, glyphR + fontSize * 0.5);
         const [gx, gy] = at(shown[i]!, glyphR);
-        const [dx, dy] = at(shown[i]!, glyphR - fontSize * 0.95);
+        const [degR, signR, minR] = stack(Math.abs(at(shown[i]!, 1)[0] - C));
         const isAngle = ANGLE_KEYS.has(key) || /^[A-Za-z]/.test(glyphs[key] ?? '');
-        const within = norm(p.lon) % 30;
-        const deg = Math.floor(within);
-        const label = o.labels === 'none' ? null
-          : `${deg}°${o.labels === 'degmin' ? String(Math.floor((within - deg) * 60 + 1e-7)).padStart(2, '0') : ''}${o.retro && p.retro ? retroMark() : ''}`;
+        const lon = norm(p.lon);
+        const sign = Math.floor(lon / 30) % 12;
+        const within = lon - sign * 30;
+        let deg = Math.floor(within);
+        let min = Math.round((within - deg) * 60);
+        if (min === 60) { deg += 1; min = 0; }
         const active = focus === key;
-        const fill = outerRing ? undefined : { '--body-fill': bodyFill(style, key, p.lon, sun) };
+        const fill = ringIndex > 0 ? undefined : { '--body-fill': bodyFill(style, key, p.lon, sun) };
+        const label = (r: number, text: string, cls: string, size: number, extra?: Record<string, string>) => {
+          const [x, y] = at(shown[i]!, r);
+          return <text x={x} y={y} class={cls} style={{ fontSize: `${size}px`, ...extra }} dominant-baseline="central" text-anchor="middle">{text}</text>;
+        };
         return (
           <g key={key} class={`wheel__body${active ? ' is-focus' : ''}${focus && !active ? ' is-dim' : ''}`} style={fill}
              onMouseEnter={() => onFocus?.(key)} onMouseLeave={() => onFocus?.(null)}>
@@ -361,9 +394,9 @@ function BodyRing({ ring, radius, bandWidth, at, glyphs, tickFrom, focus, onFocu
                   dominant-baseline="central" text-anchor="middle">
               {textGlyph(glyphs[key] ?? key.slice(0, 2))}
             </text>
-            {label && (
-              <text x={dx} y={dy} class="wheel__degree" dominant-baseline="central" text-anchor="middle">{label}</text>
-            )}
+            {lines >= 1 && label(degR, `${String(deg).padStart(2, '0')}°${o.retro && p.retro ? retroMark() : ''}`, 'wheel__degree', small)}
+            {lines >= 2 && label(signR, textGlyph(SIGN_GLYPHS[sign]!), 'wheel__body-sign glyph', small * 1.15, { fill: `var(--t-ink-${element(sign)}, var(--wheel-text))` })}
+            {lines >= 3 && label(minR, `${String(min).padStart(2, '0')}'`, 'wheel__degree wheel__minutes', small * 0.92)}
             <title>{key}</title>
           </g>
         );

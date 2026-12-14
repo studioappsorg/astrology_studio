@@ -26,7 +26,7 @@ const LABELS: Record<string, [string, Record<string, string>]> = {
   houses: ['Houses', { true: 'Show', false: 'Hide' }],
   house_numbers: ['House numbers', { true: 'Show', false: 'Hide' }],
   angles: ['Angles', { badges: 'Badges (AC, MC, DC, IC)', lines: 'Lines with small labels' }],
-  labels: ['Degree beside each body', { deg: 'Degrees', degmin: 'Degrees and minutes', none: 'None' }],
+  labels: ['Position under each body', { deg: 'Degree and sign', degmin: 'Degree, sign and minutes', none: 'None' }],
   retro: ['Retrograde mark beside each body', { true: 'Show', false: 'Hide' }],
   aspects: ['Aspect lines', { all: 'All', hard: 'Hard aspects only', hover: 'Only for the body under the pointer', none: 'None' }],
   rings: ['Room for bodies', { compact: 'Compact', roomy: 'Roomy (smaller aspect circle)' }],

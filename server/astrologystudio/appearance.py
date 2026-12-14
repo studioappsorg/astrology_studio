@@ -332,7 +332,7 @@ WHEEL_OPTIONS: Final[dict[str, tuple[Any, ...]]] = {
     "houses": (True, False),
     "house_numbers": (True, False),
     "angles": ("badges", "lines"),
-    "labels": ("deg", "degmin", "none"),
+    "labels": ("degmin", "deg", "none"),
     "retro": (True, False),
     "aspects": ("all", "hard", "hover", "none"),
     "rings": ("compact", "roomy"),

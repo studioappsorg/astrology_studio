@@ -291,16 +291,16 @@ def test_aspects_between_two_charts(page: Page) -> None:
     p.get_by_role("button", name="Add chart 2").click()
     p.locator(".slot-list button", has_text="John Smith").first.click()
     p.locator(".wheel__bodies--ring-1 .wheel__body").first.wait_for()
-    lines = "[...document.querySelectorAll('svg.wheel .wheel__aspect title')].map(t => t.textContent).sort()"
-    own = p.evaluate(lines)
+    # A bi-wheel leaves its centre empty: no aspect lines, chart 2's bodies round chart 1's.
+    assert p.locator("svg.wheel .wheel__aspect").count() == 0
     report(p, "Aspects")
     p.get_by_role("button", name="Between 1 and 2").click()
     p.get_by_text("Aspects between charts 1 and 2").first.wait_for()
     assert p.locator(".aspect-grid").count() == 1
-    # The chart still draws only the selected chart's own aspects, never those between the charts.
+    # The chart still draws no aspects, not even those between the charts.
     report(p, "Chart")
-    p.locator(".wheel__aspect").first.wait_for()
-    assert p.evaluate(lines) == own
+    p.locator(".wheel__bodies--ring-1 .wheel__body").first.wait_for()
+    assert p.locator("svg.wheel .wheel__aspect").count() == 0
     # Two charts at most: chart 1 left of the chart and chart 2 right, on the canvas; the panel
     # holds positions only.
     assert p.locator(".workspace__dock .slot").count() == 2

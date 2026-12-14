@@ -237,9 +237,13 @@ edge to widen or narrow it; double-click the edge to put it back.
     are the exception: they're worked out from their chart each time and aren't added to your list.
 - **Selecting a chart**: click its card. Its positions show in the panel, under *Chart N
   Positions*, with columns for the body, its longitude and its house (no house column while the
-  dial is showing, as a dial has no houses); its ring is tinted, the aspect lines in the centre of the wheel are its own (only
-  aspects between its own bodies are drawn, never between the two charts), and the
-  Aspects and Midpoints reports are for it.
+  dial is showing, as a dial has no houses); its ring is tinted, and the Aspects and Midpoints
+  reports are for it.
+- **On the wheel** each body is drawn as in the classic chart programs: its symbol, then its
+  degree, sign and minutes towards the centre, with a tick at its exact place. With one chart the
+  aspect lines fill the centre. With two (a bi-wheel), chart 2's bodies go round chart 1's, the
+  house numbers sit in a small ring and the centre is left empty: the aspects, between the charts
+  too, are in the Aspects report.
 - **Background slider** (Chart tab): down the right-hand side, lightens or darkens the canvas and
   the inside of the wheel, starting from your theme's colours. Double-click it to go back to the
   theme's own.
@@ -555,7 +559,7 @@ Charts & dials.
     pointer) and *Clear* (large symbols, stacked when crowded, midpoints listed one per line).
 - **Your own**: *Duplicate* any layout, then *Edit* it with a live preview.
   - Chart wheel options: the zodiac band, the degree scale, houses and house numbers, the angles as
-    badges or lines, the degree beside each body, the retrograde mark, which aspect lines to draw
+    badges or lines, the position under each body (degree, sign and minutes; degree and sign; or none), the retrograde mark, which aspect lines to draw
     (all, hard only, only for the body under the pointer, or none), room for bodies, and symbol size.
   - Dial options: the scale (normal, fine, or numbers only), numbers at every mark or just the
     quarters, crowded symbols spread or stacked, the pointer's shape, the lines joining midpoints,
