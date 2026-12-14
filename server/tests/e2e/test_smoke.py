@@ -1224,3 +1224,34 @@ def test_hellenistic_report_split_and_pages(page: Page) -> None:
     handle.dblclick()
     assert abs(p.evaluate(width) - start) <= 1
     assert not page.errors
+
+
+def test_events_two_panels_and_kept(page: Page) -> None:
+    page.go(f"/charts/{page.chart_id()}")
+    p = page.page
+    p.locator("svg.wheel").first.wait_for()
+    report(p, "Events")
+    p.get_by_role("button", name="List events").click()
+    p.locator(".events-col--right .events-table tbody tr").first.wait_for()
+    # Two panels, their bottoms level; nothing in the report scrolls.
+    bottoms = p.locator(".events-col").evaluate_all(
+        "cols => cols.map(e => Math.round(e.getBoundingClientRect().bottom))"
+    )
+    assert len(bottoms) == 2 and abs(bottoms[0] - bottoms[1]) <= 1
+    area = "document.querySelector('.workspace__report')"
+    assert p.evaluate(f"{area}.scrollHeight - {area}.clientHeight") <= 1
+    left = p.locator(".events-col--left tbody tr")
+    assert left.count() >= 2
+    # The page buttons sit in the right panel and turn both.
+    pager = p.locator(".events-col--right .pager")
+    first = left.nth(1).get_attribute("title")
+    pager.get_by_role("button", name=re.compile("^Next")).click()
+    second = left.nth(1).get_attribute("title")
+    assert second != first
+    # Still there after another tab, at the same page.
+    report(p, "Aspects")
+    p.locator(".aspect-grid").wait_for()
+    report(p, "Events")
+    expect(left.nth(1)).to_have_attribute("title", second or "")
+    expect(pager.locator("select")).to_have_value("1")
+    assert not page.errors

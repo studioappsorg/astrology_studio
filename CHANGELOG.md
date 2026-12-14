@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.33.0
+
+- **Events in two panels**: one under the dates and body choices, and one beside them from the top
+  of the dates down, their bottoms level. The list fills the left panel, then the right, a page at
+  a time; the page buttons are in the right panel and turn both. Nothing scrolls.
+- **Events are kept while you're signed in**: the dates, minor aspects, the list and the page you
+  were on are still there when you go to another tab or chart and come back (until the page is
+  reloaded).
+
 ## 1.32.0
 
 - **The Hellenistic report's panels can be resized** with a handle between them, as on the

@@ -334,8 +334,10 @@ A chart can be looked at in more than one way in its tab, for example as a Weste
   Drag the handle between its two panels to share the room (double-click for half and half);
   the bodies, profection years and releasing periods come a page at a time.
 - **Events** (chart 1, which has to be a saved chart): every exact transit, progression or solar
-  arc aspect to it over a range of dates, by month. Hovering an event picks out its natal body in
-  the positions. Click the symbols to choose which bodies move (*Transiting*, *Progressed* or
+  arc aspect to it over a range of dates, by month, in two panels (under the choices, and beside
+  them) a page at a time, with the page buttons in the right-hand one. The dates, the list and the
+  page stay put while you're signed in, when you go elsewhere and come back. Hovering an event
+  picks out its natal body in the positions. Click the symbols to choose which bodies move (*Transiting*, *Progressed* or
   *Solar arc*) and which natal ones they aspect (*To natal*); *All*, *None* and *Usual* are beside
   each line. Usual is every body switched on in My View, except that transits leave out the
   Moon, and transits and progressions leave out the angles and lots (solar arc moves those too).

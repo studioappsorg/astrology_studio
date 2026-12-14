@@ -1357,11 +1357,27 @@ div.zr__row { cursor: default; font-size: 14px; }
 .midpoint-panel tr.is-focus td { background: var(--ui-accent-soft); }
 
 /* Events beside the chart wheel */
-.events-pane { display: flex; flex-direction: column; gap: 10px; min-height: 0; flex: 1; }
+.events-pane { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+/* Two columns: the choices with a panel under them, and a panel beside them as tall as both */
+.events-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+.events-side { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+.events-col { display: flex; flex-direction: column; min-height: 0; padding: 8px 10px; }
+.events-col--left { flex: 1; }
+.events-col__lines { flex: 1; min-height: 0; overflow: hidden; }
+.events-col__note { padding: 8px 6px; }
+.events-col__pager { flex: none; padding-top: 6px; }
+.events-col__pager .pager { margin-top: 0; }
+.events-col .events-table { max-width: none; border: 0; border-radius: 0; background: transparent; }
+.events-col .events-table td { height: 30px; padding-top: 0; padding-bottom: 0; vertical-align: middle; }
+.events-col .events-table tr:first-child td { border-top: 0; }
+@container (max-width: 760px) {
+  .events-grid { grid-template-columns: minmax(0, 1fr); }
+  .events-col--left { display: none; }
+  .events-col--right { min-height: 380px; }
+}
 .events-controls { display: flex; flex-direction: column; gap: 8px; }
 .events-controls__dates { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
 .events-controls input[type="date"] { padding: 4px 6px; border: 1px solid var(--ui-input-border); border-radius: 7px; background: var(--ui-surface); color: var(--ui-text); font: inherit; font-size: 13px; }
-.events-scroll { flex: 1; min-height: 0; }
 .events-table .month-row td { font-weight: 700; background: var(--ui-bg); }
 .aspects-choice { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .aspects-choice .segmented button { font-size: 13px; padding: 5px 10px; }
@@ -2012,3 +2028,4 @@ kbd {
 .report__columns--even { align-items: stretch; }
 .report__list .aspect-list { border: 0; border-radius: 0; background: transparent; }
 .report__list .aspect-list tr:first-child td { border-top: 0; }
+.events-pane > .segmented { align-self: flex-start; }

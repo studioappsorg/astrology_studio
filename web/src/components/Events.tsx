@@ -2,18 +2,20 @@
  * AstrologyStudio ·
  * web/src/components/Events.tsx
  *
- * Events beside the chart wheel:
+ * The Events report:
  *
  * every exact transit, progression or solar arc aspect to chart 1 over a range of dates, by month.
- * Hovering an event shows its natal body on the wheel. Which bodies move, and which natal ones
- * they aspect, can be chosen (and are remembered for each kind).
+ * Which bodies move, and which natal ones they aspect, can be chosen (and are remembered for each
+ * kind). The list runs down two panels, as many as fit (one under the choices, one beside them),
+ * a page at a time with the page buttons in the right-hand panel. The dates, the list and the page
+ * are kept for each chart while you're signed in, so they're still there when you come back.
  *
  * Copyright (c) 2026 Gavin Melhuish
  * MIT License; see LICENSE in the project root.
  * SPDX-License-Identifier: MIT
  */
 
-import { useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../api';
 import { ASPECT_INFO, textGlyph, zodiac } from '../astro';
 import { date as fmtDate, retroMark, time as fmtTime } from '../fmt';
@@ -21,7 +23,7 @@ import { oneOf, usePref } from '../prefs';
 import type { CatalogBody as BodyInfo } from '../api';
 import { Button, Checkbox, describe } from '../ui';
 import { useView } from '../view';
-import { Pages } from './Pages';
+import { Pager } from './Pages';
 
 type Layer = 'transits' | 'progressions' | 'solar_arc';
 interface Event { at: string; mover: string; target: string; aspect: string; retro: boolean; lon: number }
@@ -34,6 +36,43 @@ const isChoice = (v: unknown): v is Choice => v === null || (Array.isArray(v) &&
 /** Points that only exist in the birth chart: transiting or progressed bodies can't be them. */
 const FIXED_GROUPS = new Set(['Angles', 'Lots']);
 
+/** What's kept for each chart while you're signed in (this tab, until it's reloaded). */
+interface Kept { start: string; end: string; minor: boolean; list: Event[] | null; layer: Layer | null; page: number }
+const kept = new Map<string, Kept>();
+
+/** A line of a panel: a month's heading, or an event. */
+type Line = { month: string } | { event: Event };
+const ROW = 31;
+
+/** The list cut into pages of two panels, filled in turn: `left` and `right` lines each. A panel
+ * that starts part-way through a month starts with that month's heading again. */
+function paginate(list: Event[], left: number, right: number): Line[][][] {
+  const pages: Line[][][] = [];
+  let i = 0;
+  let last = '';
+  const fill = (room: number): Line[] => {
+    const lines: Line[] = [];
+    while (i < list.length && lines.length < room) {
+      const m = list[i]!.at.slice(0, 7);
+      if (m !== last || lines.length === 0) {
+        if (lines.length + 1 >= room) break; // no room for the heading and an event under it
+        lines.push({ month: m });
+        last = m;
+      }
+      lines.push({ event: list[i]! });
+      i += 1;
+    }
+    return lines;
+  };
+  while (i < list.length) {
+    const before = i;
+    const page = [left >= 2 ? fill(left) : [], fill(Math.max(right, 2))];
+    pages.push(page);
+    if (i === before) break; // nothing fitted: stop rather than loop
+  }
+  return pages;
+}
+
 export function EventsPane({ chartId, glyphs, onFocus }: {
   chartId: string; glyphs: Record<string, string>; onFocus: (key: string | null) => void;
 }) {
@@ -43,10 +82,16 @@ export function EventsPane({ chartId, glyphs, onFocus }: {
   const [layerPref, setLayer] = usePref<Layer>('events-layer', 'transits', oneOf<Layer>('transits', 'progressions', 'solar_arc'));
   const layer = layers.some(([l]) => l === layerPref) ? layerPref : layers[0]?.[0] ?? 'transits';
   const today = new Date();
-  const [start, setStart] = useState(iso(today));
-  const [end, setEnd] = useState(iso(new Date(today.getFullYear() + 1, today.getMonth(), today.getDate())));
-  const [minor, setMinor] = useState(false);
-  const [list, setList] = useState<Event[] | null>(null);
+  const was = kept.get(chartId);
+  const [start, setStart] = useState(was?.start ?? iso(today));
+  const [end, setEnd] = useState(was?.end ?? iso(new Date(today.getFullYear() + 1, today.getMonth(), today.getDate())));
+  const [minor, setMinor] = useState(was?.minor ?? false);
+  const [listed, setListed] = useState<{ list: Event[] | null; layer: Layer | null }>({ list: was?.list ?? null, layer: was?.layer ?? null });
+  const [page, setPage] = useState(was?.page ?? 0);
+  // A list made for another kind of event isn't shown.
+  const list = listed.layer === layer ? listed.list : null;
+  const setList = (next: Event[] | null) => { setListed({ list: next, layer }); setPage(0); };
+  useEffect(() => { kept.set(chartId, { start, end, minor, list: listed.list, layer: listed.layer, page }); }, [chartId, start, end, minor, listed, page]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const label = (k: string) => catalog.bodies.find((b) => b.key === k)?.label ?? k;
@@ -83,72 +128,112 @@ export function EventsPane({ chartId, glyphs, onFocus }: {
   };
   const prefix = layer === 'transits' ? 't' : layer === 'progressions' ? 'p' : 'sa';
 
+  // How many lines fit in each panel, measured.
+  const root = useRef<HTMLDivElement>(null);
+  const leftBox = useRef<HTMLDivElement>(null);
+  const rightBox = useRef<HTMLDivElement>(null);
+  const [room, setRoom] = useState({ height: 0, left: 0, right: 0, row: ROW });
+  useLayoutEffect(() => {
+    const at = root.current;
+    const pane = at?.closest<HTMLElement>('.workspace__report');
+    if (!at || !pane) return;
+    const measure = () => {
+      const report = at.closest<HTMLElement>('.report');
+      const below = report ? parseFloat(getComputedStyle(report).paddingBottom) || 0 : 0;
+      const height = Math.max(320, Math.floor(pane.getBoundingClientRect().bottom - at.getBoundingClientRect().top - below - 2));
+      const row = leftBox.current?.querySelector('tr')?.getBoundingClientRect().height
+        || rightBox.current?.querySelector('tr')?.getBoundingClientRect().height || ROW;
+      const lines = (box: HTMLDivElement | null) => (box && box.offsetParent ? Math.floor(box.clientHeight / row) : 0);
+      setRoom((now) => {
+        const next = { height, left: lines(leftBox.current), right: lines(rightBox.current), row };
+        return now.height === next.height && now.left === next.left && now.right === next.right && now.row === next.row ? now : next;
+      });
+    };
+    const watch = new ResizeObserver(measure);
+    watch.observe(pane);
+    if (leftBox.current) watch.observe(leftBox.current);
+    if (rightBox.current) watch.observe(rightBox.current);
+    measure();
+    return () => watch.disconnect();
+  });
+  const pages = list && list.length ? paginate(list, room.left, room.right) : [];
+  const here = Math.min(page, Math.max(0, pages.length - 1));
+
+  const lines = (part: Line[]) => (
+    <table class="table table--compact data-table events-table">
+      <tbody>
+        {part.map((line) => {
+          if ('month' in line) {
+            return (
+              <tr key={`h-${line.month}`} class="month-row">
+                <td colSpan={4}>{new Date(`${line.month}-01T12:00:00Z`).toLocaleDateString(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' })}</td>
+              </tr>
+            );
+          }
+          const e = line.event;
+          const at = e.at.replace('Z', '');
+          const info = ASPECT_INFO[e.aspect];
+          const day = fmtDate(at.slice(0, 10));
+          return (
+            <tr key={`${e.at}-${e.mover}-${e.target}-${e.aspect}`} onMouseEnter={() => onFocus(e.target)} onMouseLeave={() => onFocus(null)}
+                title={`${prefix} ${label(e.mover)} ${info?.name ?? e.aspect} natal ${label(e.target)}, ${zodiac(e.lon)}`}>
+              <td class="nowrap muted">{layer === 'transits' ? `${day} ${fmtTime(at.slice(11, 16))}` : day}</td>
+              <td class="nowrap">{prefix} {glyph(e.mover)}{e.retro && <span class="retro"> {retroMark()}</span>}</td>
+              <td class="nowrap"><span class="glyph" style={{ color: `var(--t-aspect-${e.aspect})` }}>{textGlyph(info?.glyph ?? '?')}</span></td>
+              <td class="nowrap">n {glyph(e.target)}</td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+  const empty = error ? <p class="small field-error events-col__note">{error}</p>
+    : list && list.length === 0 ? <p class="muted small events-col__note">No exact aspects in that range.</p>
+    : !list ? <p class="muted small events-col__note">Choose the dates and bodies, then <strong>List events</strong>.</p> : null;
+
   return (
-    <div class="events-pane">
-      <form class="events-controls" onSubmit={(e) => { e.preventDefault(); void run(); }}>
-        <div class="segmented" role="group" aria-label="Kind of event">
-          {layers.map(([l, name]) => (
-            <button key={l} type="button" class={layer === l ? 'is-active' : ''} aria-pressed={layer === l} onClick={() => pick(l)}>{name}</button>
-          ))}
+    <div class="events-pane" ref={root} style={room.height ? { height: `${room.height}px` } : undefined}>
+      <div class="segmented" role="group" aria-label="Kind of event">
+        {layers.map(([l, name]) => (
+          <button key={l} type="button" class={layer === l ? 'is-active' : ''} aria-pressed={layer === l} onClick={() => pick(l)}>{name}</button>
+        ))}
+      </div>
+      <div class="events-grid">
+        <div class="events-side">
+          <form class="events-controls" onSubmit={(e) => { e.preventDefault(); void run(); }}>
+            <div class="events-controls__dates">
+              <label class="inline-select"><span>From</span><input type="date" value={start} onChange={(e) => setStart(e.currentTarget.value)} /></label>
+              <label class="inline-select"><span>To</span><input type="date" value={end} onChange={(e) => setEnd(e.currentTarget.value)} /></label>
+            </div>
+            <BodyPicker title={layer === 'transits' ? 'Transiting' : layer === 'progressions' ? 'Progressed' : 'Solar arc'}
+                        bodies={movable} chosen={movers} glyphs={glyphs} usual={usualMovers.map((b) => b.key)}
+                        onChange={(keys) => { setMovers(keys); setList(null); }} />
+            <BodyPicker title="To natal" bodies={shown} chosen={targets} glyphs={glyphs} usual={shown.map((b) => b.key)}
+                        onChange={(keys) => { setTargets(keys); setList(null); }} />
+            <div class="events-controls__dates">
+              <Checkbox label="Minor aspects" checked={minor} onChecked={setMinor} />
+              <Button type="submit" variant="primary" busy={busy} disabled={!movers.length || !targets.length}>List events</Button>
+            </div>
+            <p class="muted small">
+              {!movers.length || !targets.length
+                ? 'Choose at least one body on each line.'
+                : `Up to ${LIMIT_YEARS[layer]} years at a time. Aspects come from your calculation profile${layer === 'transits' && movers.includes('moon') ? '; with the Moon it takes a little longer' : ''}.`}
+            </p>
+          </form>
+          <div class="report__card events-col events-col--left">
+            <div class="events-col__lines" ref={leftBox}>{pages.length ? lines(pages[here]![0]!) : empty}</div>
+          </div>
         </div>
-        <div class="events-controls__dates">
-          <label class="inline-select"><span>From</span><input type="date" value={start} onChange={(e) => setStart(e.currentTarget.value)} /></label>
-          <label class="inline-select"><span>To</span><input type="date" value={end} onChange={(e) => setEnd(e.currentTarget.value)} /></label>
+        <div class="report__card events-col events-col--right">
+          <div class="events-col__lines" ref={rightBox}>{pages.length ? lines(pages[here]![1]!) : null}</div>
+          {list && list.length > 0 && (
+            <div class="events-col__pager">
+              {pages.length > 1 ? <Pager page={here} pages={pages.length} total={list.length} onPage={setPage} />
+                : <p class="muted small">{list.length} in all</p>}
+            </div>
+          )}
         </div>
-        <BodyPicker title={layer === 'transits' ? 'Transiting' : layer === 'progressions' ? 'Progressed' : 'Solar arc'}
-                    bodies={movable} chosen={movers} glyphs={glyphs} usual={usualMovers.map((b) => b.key)}
-                    onChange={(keys) => { setMovers(keys); setList(null); }} />
-        <BodyPicker title="To natal" bodies={shown} chosen={targets} glyphs={glyphs} usual={shown.map((b) => b.key)}
-                    onChange={(keys) => { setTargets(keys); setList(null); }} />
-        <div class="events-controls__dates">
-          <Checkbox label="Minor aspects" checked={minor} onChecked={setMinor} />
-          <Button type="submit" variant="primary" busy={busy} disabled={!movers.length || !targets.length}>List events</Button>
-        </div>
-        <p class="muted small">
-          {!movers.length || !targets.length
-            ? 'Choose at least one body on each line.'
-            : `Up to ${LIMIT_YEARS[layer]} years at a time. Aspects come from your calculation profile${layer === 'transits' && movers.includes('moon') ? '; with the Moon it takes a little longer' : ''}.`}
-        </p>
-      </form>
-      {error && <p class="small field-error">{error}</p>}
-      {list && list.length === 0 && <p class="muted small">No exact aspects in that range.</p>}
-      {list && list.length > 0 && (
-        <div class="events-scroll">
-          <Pages items={list} row={30} head={4} of={`${list.length}|${list[0]?.at ?? ""}`}>
-            {(shown) => {
-              // Each page starts with its month's name.
-              let month = '';
-              return (
-                <table class="table table--compact data-table events-table">
-                  <tbody>
-                    {shown.map((e) => {
-                      const at = e.at.replace('Z', '');
-                      const m = at.slice(0, 7);
-                      const header = m !== month ? (month = m) : null;
-                      const info = ASPECT_INFO[e.aspect];
-                      const day = fmtDate(at.slice(0, 10));
-                      return [
-                        header && (
-                          <tr key={`h-${m}`} class="month-row">
-                            <td colSpan={4}>{new Date(`${m}-01T12:00:00Z`).toLocaleDateString(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' })}</td>
-                          </tr>
-                        ),
-                        <tr key={`${e.at}-${e.mover}-${e.target}-${e.aspect}`} onMouseEnter={() => onFocus(e.target)} onMouseLeave={() => onFocus(null)}
-                            title={`${prefix} ${label(e.mover)} ${info?.name ?? e.aspect} natal ${label(e.target)}, ${zodiac(e.lon)}`}>
-                          <td class="nowrap muted">{layer === 'transits' ? `${day} ${fmtTime(at.slice(11, 16))}` : day}</td>
-                          <td class="nowrap">{prefix} {glyph(e.mover)}{e.retro && <span class="retro"> {retroMark()}</span>}</td>
-                          <td class="nowrap"><span class="glyph" style={{ color: `var(--t-aspect-${e.aspect})` }}>{textGlyph(info?.glyph ?? '?')}</span></td>
-                          <td class="nowrap">n {glyph(e.target)}</td>
-                        </tr>,
-                      ];
-                    })}
-                  </tbody>
-                </table>
-              );
-            }}
-          </Pages>
-        </div>
-      )}
+      </div>
     </div>
   );
 }
