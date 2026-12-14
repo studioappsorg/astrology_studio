@@ -11,11 +11,12 @@
  * SPDX-License-Identifier: MIT
  */
 
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { api, type ChartData, type ChartDetail, type ChartSummary, type DerivedDetail, type FoundAspect, type HellenisticBlock, type Point } from '../api';
 import { ASPECT_INFO, BODY_LETTERS, degrees, dignities, dm, HOUSE_SYSTEM_NAMES, houseOf, midpointTrees, signed, textGlyph, zodiac, zodiacLong, zodiacText } from '../astro';
 import { AspectGrid } from '../components/AspectGrid';
 import { TimingControls, TimingPane } from '../components/Timing';
+import { Pages } from '../components/Pages';
 import { cardWhen, ChartModal, derivedCard, derivedLine, SlotCard, type SlotRef } from '../components/ChartSlots';
 import { ExportButtons, type ExportChart } from '../components/Export';
 import { OverviewReport } from './OverviewReport';
@@ -614,21 +615,55 @@ export function AspectList({ aspects, glyphs, label, joiner }: {
   aspects: FoundAspect[]; glyphs: Record<string, string>; label: (k: string) => string; joiner?: [string, string];
 }) {
   if (aspects.length === 0) return <p class="muted small">No aspects within orb.</p>;
+  // A page at a time, as many as fit, like the other lists.
   return (
-    <table class="table table--compact aspect-list">
-      <tbody>
-        {aspects.map((a) => (
-          <tr key={`${a.a}-${a.b}-${a.aspect}`}>
-            <td class="nowrap"><span class="glyph">{textGlyph(glyphs[a.a] ?? '')}</span> {joiner ? `${joiner[0]} ` : ''}{label(a.a)}</td>
-            <td class="nowrap"><span class={`aspect-name aspect-name--${aspectKind(a.aspect)}`} style={{ color: `var(--t-aspect-${a.aspect})` }}>{aspectName(a.aspect)}</span></td>
-            <td class="nowrap"><span class="glyph">{textGlyph(glyphs[a.b] ?? '')}</span> {joiner ? `${joiner[1]} ` : ''}{label(a.b)}</td>
-            <td class="num">{a.orb.toFixed(2)}°</td>
-            <td class="muted small hide-sm">{a.applying === null ? '' : a.applying ? 'applying' : 'separating'}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <Pages items={aspects} row={41} head={0} of={aspects.map((a) => `${a.a}${a.aspect}${a.b}`).join()}>
+      {(shown) => (
+        <table class="table table--compact aspect-list">
+          <tbody>
+            {shown.map((a) => (
+              <tr key={`${a.a}-${a.b}-${a.aspect}`}>
+                <td class="nowrap"><span class="glyph">{textGlyph(glyphs[a.a] ?? '')}</span> {joiner ? `${joiner[0]} ` : ''}{label(a.a)}</td>
+                <td class="nowrap"><span class={`aspect-name aspect-name--${aspectKind(a.aspect)}`} style={{ color: `var(--t-aspect-${a.aspect})` }}>{aspectName(a.aspect)}</span></td>
+                <td class="nowrap"><span class="glyph">{textGlyph(glyphs[a.b] ?? '')}</span> {joiner ? `${joiner[1]} ` : ''}{label(a.b)}</td>
+                <td class="num">{a.orb.toFixed(2)}°</td>
+                <td class="muted small hide-sm">{a.applying === null ? '' : a.applying ? 'applying' : 'separating'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </Pages>
   );
+}
+
+/** The aspectarian's card in a report: its squares are no bigger than fit the height left in the
+ * report area as well as its width (set as --cell-max), so the whole grid shows without scrolling. */
+function useGridFit(rows: number, showing: boolean) {
+  const card = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const at = card.current;
+    const pane = at?.closest<HTMLElement>('.workspace__report');
+    if (!at || !pane) return;
+    const measure = () => {
+      const style = getComputedStyle(at);
+      const report = at.closest<HTMLElement>('.report');
+      const below = (parseFloat(style.paddingBottom) || 0) + (parseFloat(style.borderBottomWidth) || 0)
+        + (report ? parseFloat(getComputedStyle(report).paddingBottom) || 0 : 0);
+      const top = at.getBoundingClientRect().top + pane.scrollTop + (parseFloat(style.paddingTop) || 0);
+      const room = pane.getBoundingClientRect().bottom - top - below - 6;
+      const cell = Math.max(12, Math.floor(room / (rows + 1)) - 1);
+      at.style.setProperty('--cell-max', `${cell}px`);
+      // Squares too small for the orb under the symbol show just the symbol (the orb is in the
+      // list, and on hover).
+      at.toggleAttribute('data-tiny', cell < 24);
+    };
+    const watch = new ResizeObserver(measure);
+    watch.observe(pane);
+    measure();
+    return () => watch.disconnect();
+  }, [rows, showing]);
+  return card;
 }
 
 const aspectName = (key: string) => ASPECT_INFO[key]?.name ?? key;
@@ -736,6 +771,8 @@ function AspectsReport({ base, partner, selected, between, onChoose, ownKeys, ow
   const labels = Object.fromEntries(catalog.bodies.map((b) => [b.key, b.label]));
   const label = (k: string) => labels[k] ?? k;
   const which = selected === 1 && partner ? 2 : 1;
+  const crossGrid = useGridFit(baseKeys.length + 1, between && !!partner);
+  const ownGrid = useGridFit(ownKeys.length, !(between && partner));
   const choice = partner && (
     <div class="segmented" role="group" aria-label="Which aspects">
       {[0, 1].map((i) => (
@@ -748,7 +785,7 @@ function AspectsReport({ base, partner, selected, between, onChoose, ownKeys, ow
   return between && partner ? (
     <ReportHead what={`Aspects between charts 1 and 2: chart 1 (${base.name}) down the side, chart 2 (${partner.name}) along the top`} tools={choice}>
       <div class="report__columns report__columns--halves">
-        <div class="report__card report__grid" style={{ '--n': partnerKeys.length + 1 }}>
+        <div class="report__card report__grid" ref={crossGrid} style={{ '--n': partnerKeys.length + 1 }}>
           <AspectGrid rows={baseKeys} columns={partnerKeys} aspects={crossAspects} glyphs={glyphs} focus={focus} onFocus={onFocus} labels={labels} />
         </div>
         <div class="report__card report__list">
@@ -760,7 +797,7 @@ function AspectsReport({ base, partner, selected, between, onChoose, ownKeys, ow
   ) : (
     <ReportHead what={`${bySign ? 'Aspects by whole sign' : 'Aspects'}${partner ? `: chart ${which}` : ''}`} tools={choice}>
       <div class="report__columns report__columns--halves">
-        <div class="report__card report__grid" style={{ '--n': ownKeys.length }}>
+        <div class="report__card report__grid" ref={ownGrid} style={{ '--n': ownKeys.length }}>
           <AspectGrid rows={ownKeys} aspects={ownAspects} glyphs={glyphs} focus={focus} onFocus={onFocus} diagonal bySign={bySign} labels={labels} />
         </div>
         <div class="report__card report__list">

@@ -1749,12 +1749,16 @@ kbd {
    (--n, set by the report), within limits so it stays readable. */
 .report__columns--halves .report__grid { container-type: inline-size; overflow-x: auto; }
 .report__grid .table-scroll { overflow: visible; }
-.report__grid .aspect-grid { --cell: clamp(22px, calc(100cqi / var(--n, 14) - 1px), 56px); }
+.report__grid .aspect-grid { --cell: min(clamp(12px, calc(100cqi / var(--n, 14) - 1px), 56px), var(--cell-max, 56px)); }
 .report .report__grid .aspect-grid th, .report .report__grid .aspect-grid td { width: var(--cell); height: var(--cell); min-width: var(--cell); }
 .report__grid .aspect-grid th { font-size: calc(var(--cell) * .52); }
 .report__grid .aspect-grid--diagonal th.aspect-grid__letters { font-size: calc(var(--cell) * .32); }
 .report__grid .aspect-cell__glyph { font-size: calc(var(--cell) * .46); }
 .report__grid .aspect-cell small { font-size: max(9px, calc(var(--cell) * .25)); }
+.report__grid[data-tiny] .aspect-cell small { display: none; }
+.report__grid[data-tiny] .aspect-cell__glyph { font-size: calc(var(--cell) * .66); }
+.report__grid[data-tiny] .aspect-grid th { font-size: calc(var(--cell) * .6); }
+.report__grid[data-tiny] .aspect-grid--diagonal th.aspect-grid__letters { font-size: calc(var(--cell) * .38); }
 /* The aspect list in its half: tighter, and without applying/separating when it's narrow. */
 .report__columns--halves .report__list { container-type: inline-size; }
 .report__list .aspect-list { width: 100%; }
