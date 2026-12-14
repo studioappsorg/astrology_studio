@@ -784,7 +784,7 @@ function AspectsReport({ base, partner, selected, between, onChoose, ownKeys, ow
   );
   return between && partner ? (
     <ReportHead what={`Aspects between charts 1 and 2: chart 1 (${base.name}) down the side, chart 2 (${partner.name}) along the top`} tools={choice}>
-      <div class="report__columns report__columns--halves">
+      <div class="report__columns report__columns--halves report__columns--even">
         <div class="report__card report__grid" ref={crossGrid} style={{ '--n': partnerKeys.length + 1 }}>
           <AspectGrid rows={baseKeys} columns={partnerKeys} aspects={crossAspects} glyphs={glyphs} focus={focus} onFocus={onFocus} labels={labels} />
         </div>
@@ -796,7 +796,7 @@ function AspectsReport({ base, partner, selected, between, onChoose, ownKeys, ow
     </ReportHead>
   ) : (
     <ReportHead what={`${bySign ? 'Aspects by whole sign' : 'Aspects'}${partner ? `: chart ${which}` : ''}`} tools={choice}>
-      <div class="report__columns report__columns--halves">
+      <div class="report__columns report__columns--halves report__columns--even">
         <div class="report__card report__grid" ref={ownGrid} style={{ '--n': ownKeys.length }}>
           <AspectGrid rows={ownKeys} aspects={ownAspects} glyphs={glyphs} focus={focus} onFocus={onFocus} diagonal bySign={bySign} labels={labels} />
         </div>
