@@ -555,7 +555,9 @@ On the dial, the focused body is drawn in the pointer axis colour, as in MindFor
 Under the themes in My View → Appearance:
 
 - **Symbols**: astrological symbols, or two-letter abbreviations.
-- **Text size**: 90%, 100%, 115% or 130% for the whole app, charts included.
+- **Text size**: *Fit to screen* (the default) scales the whole app to your window, from 80% on a
+  small laptop to 140% on a big screen, so every screen shows in full; it follows the window as
+  you resize it, and printing is always at 100%. Or choose a set size: 90%, 100%, 115% or 130%.
 - **Symbol size** on charts and dials: small, medium or large.
 - **Line weight**: fine, normal or bold. Bold suits projectors and printing.
 - **Degrees**: 21°14', 21°14'32" or 21.24°. Degrees are always rounded down, so a body at

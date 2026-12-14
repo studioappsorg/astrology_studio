@@ -18,6 +18,7 @@ import { useApplyPreset } from '../presets';
 import { describe } from '../ui';
 import { MAX_VIEWS, newViewId, viewLabel, type ChartViewsHandle, type View } from '../views';
 import { derivedNow, NOW_ROLE, type NowKind } from '../derivedNow';
+import { toCss } from '../zoom';
 
 /** The row of views, shown when a chart has two or more. */
 export function ViewsRow({ handle, name, children }: {
@@ -32,7 +33,7 @@ export function ViewsRow({ handle, name, children }: {
       {views.map((v, i) => (
         <span key={v.id} role="presentation" draggable
               class={`view-chip${v.id === handle.active?.id ? ' is-active' : ''}${dragging === v.id ? ' is-dragging' : ''}`}
-              onContextMenu={(e) => { e.preventDefault(); setMenu({ view: v, x: e.clientX, y: e.clientY }); }}
+              onContextMenu={(e) => { e.preventDefault(); setMenu({ view: v, x: toCss(e.clientX), y: toCss(e.clientY) }); }}
               onDragStart={(e) => { setDragging(v.id); e.dataTransfer?.setData('text/plain', v.id); }}
               onDragEnd={() => setDragging(null)}
               onDragOver={(e) => { if (dragging && dragging !== v.id) e.preventDefault(); }}
@@ -119,7 +120,7 @@ export function AddView({ handle, view, parent, onWithChart, onListChanged, onEr
     <>
       <button type="button" class="view-add" disabled={full || busy} aria-haspopup="menu" aria-label="Add a view"
               title={full ? `A chart can have up to ${MAX_VIEWS} views` : 'Add a view of this chart'}
-              onClick={(e) => { const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); setOpen(open ? null : { x: r.left, y: r.bottom + 4 }); }}>
+              onClick={(e) => { const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); setOpen(open ? null : { x: toCss(r.left), y: toCss(r.bottom) + 4 }); }}>
         {busy ? 'Working…' : '＋ View'}
       </button>
       {open && <ViewMenu x={open.x} y={open.y} onClose={() => setOpen(null)} title="New view" items={items} />}
@@ -136,7 +137,8 @@ function ViewMenu({ x, y, items, title, onClose }: { x: number; y: number; items
     const el = box.current;
     if (el) {
       const r = el.getBoundingClientRect();
-      setAt({ x: Math.max(6, Math.min(x, window.innerWidth - r.width - 6)), y: Math.min(y, window.innerHeight - r.height - 6) });
+      // In the app's own pixels (the menu's left and top), whatever the zoom.
+      setAt({ x: Math.max(6, Math.min(x, toCss(window.innerWidth - r.width) - 6)), y: Math.min(y, toCss(window.innerHeight - r.height) - 6) });
       el.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus();
     }
     const away = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) onClose(); };

@@ -18,6 +18,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { getPref, setPref, usePref } from '../prefs';
 import { useTheme } from '../theme';
+import { toCss } from '../zoom';
 
 const KEY = 'panel-width';
 const DEFAULT = 400;
@@ -40,7 +41,7 @@ export function Workspace({ panel, children, stageFooter, bar, above, dock, repo
 }) {
   const [width, setWidth] = useState(() => getPref(KEY, DEFAULT, isWidth));
   const resize = (value: number) => {
-    const room = window.innerWidth - 420; // the chart keeps at least this much
+    const room = toCss(window.innerWidth) - 420; // the chart keeps at least this much
     const next = Math.round(Math.max(MIN, Math.min(MAX, room, value)));
     setWidth(next);
     setPref(KEY, next);
@@ -122,7 +123,7 @@ function Handle({ width, onResize }: { width: number; onResize: (w: number) => v
            drag.current = { x: e.clientX, width };
            setActive(true);
          }}
-         onPointerMove={(e) => drag.current && onResize(drag.current.width + e.clientX - drag.current.x)}
+         onPointerMove={(e) => drag.current && onResize(drag.current.width + toCss(e.clientX - drag.current.x))}
          onPointerUp={end} onPointerCancel={end} onLostPointerCapture={end}
          onDblClick={() => onResize(DEFAULT)}
          onKeyDown={(e) => {
@@ -154,7 +155,7 @@ export function SplitHandle({ value, min, max, reset, label, onResize }: {
            drag.current = { x: e.clientX, value };
            setActive(true);
          }}
-         onPointerMove={(e) => drag.current && onResize(drag.current.value + e.clientX - drag.current.x)}
+         onPointerMove={(e) => drag.current && onResize(drag.current.value + toCss(e.clientX - drag.current.x))}
          onPointerUp={end} onPointerCancel={end} onLostPointerCapture={end}
          onDblClick={() => onResize(reset)}
          onKeyDown={(e) => {

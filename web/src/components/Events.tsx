@@ -24,6 +24,7 @@ import type { CatalogBody as BodyInfo } from '../api';
 import { Button, Checkbox, describe } from '../ui';
 import { useView } from '../view';
 import { Pager } from './Pages';
+import { toCss } from '../zoom';
 
 type Layer = 'transits' | 'progressions' | 'solar_arc';
 interface Event { at: string; mover: string; target: string; aspect: string; retro: boolean; lon: number }
@@ -140,9 +141,10 @@ export function EventsPane({ chartId, glyphs, onFocus }: {
     const measure = () => {
       const report = at.closest<HTMLElement>('.report');
       const below = report ? parseFloat(getComputedStyle(report).paddingBottom) || 0 : 0;
-      const height = Math.max(320, Math.floor(pane.getBoundingClientRect().bottom - at.getBoundingClientRect().top - below - 2));
-      const row = leftBox.current?.querySelector('tr')?.getBoundingClientRect().height
-        || rightBox.current?.querySelector('tr')?.getBoundingClientRect().height || ROW;
+      // In the app's own pixels (the pane's height style, the boxes' clientHeight), whatever the zoom.
+      const height = Math.max(320, Math.floor(toCss(pane.getBoundingClientRect().bottom - at.getBoundingClientRect().top) - below - 2));
+      const row = leftBox.current?.querySelector('tr')?.offsetHeight
+        || rightBox.current?.querySelector('tr')?.offsetHeight || ROW;
       const lines = (box: HTMLDivElement | null) => (box && box.offsetParent ? Math.floor(box.clientHeight / row) : 0);
       setRoom((now) => {
         const next = { height, left: lines(leftBox.current), right: lines(rightBox.current), row };

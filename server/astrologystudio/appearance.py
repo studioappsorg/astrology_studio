@@ -306,7 +306,8 @@ def clean_theme(raw: Any, *, strict: bool = False) -> dict[str, Any]:
 # Display options
 
 APPEARANCE_CHOICES: Final[dict[str, tuple[Any, ...]]] = {
-    "text_size": (100, 90, 115, 130),
+    # 0: fit to the screen (the app scales itself to the window); otherwise a fixed percentage.
+    "text_size": (0, 100, 90, 115, 130),
     "glyph_size": ("medium", "small", "large"),
     "line_weight": ("normal", "fine", "bold"),
     "degrees": ("dm", "dms", "decimal"),

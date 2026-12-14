@@ -56,7 +56,7 @@ def test_dial_sizes() -> None:
 def test_appearance_defaults_and_migration(client: TestClient, owner: dict[str, str]) -> None:
     view = client.get(f"{P}/appearance").json()
     assert view["appearance"]["theme"] == "studio"
-    assert view["appearance"]["text_size"] == 100
+    assert view["appearance"]["text_size"] == 0  # fit to the screen
     assert len(view["themes"]) == 5
     # Someone who chose Classic colours before 1.3 gets the Classic theme.
     client.patch(f"{P}/view", json={"display": {"colours": "classic"}}, headers=owner)

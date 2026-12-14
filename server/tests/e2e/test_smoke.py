@@ -1283,3 +1283,52 @@ def test_colours_palette(page: Page) -> None:
     finally:
         page.api("PATCH", "/preferences/remembered", {"values": {"look": None}})
     assert not page.errors
+
+
+def test_fit_to_screen(page: Page) -> None:
+    """Text size Fit to screen (the default) scales the app to the window: on a big screen it is
+    larger, still exactly fills the window, keeps its menus on screen, and a divider follows the
+    pointer. Printing is at 100%."""
+    p = page.page
+    page.api("PATCH", "/preferences/appearance", {"text_size": 0})
+    try:
+        p.set_viewport_size({"width": 1920, "height": 1080})
+        page.go(f"/charts/{page.chart_id()}")
+        p.locator("svg.wheel").first.wait_for()
+        assert p.evaluate("document.body.style.zoom") == "1.2"
+        frame = "document.querySelector('.frame').getBoundingClientRect().bottom"
+        assert abs(p.evaluate(frame) - 1080) <= 1
+        assert p.evaluate("document.scrollingElement.scrollHeight") <= 1081
+        # A menu opened from the views row sits on screen.
+        p.get_by_role("button", name="Add a view").click()
+        item = p.get_by_role("menuitem", name="As a dial")
+        expect(item).to_be_in_viewport()
+        p.keyboard.press("Escape")
+        # A divider moves as far as the pointer does: 120 screen pixels, 100 of the app's at 120%.
+        report(p, "Midpoints")
+        p.locator(".mp-tree").first.wait_for()
+        width = "document.querySelector('.midpoint-panel-card').getBoundingClientRect().width"
+        start = p.evaluate(width)
+        box = p.get_by_role("separator", name="Resize the midpoint panels").bounding_box()
+        assert box
+        p.mouse.move(box["x"] + box["width"] / 2, box["y"] + 100)
+        p.mouse.down()
+        p.mouse.move(box["x"] + box["width"] / 2 - 120, box["y"] + 100, steps=6)
+        p.mouse.up()
+        assert abs(start - p.evaluate(width) - 120) <= 4
+        # Printing drops the zoom.
+        p.emulate_media(media="print")
+        p.wait_for_function("() => document.body.style.zoom === ''")
+        p.emulate_media(media="screen")
+        p.wait_for_function("() => document.body.style.zoom === '1.2'")
+        # A smaller window, a smaller app; a set Text size stays put.
+        p.set_viewport_size({"width": 1280, "height": 720})
+        p.wait_for_function("() => document.body.style.zoom === '0.8'")
+        page.api("PATCH", "/preferences/appearance", {"text_size": 100})
+        page.go("/charts")
+        p.locator(".frame").wait_for()
+        assert p.evaluate("document.body.style.zoom") == ""
+    finally:
+        page.api("PATCH", "/preferences/appearance", {"text_size": 100})
+        p.set_viewport_size({"width": 1400, "height": 900})
+    assert not page.errors

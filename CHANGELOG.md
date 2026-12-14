@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.35.0
+
+- **Fit to screen.** A new Text size, and the default: the app scales itself to your window, a
+  little smaller on a small laptop (down to 80%) and larger on a big screen (up to 140%), so every
+  screen shows in full with nothing cut off or scrolling and nothing lost in empty space. It
+  follows the window as you resize it; phones are left at their own size, and printing is always
+  at 100%. The set sizes (90% to 130%) are still there if you prefer one.
+- **Every Text size now fills the window exactly.** Before, 90% left a gap at the bottom and 115%
+  and 130% ran off it. Menus, dividers, the paged lists, the aspectarian, Events and the client
+  sheet now all measure correctly at any size.
+
 ## 1.34.0
 
 - **Colours: the Studio Apps palettes.** A palette button between light/dark and your account

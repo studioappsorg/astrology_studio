@@ -133,7 +133,7 @@ export function AppearanceTab() {
 
 type Choice<K extends keyof Appearance> = Array<[Appearance[K], string]>;
 
-const TEXT: Choice<'text_size'> = [[90, 'Smaller (90%)'], [100, 'Normal'], [115, 'Larger (115%)'], [130, 'Largest (130%)']];
+const TEXT: Choice<'text_size'> = [[0, 'Fit to screen'], [90, 'Smaller (90%)'], [100, 'Normal'], [115, 'Larger (115%)'], [130, 'Largest (130%)']];
 const GLYPH: Choice<'glyph_size'> = [['small', 'Small'], ['medium', 'Medium'], ['large', 'Large']];
 const LINES: Choice<'line_weight'> = [['fine', 'Fine'], ['normal', 'Normal'], ['bold', 'Bold (projectors and printing)']];
 const DEGREES: Choice<'degrees'> = [['dm', "21°14'"], ['dms', '21°14\'32"'], ['decimal', '21.24°']];
@@ -178,7 +178,7 @@ function DisplayOptions({ appearance: a, change }: { appearance: Appearance; cha
           </div>
         </fieldset>
         <Radios name="text_size" legend="Text size" value={a.text_size} choices={TEXT} onPick={(v) => change({ text_size: v })}
-                hint="Everything in the app, charts included." />
+                hint="Everything in the app, charts included. Fit to screen scales the app to your window: a little smaller on a small laptop, larger on a big screen, so every screen shows in full." />
         <Radios name="glyph_size" legend="Symbol size on charts and dials" value={a.glyph_size} choices={GLYPH} onPick={(v) => change({ glyph_size: v })} />
         <Radios name="line_weight" legend="Line weight" value={a.line_weight} choices={LINES} onPick={(v) => change({ line_weight: v })} />
         <Radios name="degrees" legend="Degrees" value={a.degrees} choices={DEGREES} onPick={(v) => change({ degrees: v })} />
