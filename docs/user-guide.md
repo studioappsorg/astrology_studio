@@ -241,8 +241,9 @@ edge to widen or narrow it; double-click the edge to put it back.
   reports are for it.
 - **On the wheel** each body is drawn as in the classic chart programs: its symbol, then its
   degree, sign and minutes towards the centre, with a tick at its exact place. Hover over a body,
-  on the wheel or the dial, for a card with its name, raw longitude (0–360°), zodiacal longitude
-  and declination. With one chart the
+  on the wheel or the dial, for a card with the body and its sign (Sun in Libra), raw longitude
+  (0–360°), zodiacal longitude (24° ♎ 16') and declination. My View → Charts & dials →
+  *Planetary tips* switches it to *Minimal* (the name with its degree, sign and minutes) or *None*. With one chart the
   aspect lines fill the centre. With two (a bi-wheel), chart 2's bodies go round chart 1's, the
   house numbers sit in a small ring and the centre is left empty: the aspects, between the charts
   too, are in the Aspects report.

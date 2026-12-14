@@ -15,7 +15,7 @@
 
 import { useState } from 'preact/hooks';
 import { useAppearance, type Layout } from '../appearance';
-import { DIAL_MODULI, isModulus, MIN_DIAL, sizeLabel, useDialSizes, useLayout, useLeaderLines, type DisplayKey } from '../display';
+import { DIAL_MODULI, isModulus, MIN_DIAL, sizeLabel, useDialSizes, useLayout, useLeaderLines, usePlanetTips, type DisplayKey, type PlanetTips } from '../display';
 import { navigate } from '../router';
 import { Button, Checkbox, describe, Notice } from '../ui';
 import { useView } from '../view';
@@ -36,6 +36,7 @@ export function ChartsDialsTab() {
       </section>
       <div class="stack">
         <WheelLines />
+        <PlanetTipsChoice />
         {feature('dials') && <DialSizes />}
       </div>
     </div>
@@ -80,6 +81,31 @@ function WheelLines() {
       <h2>Chart wheel</h2>
       <Checkbox label="Lines from each symbol to its place on the graduation" checked={leaders} onChecked={setLeaders}
                 hint="Where bodies are close together their symbols are spread apart. These lines lead each moved symbol back to its tick on the graduation, which always marks the body's exact place. For the chart wheel and the Hellenistic chart." />
+    </section>
+  );
+}
+
+const TIP_CHOICES: Array<[PlanetTips, string, string]> = [
+  ['full', 'Full', 'The body and its sign (Sun in Libra), raw longitude, zodiacal longitude and declination.'],
+  ['minimal', 'Minimal', "The body's name with its degree, sign and minutes."],
+  ['none', 'None', 'Nothing shows when you hover over a body.'],
+];
+
+function PlanetTipsChoice() {
+  const [tips, setTips] = usePlanetTips();
+  return (
+    <section class="card form-card">
+      <h2>Planetary tips</h2>
+      <p class="muted small">What shows when you hover over a body on the chart wheel or dial.</p>
+      <fieldset class="switches">
+        <legend class="visually-hidden">Planetary tips</legend>
+        {TIP_CHOICES.map(([value, label, hint]) => (
+          <label key={value} class="check">
+            <input type="radio" name="planet-tips" checked={tips === value} onChange={() => setTips(value)} />
+            <span>{label}<small class="muted"> · {hint}</small></span>
+          </label>
+        ))}
+      </fieldset>
     </section>
   );
 }

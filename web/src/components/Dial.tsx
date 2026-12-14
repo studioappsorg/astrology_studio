@@ -29,6 +29,7 @@ import type { Point } from '../api';
 import { bodyFill, signFill, useChartStyle, type ChartStyle, type LayoutOptions } from '../appearance';
 import { dialDistance, midpoint, norm, textGlyph } from '../astro';
 import { spread, steps } from '../geometry';
+import { usePlanetTips } from '../display';
 import { useBodyLabels } from '../view';
 import { BodyTip, bodyName, type Tip } from './BodyTip';
 
@@ -133,6 +134,7 @@ export function Dial({ modulus, rings, pointer: committed, onPointer, half, glyp
   const [live, setLive] = useState<number | null>(null);
   const [tip, setTip] = useState<Tip | null>(null);
   const labels = useBodyLabels();
+  const [tips] = usePlanetTips();
   const lastLive = useRef<number | null>(null);
   const pointer = live ?? committed;
   const move = (value: number) => {
@@ -243,7 +245,7 @@ export function Dial({ modulus, rings, pointer: committed, onPointer, half, glyp
         {o.pointer !== 'line' && <path d={arrowHead(tipX, tipY, theta(pointer))} />}
         <circle cx={C} cy={C} r={3.2} />
       </g>
-      {tip && <BodyTip tip={tip} name={bodyName(tip.key, labels(tip.key))} />}
+      {tip && <BodyTip tip={tip} name={bodyName(tip.key, labels(tip.key))} kind={tips} />}
     </svg>
   );
 }

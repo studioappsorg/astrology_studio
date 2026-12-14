@@ -1990,3 +1990,4 @@ kbd {
 .body-tip__name { font-size: 14px; font-weight: 700; fill: var(--ui-text); }
 .body-tip__label { font-size: 11px; fill: var(--ui-muted); }
 .body-tip__value { font-size: 11.5px; font-weight: 600; fill: var(--ui-text); font-variant-numeric: tabular-nums; }
+.body-tip__sign { font-size: 1.1em; }

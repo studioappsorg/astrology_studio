@@ -25,7 +25,7 @@ import { spread } from '../geometry';
 
 export { spread };
 import { retroMark } from '../fmt';
-import { useLeaderLines, useLineGlyphs } from '../display';
+import { useLeaderLines, useLineGlyphs, usePlanetTips } from '../display';
 import { useBodyLabels } from '../view';
 import { BodyTip, bodyName, type Tip } from './BodyTip';
 
@@ -113,6 +113,7 @@ export function Wheel({ rings, houses: allHouses, aspects: allAspects, cross, gl
   const o = wheelOptions(options);
   const [tip, setTip] = useState<Tip | null>(null);
   const labels = useBodyLabels();
+  const [tips] = usePlanetTips();
   const R_SIGN_IN = signIn(o);
   // Without houses drawn, the Ascendant still sits at nine o'clock.
   const houses = o.houses ? allHouses : null;
@@ -169,7 +170,7 @@ export function Wheel({ rings, houses: allHouses, aspects: allAspects, cross, gl
       {allHouses && (o.angles === 'lines'
         ? <AngleLines asc={ascPoint ?? allHouses[0]!} mc={mcPoint ?? allHouses[9]!} at={at} inner={R_ASPECT} />
         : <Axes asc={ascPoint ?? allHouses[0]!} mc={mcPoint ?? allHouses[9]!} at={at} />)}
-      {tip && <BodyTip tip={tip} name={bodyName(tip.key, labels(tip.key))} />}
+      {tip && <BodyTip tip={tip} name={bodyName(tip.key, labels(tip.key))} kind={tips} />}
     </svg>
   );
 }
