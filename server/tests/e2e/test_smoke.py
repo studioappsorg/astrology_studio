@@ -1156,3 +1156,20 @@ def test_body_card_on_hover(page: Page) -> None:
     finally:
         page.api("PATCH", "/preferences/remembered", {"values": {"planet-tips": "full"}})
     assert not page.errors
+
+
+def test_aspects_report_fits_with_pages(page: Page) -> None:
+    page.go(f"/charts/{page.chart_id()}")
+    p = page.page
+    p.locator("svg.wheel").first.wait_for()
+    report(p, "Aspects")
+    rows = p.locator(".report__list .aspect-list tbody tr")
+    rows.first.wait_for()
+    total = int(re.findall(r"\d+", p.locator(".report__list .pager__total").inner_text())[0])
+    assert 3 <= rows.count() < total
+    area = "document.querySelector('.workspace__report')"
+    assert p.evaluate(f"{area}.scrollHeight - {area}.clientHeight") <= 1
+    first = rows.first.inner_text()
+    p.locator(".report__list .pager").get_by_role("button", name=re.compile("^Next")).click()
+    assert rows.first.inner_text() != first
+    assert not page.errors

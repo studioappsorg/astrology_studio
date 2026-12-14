@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.30.0
+
+- **The aspect list comes a page at a time**, as many as fit, with Back, Next and a page number,
+  like the other lists; in the Aspects report and wherever else aspects are listed.
+- **The aspectarian fits the window's height** as well as its width, so it never needs scrolling.
+  When its squares get too small for the orb under each symbol (many bodies switched on), they show
+  just the symbol, a little larger; the orb is in the list and when you hover over the square.
+
 ## 1.29.0
 
 - **Chart cards are three lines**: the name, the date and time as "12 Jun 1985 - 02:30 pm", and
