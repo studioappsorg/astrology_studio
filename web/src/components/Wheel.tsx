@@ -17,6 +17,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+import { useState } from 'preact/hooks';
 import type { FoundAspect, Point } from '../api';
 import { aspectStroke, bodyFill, signFill, useChartStyle, type ChartStyle, type LayoutOptions } from '../appearance';
 import { ASPECT_INFO, element, norm, SIGN_GLYPHS, textGlyph } from '../astro';
@@ -25,6 +26,8 @@ import { spread } from '../geometry';
 export { spread };
 import { retroMark } from '../fmt';
 import { useLeaderLines, useLineGlyphs } from '../display';
+import { useBodyLabels } from '../view';
+import { BodyTip, bodyName, type Tip } from './BodyTip';
 
 /** What a wheel layout can change (see appearance.py WHEEL_OPTIONS). */
 export interface WheelOptions {
@@ -108,6 +111,8 @@ export function wheelGlyphSize(ringCount: number, o: WheelOptions = WHEEL_DEFAUL
 export function Wheel({ rings, houses: allHouses, aspects: allAspects, cross, glyphs, size, focus, onFocus, title, aspectRing = 0, highlight = null, marks, options }: WheelProps) {
   const style = useChartStyle();
   const o = wheelOptions(options);
+  const [tip, setTip] = useState<Tip | null>(null);
+  const labels = useBodyLabels();
   const R_SIGN_IN = signIn(o);
   // Without houses drawn, the Ascendant still sits at nine o'clock.
   const houses = o.houses ? allHouses : null;
@@ -159,11 +164,12 @@ export function Wheel({ rings, houses: allHouses, aspects: allAspects, cross, gl
         <BodyRing key={i} ring={allHouses ? { ...ring, keys: ring.keys.filter((k) => i > 0 || (k !== 'asc' && k !== 'mc')) } : ring}
                   top={i === rings.length - 1 ? R_SIGN_IN : bandInner + bandWidth * (i + 1)} bottom={bandInner + bandWidth * i} at={at} glyphs={glyphs}
                   focus={focus ?? null} onFocus={onFocus} ringIndex={i} o={o} style={style}
-                  fontSize={wheelGlyphSize(rings.length, o, style)} sun={sun} />
+                  fontSize={wheelGlyphSize(rings.length, o, style)} sun={sun} onTip={setTip} />
       ))}
       {allHouses && (o.angles === 'lines'
         ? <AngleLines asc={ascPoint ?? allHouses[0]!} mc={mcPoint ?? allHouses[9]!} at={at} inner={R_ASPECT} />
         : <Axes asc={ascPoint ?? allHouses[0]!} mc={mcPoint ?? allHouses[9]!} at={at} />)}
+      {tip && <BodyTip tip={tip} name={bodyName(tip.key, labels(tip.key))} />}
     </svg>
   );
 }
@@ -328,10 +334,10 @@ function AspectLines({ aspects, points, from, keys, fromKeys, at, focus, r, styl
 /** One chart's bodies in its ring, between `bottom` and `top`: each body's tick at the top of the
  * ring, on its place, then its symbol, degree, sign and minutes towards the centre. Symbols that
  * would overlap are spread apart, their labels with them. */
-function BodyRing({ ring, top, bottom, at, glyphs, focus, onFocus, ringIndex, o, style, fontSize, sun }: {
+function BodyRing({ ring, top, bottom, at, glyphs, focus, onFocus, ringIndex, o, style, fontSize, sun, onTip }: {
   ring: WheelRing; top: number; bottom: number; at: At; glyphs: Record<string, string>;
   focus: string | null; onFocus?: (key: string | null) => void; ringIndex: number; o: WheelOptions; style: ChartStyle;
-  fontSize: number; sun?: number;
+  fontSize: number; sun?: number; onTip?: (tip: Tip | null) => void;
 }) {
   const keys = ring.keys.filter((k) => ring.points[k]);
   const lons = keys.map((k) => ring.points[k]!.lon);
@@ -385,7 +391,8 @@ function BodyRing({ ring, top, bottom, at, glyphs, focus, onFocus, ringIndex, o,
         };
         return (
           <g key={key} class={`wheel__body${active ? ' is-focus' : ''}${focus && !active ? ' is-dim' : ''}`} style={fill}
-             onMouseEnter={() => onFocus?.(key)} onMouseLeave={() => onFocus?.(null)}>
+             onMouseEnter={() => { onFocus?.(key); onTip?.({ key, point: p, x: gx, y: gy }); }}
+             onMouseLeave={() => { onFocus?.(null); onTip?.(null); }}>
             <line x1={tx1} y1={ty1} x2={tx2} y2={ty2} class="wheel__body-tick" />
             {leaders && Math.abs(norm(shown[i]! - p.lon + 180) - 180) > 1.5 && (
               <line x1={tx2} y1={ty2} x2={lx} y2={ly} class="wheel__leader" />
@@ -397,7 +404,6 @@ function BodyRing({ ring, top, bottom, at, glyphs, focus, onFocus, ringIndex, o,
             {lines >= 1 && label(degR, `${String(deg).padStart(2, '0')}°${o.retro && p.retro ? retroMark() : ''}`, 'wheel__degree', small)}
             {lines >= 2 && label(signR, textGlyph(SIGN_GLYPHS[sign]!), 'wheel__body-sign glyph', small * 1.15, { fill: `var(--t-ink-${element(sign)}, var(--wheel-text))` })}
             {lines >= 3 && label(minR, `${String(min).padStart(2, '0')}'`, 'wheel__degree wheel__minutes', small * 0.92)}
-            <title>{key}</title>
           </g>
         );
       })}

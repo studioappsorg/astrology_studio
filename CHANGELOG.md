@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.26.0
+
+- **A card for each body on hover**, on the wheel and the dial: its name, raw longitude (0–360°),
+  zodiacal longitude (with ℞ when retrograde) and declination (N or S). Degrees follow your
+  degree format in Settings.
+
 ## 1.25.0
 
 - **Bodies on the wheel are drawn as in the classic chart programs**: the symbol, then its degree,

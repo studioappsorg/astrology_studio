@@ -1098,3 +1098,23 @@ def test_panel_zodiac_houses_and_houses_tab(page: Page) -> None:
     )
     panel.get_by_role("tab", name="Positions").click()
     assert not page.errors
+
+
+def test_body_card_on_hover(page: Page) -> None:
+    page.go(f"/charts/{page.chart_id()}")
+    p = page.page
+    p.locator("svg.wheel").first.wait_for()
+    card = p.locator(".body-tip text")
+    p.locator(".wheel__bodies--ring-0 .wheel__body", has_text="☉").first.locator(".wheel__glyph").hover()
+    texts = card.all_text_contents()
+    assert texts[0] == "Sun"
+    assert texts[1:7:2] == ["Raw longitude", "Zodiacal longitude", "Declination"]
+    assert "Gemini" in texts[4] and texts[6].endswith(("N", "S"))
+    p.mouse.move(5, 5)
+    expect(p.locator(".body-tip")).to_have_count(0)
+    # The dial too.
+    p.get_by_label("Chart type").select_option("dial")
+    p.locator("svg.dial").wait_for()
+    p.locator(".dial__body .dial__glyph").first.hover()
+    expect(p.locator(".body-tip")).to_have_count(1)
+    assert not page.errors

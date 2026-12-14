@@ -240,7 +240,9 @@ edge to widen or narrow it; double-click the edge to put it back.
   dial is showing, as a dial has no houses); its ring is tinted, and the Aspects and Midpoints
   reports are for it.
 - **On the wheel** each body is drawn as in the classic chart programs: its symbol, then its
-  degree, sign and minutes towards the centre, with a tick at its exact place. With one chart the
+  degree, sign and minutes towards the centre, with a tick at its exact place. Hover over a body,
+  on the wheel or the dial, for a card with its name, raw longitude (0–360°), zodiacal longitude
+  and declination. With one chart the
   aspect lines fill the centre. With two (a bi-wheel), chart 2's bodies go round chart 1's, the
   house numbers sit in a small ring and the centre is left empty: the aspects, between the charts
   too, are in the Aspects report.
