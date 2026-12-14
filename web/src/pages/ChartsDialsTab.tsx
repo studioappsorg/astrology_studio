@@ -27,18 +27,18 @@ export function ChartsDialsTab() {
   const [error, setError] = useState<string | null>(null);
   const displays: DisplayKey[] = ['wheel', ...(feature('hellenistic') ? ['hellenistic' as const] : []), ...(feature('dials') ? ['dial' as const] : [])];
   return (
-    <div class="columns">
-      {error && <Notice tone="error">{error}</Notice>}
-      <section class="card form-card">
+    <div class={`fill-row fill-row--charts${feature('dials') ? '' : ' fill-row--two'}`} role="tabpanel" aria-label="Charts & dials">
+      <section class="card">
         <h2>Layouts</h2>
+        {error && <Notice tone="error">{error}</Notice>}
         <p class="muted small">A layout is what a chart type draws: rings, the degree scale, labels and so on. Choose one here or from the Layout picker on the chart screen. To make your own, duplicate any layout.</p>
         {displays.map((d) => <LayoutList key={d} display={d} onError={setError} />)}
       </section>
-      <div class="stack">
+      <div class="fill-stack">
         <WheelLines />
         <PlanetTipsChoice />
-        {feature('dials') && <DialSizes />}
       </div>
+      {feature('dials') && <DialSizes />}
     </div>
   );
 }
@@ -77,7 +77,7 @@ function LayoutList({ display, onError }: { display: DisplayKey; onError: (m: st
 function WheelLines() {
   const [leaders, setLeaders] = useLeaderLines();
   return (
-    <section class="card form-card">
+    <section class="card">
       <h2>Chart wheel</h2>
       <Checkbox label="Lines from each symbol to its place on the graduation" checked={leaders} onChecked={setLeaders}
                 hint="Where bodies are close together their symbols are spread apart. These lines lead each moved symbol back to its tick on the graduation, which always marks the body's exact place. For the chart wheel and the Hellenistic chart." />
@@ -94,7 +94,7 @@ const TIP_CHOICES: Array<[PlanetTips, string, string]> = [
 function PlanetTipsChoice() {
   const [tips, setTips] = usePlanetTips();
   return (
-    <section class="card form-card">
+    <section class="card">
       <h2>Planetary tips</h2>
       <p class="muted small">What shows when you hover over a body on the chart wheel or dial.</p>
       <fieldset class="switches">
@@ -126,7 +126,7 @@ function DialSizes() {
     setSizes([...sizes, value]);
   };
   return (
-    <section class="card form-card">
+    <section class="card">
       <h2>Dial sizes</h2>
       <p class="muted small">The sizes offered beside the chart type when Dial is chosen. With only one on, Dial draws that size.</p>
       <fieldset class="switches dial-sizes">

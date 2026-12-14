@@ -156,7 +156,7 @@ AstrologyStudio is laid out like a desktop program, and the browser page itself 
   tab. Your open tabs, in their order, are remembered with your other choices.
 - **Status bar** along the bottom: whether ephemeralREST is answering (checked every five minutes;
   click the dot to check now), what's open, how many charts you have and the version. Hide it
-  under My View → Appearance → Status bar.
+  under My View → Display → Status bar.
 - **Phones**: the tabs and a chart's views row scroll sideways, and the status bar is hidden.
 
 | Shortcut | Does |
@@ -452,14 +452,18 @@ solar arc directions or progressions round the natal chart.
 
 ## My View and profiles
 
-- **My View** (in the menu bar) has six tabs. It only changes what you see.
-  - **Features**: switch major features on or off, and choose your default school (below).
-  - **Appearance**: your theme and display options (see *Appearance* below).
-  - **Charts & dials**: dial sizes and layouts.
+- **My View** (in the menu bar) has seven tabs. It only changes what you see. Like every screen,
+  each tab fits the window without scrolling: its panels end just above the status bar, and long
+  lists (themes, presets) come a page at a time.
+  - **Features**: switch major features on or off, and beside them your default school (below).
+  - **Themes**: choose, copy, edit, share and import themes (see *Themes* below).
+  - **Display**: symbols, text size, line weight, and how degrees, dates and times are written
+    (see *Display options* below).
+  - **Charts & dials**: layouts, chart wheel lines and planetary tips, and dial sizes, side by side.
   - **Bodies & points**: switch individual bodies and points on or off.
   - **Aspects**: which aspects you use, their orbs and their colours. An aspect switched off isn't
     drawn on any chart or listed in any report (aspect grids and lists, synastry, Hellenistic
-    aspects by sign, events). *All*, *Major only* and *None* set them all at once. On/off and orbs
+    aspects by sign, events). *All*, *Major only* and *None* (above the table) set them all at once. On/off and orbs
     belong to your active calculation profile (the same settings as Settings → Calculation
     profiles), so a preset that changes profile changes them too. Each aspect's colour is yours,
     over whichever theme you use, in light and dark mode alike; *Theme colour* goes back to the
@@ -522,7 +526,8 @@ highlights. It doesn't change the app window (title bar, panels, menus, forms): 
 the title bar still switches that between light and dark. Every theme has a light and a dark
 version, and the same button picks which one you see.
 
-My View → Appearance shows each theme on a sample chart. Click one, or *Use*, to switch to it.
+My View → Themes shows each theme on a sample chart, a page at a time (built-in first, then shared,
+then yours). Click one, or *Use*, to switch to it.
 
 - **Built-in themes**: Studio (the standard look), Classic (bright element colours), Monochrome
   (for printing), High contrast and Parchment. They can't be changed, but you can copy them.
@@ -558,7 +563,7 @@ On the dial, the focused body is drawn in the pointer axis colour, as in MindFor
 
 ### Display options
 
-Under the themes in My View → Appearance:
+In My View → Display:
 
 - **Symbols**: astrological symbols, or two-letter abbreviations.
 - **Text size**: *Fit to screen* (the default) scales the whole app to your window, from 80% on a
@@ -630,10 +635,11 @@ dial with transits now. Use the **Preset** picker at the right of the title bar 
 - **Default preset**: charts that have no views yet open with it. For example, every chart you
   open shows Western, Dial and Transits now. Charts you've already looked at keep their views.
 - **From ＋ View**: *From a preset* adds a preset's views after the chart's own.
-- **My View → Presets** lists every preset with its views. There you can:
-  - **Edit** a preset: its name, theme (or keep the theme in use), calculation profile (or keep the
-    profile in use), and each view's name, chart type, dial size, layout, report tab, chart 2 and
-    *Between 1 and 2*. Views can be added (up to six), removed and moved up or down.
+- **My View → Presets** lists every preset with its views, a page at a time. There you can:
+  - **Edit** a preset, in the panel beside the list: its name, theme (or keep the theme in use),
+    calculation profile (or keep the profile in use), and each view's name, chart type, dial size,
+    layout, report tab, chart 2 and *Between 1 and 2*, one view at a time under a tab for each.
+    *+ Add a view* adds one (up to six); views can be removed and moved up or down.
   - **Duplicate**, **move up or down** (the order the picker lists them in) and **delete** presets.
     Deleting a preset doesn't change any chart's views.
   - Choose **New charts open with**: a preset, or one view from your last choices.
@@ -663,7 +669,7 @@ switched on, the aspectarian's squares and then the wheel get a little smaller s
 there are too many for that (the wheel would get small), it goes onto two pages: the wheel across
 the full width of page 1 with the business box, and the aspectarian and tables on page 2. Use *Print or save as PDF* on the sheet. The sheet is printed in
 Monochrome unless you choose your own theme's light version with *Colours* at the top. Saved PNG
-and SVG files use the background chosen under My View → Appearance.
+and SVG files use the background chosen under My View → Display.
 
 A saved PNG or SVG has the chart details across the top: chart 1's name, date, time and place on
 the left and, when there is a chart 2, its details on the right (synastry and returns with the

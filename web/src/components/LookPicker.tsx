@@ -49,7 +49,7 @@ export function LookPicker({ onClose }: { onClose: () => void }) {
     <Modal title="Colours" onClose={onClose} wide>
       <ModalBody>
         <p class="muted small">The same palettes as the Studio Apps. Each choice shows straight away and is kept for your account.
-          The chart's own colours come from its theme (My View → Appearance).</p>
+          The chart's own colours come from its theme (My View → Themes).</p>
         <div class="look__rows">
           {(['light', 'dark'] as Mode[]).map((mode) => (
             <Row key={mode} label={mode === 'light' ? 'Light background' : 'Dark background'}>

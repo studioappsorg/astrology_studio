@@ -2,10 +2,8 @@
  * AstrologyStudio ·
  * web/src/pages/AppearanceTab.tsx
  *
- * My View → Appearance:
- *
- * the theme gallery (choose, copy, edit, share, import) and the display options (symbols, sizes,
- * line weight, and how degrees, dates and times are written).
+ * My View → Themes (the theme gallery, a page at a time: choose, copy, edit, share, import) and
+ * Display (symbols, sizes, line weight, and how degrees, dates and times are written).
  *
  * Copyright (c) 2026 Gavin Melhuish
  * MIT License; see LICENSE in the project root.
@@ -20,6 +18,7 @@ import { useSession } from '../session';
 import { Button, describe, Notice } from '../ui';
 import { useView } from '../view';
 import { useStatusBar } from '../frame/layout';
+import { Pages } from '../components/Pages';
 
 const KIND_LABEL: Record<Theme['kind'], string> = { builtin: 'Built-in', site: 'For everyone', own: 'Yours' };
 
@@ -38,8 +37,8 @@ export function exportTheme(theme: Theme): void {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function AppearanceTab() {
-  const { view, appearance, theme: active, mode, change, copyTheme, importTheme, deleteTheme, publishTheme } = useAppearance();
+export function ThemesTab() {
+  const { view, theme: active, mode, change, copyTheme, importTheme, deleteTheme, publishTheme } = useAppearance();
   const { session } = useSession();
   const owner = session.user.is_owner;
   const [error, setError] = useState<string | null>(null);
@@ -69,33 +68,31 @@ export function AppearanceTab() {
     }
   };
 
-  const sections: Array<[Theme['kind'], string]> = [['builtin', 'Built-in themes'], ['site', 'Shared on this install'], ['own', 'Your themes']];
+  // Built-in first, then those shared on this install, then yours (each card says which).
+  const order: Array<Theme['kind']> = ['builtin', 'site', 'own'];
+  const themes = [...view.themes].sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
 
   return (
-    <div class="appearance">
-      {error && <Notice tone="error">{error}</Notice>}
-      {done && <Notice tone="success">{done}</Notice>}
-      <section class="card form-card">
+    <div class="fill-row" role="tabpanel" aria-label="Themes">
+      <section class="card themes-card">
         <div class="card-head">
           <div>
-            <h2>Theme</h2>
-            <p class="muted small">A theme colours the canvas, charts and dials. The ☀/☾ button in the top bar still switches the app between light and dark, and picks the theme's light or dark version.</p>
+            <h2>Themes</h2>
+            <p class="muted small">A theme colours what's drawn in charts and dials, on the light or dark background chosen
+              under Colours. The ☀/☾ button switches between light and dark, and picks the theme's light or dark version.
+              To make your own, choose Duplicate on any theme.</p>
           </div>
           <div class="card-head__actions">
             <input ref={file} type="file" accept=".json,application/json" class="visually-hidden" onChange={onFile} />
             <Button onClick={() => file.current?.click()}>Import theme…</Button>
           </div>
         </div>
-        {sections.map(([kind, title]) => {
-          const list = view.themes.filter((t) => t.kind === kind);
-          if (!list.length) return kind === 'own'
-            ? <p key={kind} class="muted small">To make your own theme, choose Duplicate on any theme.</p>
-            : null;
-          return (
-            <div key={kind}>
-              <h3 class="theme-section">{title}</h3>
+        {error && <Notice tone="error">{error}</Notice>}
+        {done && <Notice tone="success">{done}</Notice>}
+        <Pages items={themes} row={60} head={0} of={themes.map((t) => t.id).join()}>
+          {(shown) => (
               <div class="theme-grid">
-                {list.map((t) => {
+                {shown.map((t) => {
                   const inUse = t.id === active.id;
                   return (
                     <article key={t.id} class={`theme-card${inUse ? ' is-active' : ''}`}>
@@ -122,11 +119,20 @@ export function AppearanceTab() {
                   );
                 })}
               </div>
-            </div>
-          );
-        })}
+          )}
+        </Pages>
       </section>
-      <DisplayOptions appearance={appearance} change={(p) => run(change(p))} />
+    </div>
+  );
+}
+
+export function DisplayTab() {
+  const { appearance, change } = useAppearance();
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <div class="fill-row" role="tabpanel" aria-label="Display">
+      <DisplayOptions appearance={appearance} error={error}
+                      change={(p) => { setError(null); change(p).catch((e: unknown) => setError(describe(e))); }} />
     </div>
   );
 }
@@ -140,7 +146,7 @@ const DEGREES: Choice<'degrees'> = [['dm', "21°14'"], ['dms', '21°14\'32"'], [
 const DATES: Choice<'date_format'> = [['ymd', '1985-06-12'], ['dmy', '12/06/1985'], ['mdy', '06/12/1985']];
 const TIMES: Choice<'time_format'> = [['24', '14:30'], ['12', '2:30 pm']];
 const RETRO: Choice<'retro'> = [['symbol', '℞ (symbol)'], ['letter', 'R']];
-const EXPORT: Choice<'export_bg'> = [['theme', 'The canvas, as you see it'], ['white', 'White'], ['transparent', 'Transparent']];
+const EXPORT: Choice<'export_bg'> = [['theme', 'The background, as you see it'], ['white', 'White'], ['transparent', 'Transparent']];
 
 function Radios<K extends keyof Appearance>({ name, legend, value, choices, onPick, hint }: {
   name: K; legend: string; value: Appearance[K]; choices: Choice<K>; onPick: (v: Appearance[K]) => void; hint?: string;
@@ -161,12 +167,13 @@ function Radios<K extends keyof Appearance>({ name, legend, value, choices, onPi
   );
 }
 
-function DisplayOptions({ appearance: a, change }: { appearance: Appearance; change: (p: Partial<Appearance>) => void }) {
+function DisplayOptions({ appearance: a, change, error }: { appearance: Appearance; change: (p: Partial<Appearance>) => void; error: string | null }) {
   const { display, update } = useView();
   const [statusBar, setStatusBar] = useStatusBar();
   return (
-    <section class="card form-card">
+    <section class="card display-card">
       <h2>Display</h2>
+      {error && <Notice tone="error">{error}</Notice>}
       <div class="options-grid">
         <fieldset class="switches switches--wide option-row">
           <legend>Symbols</legend>

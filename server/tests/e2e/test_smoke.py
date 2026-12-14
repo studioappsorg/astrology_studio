@@ -96,7 +96,7 @@ def test_chart_types_and_the_dial_pointer(page: Page) -> None:
 def test_theme_editor(page: Page) -> None:
     page.go("/view")
     p = page.page
-    p.get_by_role("tab", name="Appearance").click()
+    p.get_by_role("tab", name="Themes").click()
     p.locator(".theme-card", has_text="Parchment").get_by_role("button", name="Duplicate").click()
     p.wait_for_url(re.compile(r"/view/themes/"))
     # The chart area, wheel and dial follow the light or dark background: no colours of their own.
@@ -634,9 +634,22 @@ def test_presets_tab(page: Page) -> None:
     p.get_by_role("tab", name="Presets").wait_for()
     expect(p.get_by_role("tab", name="Presets")).to_have_attribute("aria-selected", "true")
     row = p.locator(".preset-row", has_text="Tab test")
+    # Presets come a page at a time: earlier tests' presets can put this one on a later page.
+    # (The list settles how many fit after it first draws, so look again until it's there.)
+    pager = p.locator(".presets-tab .pager")
+    for _ in range(40):
+        p.wait_for_timeout(250)
+        if row.count():
+            break
+        following = pager.get_by_role("button", name=re.compile("^Next"))
+        if pager.count() and following.is_enabled():
+            following.click()
     row.get_by_role("button", name="Edit").click()
     p.get_by_role("button", name="Add a view").click()
-    view2 = p.locator(".preset-editor__view").nth(1)
+    # The editor shows one view at a time; adding one shows it.
+    expect(p.get_by_role("tab", name="View 2")).to_have_attribute("aria-selected", "true")
+    view2 = p.locator(".preset-editor__view")
+    expect(view2).to_have_count(1)
     view2.get_by_label("Chart type").select_option("dial")
     view2.get_by_label("Report tab").select_option("midpoints")
     view2.get_by_label("Chart 2 of view 2").select_option("transits_now")
@@ -662,11 +675,16 @@ def test_presets_tab(page: Page) -> None:
     copy = p.locator(".preset-row", has_text="Tab test copy")
     copy.wait_for()
     copy.get_by_role("button", name="Move Tab test copy up").click()
-    p.wait_for_function(
-        "() => [...document.querySelectorAll('.preset-row strong')].map(s => s.textContent)"
-        ".indexOf('Tab test copy') < [...document.querySelectorAll('.preset-row strong')]"
-        ".map(s => s.textContent).indexOf('Tab test')"
-    )
+
+    def order() -> list[str]:
+        return [x["name"] for x in page.api("GET", "/preferences/appearance")["presets"]]
+
+    for _ in range(30):
+        if order().index("Tab test copy") < order().index("Tab test"):
+            break
+        p.wait_for_timeout(200)
+    assert order().index("Tab test copy") < order().index("Tab test")
+    expect(copy).to_be_visible()  # the list stays on the moved preset's page
     copy.get_by_role("button", name="Delete").click()
     copy.wait_for(state="detached")
 
@@ -812,9 +830,9 @@ def test_choices_survive_an_immediate_reload(page: Page) -> None:
 
 
 def test_status_bar_switch_in_my_view(page: Page) -> None:
-    """The status bar is switched on and off under My View → Appearance."""
+    """The status bar is switched on and off under My View → Display."""
     p = page.page
-    page.go("/view?tab=appearance")
+    page.go("/view?tab=display")
     switch = p.get_by_label(re.compile(r"^Show the status bar"))
     expect(switch).to_be_checked()
     switch.uncheck()
@@ -1415,4 +1433,45 @@ def test_account_fits_the_screen(page: Page) -> None:
     assert p.url.endswith("/account?section=data")
     page.go("/account?section=password")
     expect(p.get_by_role("button", name="Change password")).to_be_visible()
+    assert not page.errors
+
+
+def test_my_view_fits_the_screen(page: Page) -> None:
+    """Every My View tab fits the window: nothing scrolls, and its panels end 16px above the status
+    bar. Long lists (presets) come a page at a time; old ?tab=appearance links open Themes."""
+    p = page.page
+    one_view = [{"display": "wheel"}]
+    made = []
+    for n in range(8):
+        body = {"name": f"Fit {n}", "views": one_view}
+        made.append(page.api("POST", "/preferences/presets", body)["created"])
+    try:
+        page.go("/view")
+        content = "document.querySelector('.content')"
+        panels = ".fill-row > .card, .fill-stack > .card:last-child"
+        for name in (
+            "Features",
+            "Themes",
+            "Display",
+            "Charts & dials",
+            "Bodies & points",
+            "Aspects",
+            "Presets",
+        ):
+            p.get_by_role("tab", name=name).click()
+            expect(p.get_by_role("tabpanel", name=name)).to_be_visible()
+            p.wait_for_timeout(300)
+            assert p.evaluate(f"{content}.scrollHeight - {content}.clientHeight") <= 1, name
+            gaps = p.evaluate(GAP_TO_STATUS, panels)
+            assert gaps and all(14 <= g <= 20 for g in gaps), (name, gaps)
+            inside = p.evaluate(
+                f"[...document.querySelectorAll('{panels}')].map((e) => e.scrollHeight - e.clientHeight)"
+            )
+            assert all(x <= 1 for x in inside), (name, inside)
+        expect(p.locator(".presets-tab .pager")).to_be_visible()
+        page.go("/view?tab=appearance")
+        expect(p.get_by_role("tab", name="Themes")).to_have_attribute("aria-selected", "true")
+    finally:
+        for pid in made:
+            page.api("DELETE", f"/preferences/presets/{pid}")
     assert not page.errors

@@ -40,10 +40,10 @@ import { setPref } from '../prefs';
 type Params = Record<string, string>;
 
 /** Screens with a wheel or dial get the wider layout. */
-const WIDE = /^\/view\/(themes|layouts)\/[^/]+$|^\/ephemeris$|^\/charts\/[^/]+\/(events|sheet)$/;
+const WIDE = /^\/view$|^\/view\/(themes|layouts)\/[^/]+$|^\/ephemeris$|^\/charts\/[^/]+\/(events|sheet)$/;
 /** Screens with a chart or dial: one panel on the left and the chart filling the rest. */
 /** Screens that fill the pane without scrolling. */
-const FILL = /^\/ephemeris$|^\/account$/;
+const FILL = /^\/ephemeris$|^\/account$|^\/view$/;
 const WORKSPACE = /^\/charts\/(?!new$)[^/]+(\/(with|returns|edit))?$/;
 
 /** A chart's screen, with the Edit dialog over it at /charts/{id}/edit (the same tree either

@@ -293,7 +293,7 @@ function SiteThemes() {
   return (
     <section class="card form-card">
       <h2>Site themes</h2>
-      <p class="muted">Themes you share are offered to everyone here. To share one of yours, choose “Share with everyone” on it in My View → Appearance.</p>
+      <p class="muted">Themes you share are offered to everyone here. To share one of yours, choose “Share with everyone” on it in My View → Themes.</p>
       {error && <Notice tone="error">{error}</Notice>}
       <label class="field">
         <span>Theme for new accounts</span>
