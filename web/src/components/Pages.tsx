@@ -92,6 +92,8 @@ function useFit(row: number, head: number, foot: number, count: number, shown: n
   useLayoutEffect(() => {
     const at = box.current!;
     if (at.closest('.modal') || size <= 3 || innerWidth <= PHONE || !at.offsetParent || !shown) return;
+    // Something opened within a row (a period's sub-periods) is meant to be scrolled to.
+    if (at.querySelector('[aria-expanded="true"]')) return;
     const pane = paneOf(at);
     if (at.getBoundingClientRect().top + pane.scrollTop + head + 3 * each(at) > floor(pane)) return;
     const over = at.getBoundingClientRect().bottom + Math.max(foot, after(at, pane)) - floor(pane);

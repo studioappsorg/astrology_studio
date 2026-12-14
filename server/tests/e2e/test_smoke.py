@@ -57,7 +57,7 @@ def test_chart_types_and_the_dial_pointer(page: Page) -> None:
     p.locator(".slot-positions__detail").first.wait_for()  # lords and dignities under each body
     assert p.locator(".slot-positions-block thead th").all_inner_texts() == ["BODY", "LONG.", "HOUSE"]
     # The two cards are the same width and fill the report.
-    widths = p.locator(".report__columns--halves > .report__card").evaluate_all(
+    widths = p.locator(".report__columns--split > .report__card").evaluate_all(
         "cards => cards.map(c => c.getBoundingClientRect().width)"
     )
     assert len(widths) == 2 and abs(widths[0] - widths[1]) < 1
@@ -1200,4 +1200,27 @@ def test_midpoints_split_handle(page: Page) -> None:
     assert left() == dragged + 16
     handle.dblclick()
     assert left() == 500
+    assert not page.errors
+
+
+def test_hellenistic_report_split_and_pages(page: Page) -> None:
+    page.go(f"/charts/{page.chart_id()}")
+    p = page.page
+    p.locator("svg.wheel").first.wait_for()
+    report(p, "Hellenistic")
+    p.locator(".timing-table tbody tr").first.wait_for()
+    area = "document.querySelector('.workspace__report')"
+    assert p.evaluate(f"{area}.scrollHeight - {area}.clientHeight") <= 1
+    # Bodies and profection years page; the years open at the current one.
+    assert p.locator(".report__columns--split .pager").count() == 2
+    expect(p.locator(".timing-table tr.is-current")).to_have_count(1)
+    # The handle between the panels resizes them.
+    width = "document.querySelector('.report__columns--split > .report__card').offsetWidth"
+    start = p.evaluate(width)
+    handle = p.get_by_role("separator", name="Resize the Hellenistic panels")
+    handle.focus()
+    p.keyboard.press("Shift+ArrowLeft")
+    assert p.evaluate(width) == start - 64
+    handle.dblclick()
+    assert abs(p.evaluate(width) - start) <= 1
     assert not page.errors

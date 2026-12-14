@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.32.0
+
+- **The Hellenistic report's panels can be resized** with a handle between them, as on the
+  Midpoints report: drag it, use the arrow keys, or double-click to go back to half and half.
+- **Its lists come a page at a time**: the bodies with their lords and dignities, the profection
+  years (opening at the current year) and the zodiacal releasing periods (opening at the one you're
+  in now). Nothing scrolls; a period you open still shows its sub-periods in place.
+
 ## 1.31.0
 
 - **A handle between the Midpoints report's two panels**: drag it left or right to share the room
