@@ -17,6 +17,7 @@ import { ASPECT_INFO, BODY_LETTERS, degrees, dignities, dm, HOUSE_SYSTEM_NAMES, 
 import { AspectGrid } from '../components/AspectGrid';
 import { TimingControls, TimingPane } from '../components/Timing';
 import { Pages } from '../components/Pages';
+import { toCss } from '../zoom';
 import { cardWhen, ChartModal, derivedCard, derivedLine, SlotCard, type SlotRef } from '../components/ChartSlots';
 import { ExportButtons, type ExportChart } from '../components/Export';
 import { OverviewReport } from './OverviewReport';
@@ -650,8 +651,9 @@ function useGridFit(rows: number, showing: boolean) {
       const report = at.closest<HTMLElement>('.report');
       const below = (parseFloat(style.paddingBottom) || 0) + (parseFloat(style.borderBottomWidth) || 0)
         + (report ? parseFloat(getComputedStyle(report).paddingBottom) || 0 : 0);
-      const top = at.getBoundingClientRect().top + pane.scrollTop + (parseFloat(style.paddingTop) || 0);
-      const room = pane.getBoundingClientRect().bottom - top - below - 6;
+      // In the app's own pixels, whatever the zoom.
+      const top = toCss(at.getBoundingClientRect().top) + pane.scrollTop + (parseFloat(style.paddingTop) || 0);
+      const room = toCss(pane.getBoundingClientRect().bottom) - top - below - 6;
       const cell = Math.max(12, Math.floor(room / (rows + 1)) - 1);
       at.style.setProperty('--cell-max', `${cell}px`);
       // Squares too small for the orb under the symbol show just the symbol (the orb is in the

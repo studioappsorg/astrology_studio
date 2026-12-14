@@ -32,6 +32,7 @@ import { retroMark } from '../fmt';
 import { ChartStyleContext, chartStyleOf, tokenVars, useAppearance } from '../appearance';
 import { oneOf, usePref } from '../prefs';
 import { useBranding } from '../branding';
+import { toCss } from '../zoom';
 
 const ANGLES = ['asc', 'mc', 'dsc', 'ic', 'vertex', 'east_point'];
 
@@ -76,9 +77,9 @@ function fitPage(page: HTMLElement | null, inner: HTMLElement | null): number {
   if (!page || !inner) return 1;
   inner.style.removeProperty('zoom');
   const pad = parseFloat(getComputedStyle(page).paddingTop) || 0;
-  const above = inner.getBoundingClientRect().top - page.getBoundingClientRect().top - pad;
+  const above = toCss(inner.getBoundingClientRect().top - page.getBoundingClientRect().top) - pad;
   const room = (PAGE_HEIGHT * 96) / 25.4 - above;
-  const height = inner.getBoundingClientRect().height;
+  const height = toCss(inner.getBoundingClientRect().height);
   if (height <= room + 0.5) return 1;
   const zoom = Math.floor((room / height) * 1000) / 1000;
   inner.style.setProperty('zoom', String(zoom));

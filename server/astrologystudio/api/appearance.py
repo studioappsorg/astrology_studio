@@ -62,7 +62,8 @@ def get_appearance(conn: Db, person: UserPrincipal) -> dict[str, Any]:
 
 class AppearanceChange(Strict):
     theme: str | None = None
-    text_size: Literal[90, 100, 115, 130] | None = None
+    text_size: Literal[0, 90, 100, 115, 130] | None = None
+    """0 fits the app to the screen; otherwise a percentage."""
     glyph_size: Literal["small", "medium", "large"] | None = None
     line_weight: Literal["fine", "normal", "bold"] | None = None
     degrees: Literal["dm", "dms", "decimal"] | None = None

@@ -16,6 +16,15 @@
 import type { ComponentChildren, RefObject } from 'preact';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { Notice } from '../ui';
+import { zoom } from '../zoom';
+
+/** Where an element is on the screen, in the app's own pixels (as its sizes and styles are,
+ * whatever the zoom). */
+function onScreen(el: Element): { top: number; bottom: number; height: number } {
+  const r = el.getBoundingClientRect();
+  const z = zoom();
+  return { top: r.top / z, bottom: r.bottom / z, height: r.height / z };
+}
 
 const PHONE = 760;
 const PHONE_ROWS = 10;
@@ -33,12 +42,12 @@ function paneOf(el: HTMLElement): HTMLElement {
 /** How much room what comes after the list takes before the bottom of its pane: things below it
  * (buttons, settings), and the padding of the cards it's in. Things beside it don't count. */
 function after(at: HTMLElement, pane: HTMLElement): number {
-  const end = at.getBoundingClientRect().bottom;
+  const end = onScreen(at).bottom;
   let extra = 0;
   for (let el: HTMLElement = at; el.parentElement && el.parentElement !== pane; el = el.parentElement) {
     let lowest = end + extra;
     for (let next = el.nextElementSibling; next; next = next.nextElementSibling) {
-      const r = next.getBoundingClientRect();
+      const r = onScreen(next);
       if (r.height && r.top >= end - 1) lowest = Math.max(lowest, r.bottom + (parseFloat(getComputedStyle(next).marginBottom) || 0));
     }
     const box = getComputedStyle(el.parentElement);
@@ -65,7 +74,7 @@ function useFit(row: number, head: number, foot: number, count: number, shown: n
     return showing.current && list ? Math.max(16, (list.offsetHeight - head) / showing.current) : row;
   };
   /** The bottom of the room the list has, as if its pane weren't scrolled. */
-  const floor = (pane: HTMLElement) => pane.getBoundingClientRect().bottom - (parseFloat(getComputedStyle(pane).paddingBottom) || 0);
+  const floor = (pane: HTMLElement) => onScreen(pane).bottom - (parseFloat(getComputedStyle(pane).paddingBottom) || 0);
   useLayoutEffect(() => {
     const at = box.current!;
     if (at.closest('.modal')) return fitInBox(at, row, foot, count, showing, cap, setSize);
@@ -73,7 +82,7 @@ function useFit(row: number, head: number, foot: number, count: number, shown: n
     const measure = () => {
       if (!at.offsetParent) return; // in a tab that isn't showing
       if (innerWidth <= PHONE) return setSize(PHONE_ROWS);
-      const top = at.getBoundingClientRect().top + pane.scrollTop;
+      const top = onScreen(at).top + pane.scrollTop;
       // Far down a long screen that scrolls anyway (Your account), a usual page of 10.
       if (top + head + 3 * each(at) > floor(pane)) return setSize(LONG_SCREEN_ROWS);
       const room = floor(pane) - top - head - Math.max(foot, after(at, pane)) - PAGE_BUTTONS - 8;
@@ -95,8 +104,8 @@ function useFit(row: number, head: number, foot: number, count: number, shown: n
     // Something opened within a row (a period's sub-periods) is meant to be scrolled to.
     if (at.querySelector('[aria-expanded="true"]')) return;
     const pane = paneOf(at);
-    if (at.getBoundingClientRect().top + pane.scrollTop + head + 3 * each(at) > floor(pane)) return;
-    const over = at.getBoundingClientRect().bottom + Math.max(foot, after(at, pane)) - floor(pane);
+    if (onScreen(at).top + pane.scrollTop + head + 3 * each(at) > floor(pane)) return;
+    const over = onScreen(at).bottom + Math.max(foot, after(at, pane)) - floor(pane);
     if (over > 2) setSize(Math.max(3, size - Math.ceil(over / each(at))));
   });
   return [box, size, showing];

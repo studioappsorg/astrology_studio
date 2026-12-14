@@ -47,7 +47,8 @@ export interface Theme {
 
 export interface Appearance {
   theme: string;
-  text_size: 90 | 100 | 115 | 130;
+  /** 0: fit to the screen; otherwise a percentage. */
+  text_size: 0 | 90 | 100 | 115 | 130;
   glyph_size: 'small' | 'medium' | 'large';
   line_weight: 'fine' | 'normal' | 'bold';
   degrees: 'dm' | 'dms' | 'decimal';
@@ -187,12 +188,45 @@ function applyTheme(theme: Theme): void {
   el.textContent = themeCss(theme);
 }
 
+/** The size the screens are designed at: at "Fit to screen" the app is scaled so this fills the
+ * window, smaller on a small laptop and larger on a big screen (within ZOOM_MIN and ZOOM_MAX). */
+const DESIGN = { width: 1400, height: 900 };
+const ZOOM_MIN = 0.8;
+const ZOOM_MAX = 1.4;
+let textSize: Appearance['text_size'] = 0;
+
+/** How much the app is scaled: the chosen text size, or what fits this window. */
+export function zoomFor(size: Appearance['text_size'], width: number, height: number): number {
+  if (size) return size / 100;
+  const fit = Math.min(width / DESIGN.width, height / DESIGN.height);
+  return Math.round(Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, fit)) * 20) / 20;
+}
+
+/** zoom scales everything in the app evenly, and pointer positions with it. --zoom lets the
+ * full-height layout divide the window's height by it, so the app always fills the window
+ * exactly. Phones (760px or narrower) aren't scaled. */
+let printing = false;
+function applyZoom(): void {
+  // Printed at 100%: the sheet is measured in millimetres, not in the window.
+  const zoom = printing || (innerWidth <= 760 && !textSize) ? 1 : zoomFor(textSize, innerWidth, innerHeight);
+  (document.body.style as CSSStyleDeclaration & { zoom: string }).zoom = zoom === 1 ? '' : String(zoom);
+  document.documentElement.style.setProperty('--zoom', String(zoom));
+}
+if (typeof window !== 'undefined') {
+  addEventListener('resize', applyZoom);
+  const print = (on: boolean) => () => { printing = on; applyZoom(); };
+  addEventListener('beforeprint', print(true));
+  addEventListener('afterprint', print(false));
+  const media = typeof matchMedia === 'function' ? matchMedia('print') : null;
+  media?.addEventListener?.('change', (e) => { printing = e.matches; applyZoom(); });
+}
+
 function applyOptions(a: Appearance): void {
   const root = document.documentElement;
   root.dataset.lines = a.line_weight;
   root.dataset.motion = a.reduce_motion ? 'reduce' : 'normal';
-  // zoom scales everything in the app evenly, and pointer positions with it.
-  (document.body.style as CSSStyleDeclaration & { zoom: string }).zoom = a.text_size === 100 ? '' : String(a.text_size / 100);
+  textSize = a.text_size;
+  applyZoom();
   setFormats({ degrees: a.degrees, date_format: a.date_format, time_format: a.time_format, retro: a.retro });
 }
 
