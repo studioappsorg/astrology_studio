@@ -1589,7 +1589,7 @@ kbd {
 .report__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px 20px; flex-wrap: wrap; }
 .report__name { font-size: 18px; letter-spacing: -.2px; }
 .report__line { font-size: 13px; color: var(--ui-muted); }
-.report__what { font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--ui-accent-text); margin-top: 6px; }
+.report__what { font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--ui-accent-text); }
 .report__tools { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .report__columns { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
 .report__card { flex: 1 1 340px; min-width: 0; padding: 14px 16px; background: var(--ui-surface); border: 1px solid var(--ui-border); border-radius: 8px; }
@@ -1791,7 +1791,8 @@ kbd {
   white-space: normal; overflow-wrap: anywhere; text-overflow: clip;
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden;
 }
-.workspace__dock .slot__line { -webkit-line-clamp: 2; line-clamp: 2; }
+.workspace__dock .slot__line { -webkit-line-clamp: 1; line-clamp: 1; }
+.workspace__dock .slot__name { -webkit-line-clamp: 1; line-clamp: 1; }
 .workspace__dock .slot__name { line-height: 1.3; }
 .panel-heading__name { line-height: 1.3; }
 
@@ -1840,7 +1841,6 @@ kbd {
 /* The Overview's tabs: two cards side by side in each (one, wider, for Houses) */
 .overview__tabs { margin: 0 0 2px; }
 .overview__cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
-.overview__cards--balance { grid-template-columns: minmax(0, 3fr) minmax(260px, 2fr); }
 .overview__cards > .report__card { max-width: none; }
 .overview__cards--balance .em-table { width: 100%; }
 @container (max-width: 760px) { .overview__cards, .overview__cards--balance { grid-template-columns: minmax(0, 1fr); } }

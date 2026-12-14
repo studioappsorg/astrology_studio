@@ -192,8 +192,6 @@ export function OverviewReport({ chart, shown, glyphs, label, choice, focus, onF
     <div class="report overview">
       <header class="report__head">
         <div>
-          <h2 class="report__name">{chart.name}</h2>
-          <p class="report__line">{chart.line}</p>
           <p class="report__what">Overview: the balance of the chart, its signature, shape and patterns</p>
         </div>
         <div class="report__tools">{tools}</div>
