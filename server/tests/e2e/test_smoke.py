@@ -1012,7 +1012,7 @@ def test_overview_tab(page: Page) -> None:
     expected = {
         "Balance": ("Elements and modalities", "Chart signature"),
         "Sun, Moon & rising": ("Sun, Moon, Ascendant and chart ruler", "Chart shape"),
-        "Houses": ("Hemispheres and houses",),
+        "Houses": ("Hemispheres", "Quadrants and house types"),
         "Patterns & rulers": ("Patterns", "Dignities and rulerships"),
     }
     for name, headings in expected.items():

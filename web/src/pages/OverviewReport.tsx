@@ -278,25 +278,30 @@ export function OverviewReport({ chart, shown, glyphs, label, choice, focus, onF
           </>
         )}
         {tab === 'houses' && (h ? (
-          <section class="report__card" aria-labelledby="ov-houses">
-            <h3 class="report__section" id="ov-houses">Hemispheres and houses</h3>
-            {chart.timeUnknown && <p class="muted small">The birth time is unknown, so these are for noon and may not be right.</p>}
-            {pair('Above', h.above, 'Below', h.below,
-              `Above the horizon (houses 7–12): outward, public life. Below (1–6): inner, personal life. ${lean(h.above, h.below, 'Leans above.', 'Leans below.')}`)}
-            {pair('East', h.east, 'West', h.west,
-              `East (houses 10–3, the Ascendant's side): self-directed. West (4–9): shaped by others and relationships. ${lean(h.east, h.west, 'Leans east.', 'Leans west.')}`)}
-            <table class="ov-table">
-              <tbody>
-                {[['1st quadrant', 'houses 1–3: self'], ['2nd quadrant', 'houses 4–6: home and daily life'], ['3rd quadrant', 'houses 7–9: others'], ['4th quadrant', 'houses 10–12: society']].map(([q, d], i) => (
-                  <tr key={q}><th>{q}</th><td class="muted">{d}</td><td>{glyphs_(h.quadrants[i]!)}</td></tr>
-                ))}
-                <tr><th>Angular</th><td class="muted">1, 4, 7, 10: action, visibility</td><td>{glyphs_(h.angular)}</td></tr>
-                <tr><th>Succedent</th><td class="muted">2, 5, 8, 11: stability, resources</td><td>{glyphs_(h.succedent)}</td></tr>
-                <tr><th>Cadent</th><td class="muted">3, 6, 9, 12: learning, adapting</td><td>{glyphs_(h.cadent)}</td></tr>
-              </tbody>
-            </table>
-            <p class="muted small">Of {ofTen} planets.</p>
-          </section>
+          <>
+            <section class="report__card" aria-labelledby="ov-houses">
+              <h3 class="report__section" id="ov-houses">Hemispheres</h3>
+              {chart.timeUnknown && <p class="muted small">The birth time is unknown, so these are for noon and may not be right.</p>}
+              {pair('Above', h.above, 'Below', h.below,
+                `Above the horizon (houses 7–12): outward, public life. Below (1–6): inner, personal life. ${lean(h.above, h.below, 'Leans above.', 'Leans below.')}`)}
+              {pair('East', h.east, 'West', h.west,
+                `East (houses 10–3, the Ascendant's side): self-directed. West (4–9): shaped by others and relationships. ${lean(h.east, h.west, 'Leans east.', 'Leans west.')}`)}
+              <p class="muted small">Of {ofTen} planets.</p>
+            </section>
+            <section class="report__card" aria-labelledby="ov-quadrants">
+              <h3 class="report__section" id="ov-quadrants">Quadrants and house types</h3>
+              <table class="ov-table">
+                <tbody>
+                  {[['1st quadrant', 'houses 1–3: self'], ['2nd quadrant', 'houses 4–6: home and daily life'], ['3rd quadrant', 'houses 7–9: others'], ['4th quadrant', 'houses 10–12: society']].map(([q, d], i) => (
+                    <tr key={q}><th>{q}</th><td class="muted">{d}</td><td>{glyphs_(h.quadrants[i]!)}</td></tr>
+                  ))}
+                  <tr><th>Angular</th><td class="muted">1, 4, 7, 10: action, visibility</td><td>{glyphs_(h.angular)}</td></tr>
+                  <tr><th>Succedent</th><td class="muted">2, 5, 8, 11: stability, resources</td><td>{glyphs_(h.succedent)}</td></tr>
+                  <tr><th>Cadent</th><td class="muted">3, 6, 9, 12: learning, adapting</td><td>{glyphs_(h.cadent)}</td></tr>
+                </tbody>
+              </table>
+            </section>
+          </>
         ) : (
           <section class="report__card">
             <h3 class="report__section">Hemispheres and houses</h3>
