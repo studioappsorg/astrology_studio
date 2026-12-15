@@ -87,3 +87,33 @@ def test_owner_activity_search_and_download(page: Page) -> None:
     text = path.read_text(encoding="utf-8-sig")
     assert text.startswith("When (UTC),Email,Has an account,What,Result") and "Log in" in text
     assert not page.errors, page.errors
+
+
+@pytest.mark.parametrize(
+    "section", ["users", "activity", "accounts", "email", "designs", "business", "themes", "ephemeral"]
+)
+def test_every_owner_tab_fits_the_window(page: Page, section: str) -> None:
+    """Like every screen: nothing scrolls, and the panels end level just above the status bar."""
+    p = page.page
+    page.go(f"/owner?section={section}")
+    p.locator(".owner .card").first.wait_for()
+    p.wait_for_timeout(400)
+    fit = p.evaluate(
+        """() => {
+          const main = document.querySelector('main');
+          const cards = [...document.querySelectorAll('.owner .card')];
+          return {
+            page: main.scrollHeight - main.clientHeight,
+            panels: cards.map((c) => c.scrollHeight - c.clientHeight),
+            // Each column's last panel (one above another in a stack ends where the next starts).
+            bottoms: [...new Set(cards
+              .filter((c) => !c.nextElementSibling || !c.parentElement.classList.contains('fill-stack'))
+              .map((c) => Math.round(c.getBoundingClientRect().bottom)))],
+            gap: document.querySelector('.status-bar').getBoundingClientRect().top
+              - Math.max(...cards.map((c) => c.getBoundingClientRect().bottom)),
+          };
+        }"""
+    )
+    assert fit["page"] <= 0 and all(n <= 1 for n in fit["panels"]), fit
+    assert len(fit["bottoms"]) == 1 and 8 <= fit["gap"] <= 24, fit
+    assert not page.errors, page.errors

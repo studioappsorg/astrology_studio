@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.41.0
+
+- **The Owner area fits the window, like every other screen.** No tab scrolls: each one's panels
+  sit side by side and end level just above the status bar.
+  - *Email*: the mail server beside *Send a test message* and *Send sign-up and login emails
+    from this site*.
+  - *Email designs* is now a tab of its own: the look of every email beside the list of emails;
+    clicking an email opens it (with its preview) in a window.
+  - *New accounts* beside *Limits*; *Business details* beside *Logo*; *Theme for new accounts*
+    beside *Shared themes* (a page at a time); the ephemeralREST address beside the *Site key*.
+
 ## 1.40.0
 
 - **An Owner area.** Everything only the owner sees is now in one place, **Owner** in the menu bar
