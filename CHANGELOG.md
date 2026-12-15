@@ -8,7 +8,7 @@
 - **One screen width throughout.** Every screen except the chart workspace is now the same width
   (1280px): My View, Ephemeris, the theme and layout editors, Events and the chart sheet are a
   little narrower, and Charts, Account, Settings and the rest a little wider, so panels line up
-  as you move around the app. Features on My View still sit three to a row, and the ephemeris
+  as you move around the app. Features on My View still sit three to a row, Themes six to a row, and the ephemeris
   text is a touch smaller so every column stays in view.
 
 ## 1.37.0

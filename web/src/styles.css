@@ -822,7 +822,7 @@ a.btn--primary { color: var(--ui-on-accent, #fff); }
 .feature-list.feature-list--grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 0 28px; }
 .feature-list--grid .feature-row { padding: 7px 0; }
 .feature-list--grid .feature-row small { display: block; line-height: 1.35; }
-.themes-card .theme-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+.themes-card .theme-grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
 .themes-card .theme-card .theme-preview { padding: 6px 30px; }
 .display-card .options-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px 28px; }
 .fill-row--charts { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1fr); grid-auto-flow: row; }
