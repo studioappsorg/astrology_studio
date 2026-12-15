@@ -3,8 +3,8 @@
  * web/src/pages/Owner.tsx
  *
  * The Owner area: everything only the owner sees or sets, in one place reached from the menu
- * bar, in sections: People, Activity, New accounts (sign-up and limits), Email, Business,
- * Site themes and ephemeralREST. ?section=email opens on one. Everyone else gets "not found",
+ * bar, in sections: People, Activity, New accounts (sign-up and limits), Email (the mail server),
+ * Email designs, Business, Site themes and ephemeralREST. Each fits the window, panels side by side. ?section=email opens on one. Everyone else gets "not found",
  * and the server refuses them every one of these calls anyway.
  *
  * Copyright (c) 2026 Gavin Melhuish
@@ -17,21 +17,23 @@ import { api, type AuthStatus, type Connection, type Limits, type SiteKeyStatus 
 import { emptyLimits, LimitFields } from '../components/Activity';
 import { useSession } from '../session';
 import { Button, Checkbox, describe, Field, Loading, Notice, PageHeader, useLoad, useSubmit } from '../ui';
-import { EmailSettings } from './EmailSettings';
-import { EmailDelivery, EmailDesigns } from './EmailDesigns';
+import { EmailSettings, EmailTest } from './EmailSettings';
+import { EmailDelivery, EmailList, EmailLook } from './EmailDesigns';
 import { LogoSettings } from './LogoSettings';
 import { useAppearance } from '../appearance';
 import { oneOf } from '../prefs';
 import { ConnectionForm } from './Settings';
 import { AllActivity, People } from './People';
 import { NotFound } from './NotFound';
+import { Pages } from '../components/Pages';
 
-type Section = 'users' | 'activity' | 'accounts' | 'email' | 'business' | 'themes' | 'ephemeral';
+type Section = 'users' | 'activity' | 'accounts' | 'email' | 'designs' | 'business' | 'themes' | 'ephemeral';
 const SECTIONS: Array<[Section, string]> = [
   ['users', 'People'],
   ['activity', 'Activity'],
   ['accounts', 'New accounts'],
   ['email', 'Email'],
+  ['designs', 'Email designs'],
   ['business', 'Business'],
   ['themes', 'Site themes'],
   ['ephemeral', 'ephemeralREST'],
@@ -58,11 +60,10 @@ function OwnerArea() {
     history.replaceState(null, '', url.pathname + url.search);
   };
   const label = SECTIONS.find(([key]) => key === section)?.[1];
-  // People and Activity are long lists: one panel the full width and height of the screen, a
-  // page at a time. The rest are forms in a column, as in Settings.
-  const list = section === 'users' || section === 'activity';
+  // Like every screen, it fits the window: the panels sit side by side and reach down to the
+  // status bar, the long lists a page at a time.
   return (
-    <div class={list ? 'fill-page owner' : 'owner'}>
+    <div class="fill-page owner">
       <PageHeader title="Owner" intro="Running this site: only you see this." />
       <div class="tabs" role="tablist" aria-label="Owner">
         {SECTIONS.map(([key, name]) => (
@@ -70,34 +71,38 @@ function OwnerArea() {
                   onClick={() => choose(key)}>{name}</button>
         ))}
       </div>
-      {list ? (
+      {section === 'users' || section === 'activity' ? (
         <section class="card fill-card owner__list" role="tabpanel" aria-label={label}>
           {section === 'users' ? <People /> : <AllActivity />}
         </section>
       ) : (
-      <div class="settings-section" role="tabpanel" aria-label={label}>
-        {section === 'accounts' && <><Registration /><DefaultLimits /></>}
-        {section === 'email' && <><EmailSettings /><EmailDelivery /><EmailDesigns /></>}
-        {section === 'business' && <LogoSettings />}
-        {section === 'themes' && <SiteThemes />}
-        {section === 'ephemeral' && <EphemeralCard />}
-      </div>
+        <div class={`fill-row owner__row owner__row--${section}`} role="tabpanel" aria-label={label}>
+          {section === 'accounts' && <><Registration /><DefaultLimits /></>}
+          {section === 'email' && <><EmailSettings /><div class="fill-stack"><EmailTest /><EmailDelivery /></div></>}
+          {section === 'designs' && <><EmailLook /><EmailList /></>}
+          {section === 'business' && <LogoSettings />}
+          {section === 'themes' && <SiteThemes />}
+          {section === 'ephemeral' && <EphemeralCards />}
+        </div>
       )}
     </div>
   );
 }
 
-/** The ephemeralREST address everyone here uses, and the site key. */
-function EphemeralCard() {
+/** The ephemeralREST address everyone here uses, and beside it the site key. */
+function EphemeralCards() {
   const [connection, reload] = useLoad(() => api<Connection>('/connection'));
   return (
-    <section class="card form-card">
-      <h2>ephemeralREST</h2>
-      <p class="muted">The calculation service that stores your charts and works out every position.</p>
-      <Loading result={connection}>
-        {() => connection.state === 'ready' && <><ConnectionForm current={connection.data} onSaved={reload} /><SiteKey /></>}
-      </Loading>
-    </section>
+    <>
+      <section class="card form-card">
+        <h2>ephemeralREST</h2>
+        <p class="muted">The calculation service that stores your charts and works out every position.</p>
+        <Loading result={connection}>
+          {() => connection.state === 'ready' && <ConnectionForm current={connection.data} onSaved={reload} />}
+        </Loading>
+      </section>
+      <section class="card form-card"><SiteKey /></section>
+    </>
   );
 }
 
@@ -118,7 +123,7 @@ function SiteKey() {
   };
   return (
     <form class="form" onSubmit={onSubmit}>
-      <h3>Site key</h3>
+      <h2>Site key</h2>
       <p class="muted">
         A domain key for this site's address, from ephemeralREST. With one, people sign up and reset their password on
         this site's own pages, and the emailed links come back here. Without one, those links go to ephemeralREST's site.
@@ -238,30 +243,39 @@ function SiteThemes() {
   const site = view.themes.filter((t) => t.kind === 'site');
   const choices = view.themes.filter((t) => t.kind === 'builtin' || t.kind === 'site');
   return (
-    <section class="card form-card">
-      <h2>Site themes</h2>
-      <p class="muted">Themes you share are offered to everyone here. To share one of yours, choose “Share with everyone” on it in My View → Themes.</p>
-      {error && <Notice tone="error">{error}</Notice>}
-      <label class="field">
-        <span>Theme for new accounts</span>
-        <select value={view.site_default} onChange={(e) => run(setSiteDefault(e.currentTarget.value))}>
-          {choices.map((t) => <option key={t.id} value={t.id}>{t.name}{t.kind === 'site' ? ' (shared)' : ''}</option>)}
-        </select>
-        <small class="muted">People who have already chosen a theme keep theirs.</small>
-      </label>
-      {site.length > 0 ? (
-        <ul class="plain-list">
-          {site.map((t) => (
-            <li key={t.id} class="plain-list__row">
-              <span>{t.name}</span>
-              <button type="button" class="link-button link-button--danger"
-                      onClick={() => confirm(`Stop sharing “${t.name}”? Anyone using it goes back to the theme for new accounts.`) && run(withdrawTheme(t.id))}>
-                Stop sharing
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : <p class="muted small">No themes shared yet.</p>}
-    </section>
+    <>
+      <section class="card form-card">
+        <h2>Theme for new accounts</h2>
+        <p class="muted">What new accounts start with. People who have already chosen a theme keep theirs.</p>
+        {error && <Notice tone="error">{error}</Notice>}
+        <label class="field">
+          <span>Theme for new accounts</span>
+          <select value={view.site_default} onChange={(e) => run(setSiteDefault(e.currentTarget.value))}>
+            {choices.map((t) => <option key={t.id} value={t.id}>{t.name}{t.kind === 'site' ? ' (shared)' : ''}</option>)}
+          </select>
+        </label>
+      </section>
+      <section class="card form-card">
+        <h2>Shared themes</h2>
+        <p class="muted">Themes you share are offered to everyone here. To share one of yours, choose “Share with everyone” on it in My View → Themes.</p>
+        {site.length > 0 ? (
+          <Pages items={site} row={44} head={0}>
+            {(shown) => (
+              <ul class="plain-list">
+                {shown.map((t) => (
+                  <li key={t.id} class="plain-list__row">
+                    <span>{t.name}</span>
+                    <button type="button" class="link-button link-button--danger"
+                            onClick={() => confirm(`Stop sharing “${t.name}”? Anyone using it goes back to the theme for new accounts.`) && run(withdrawTheme(t.id))}>
+                      Stop sharing
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Pages>
+        ) : <p class="muted small">No themes shared yet.</p>}
+      </section>
+    </>
   );
 }

@@ -852,14 +852,23 @@ def test_settings_sections(page: Page) -> None:
     )
     expect(p.get_by_label("Default house system")).to_be_visible()
     page.go("/owner")
-    tabs = ["People", "Activity", "New accounts", "Email", "Business", "Site themes", "ephemeralREST"]
+    tabs = [
+        "People",
+        "Activity",
+        "New accounts",
+        "Email",
+        "Email designs",
+        "Business",
+        "Site themes",
+        "ephemeralREST",
+    ]
     expect(p.get_by_role("tablist", name="Owner").get_by_role("tab")).to_have_text(tabs)
     expect(p.locator("#smtp-host")).to_have_count(0)
-    p.get_by_role("tab", name="Email").click()
+    p.get_by_role("tab", name="Email", exact=True).click()
     expect(p.locator("#smtp-host")).to_be_visible()
     assert p.url.endswith("/owner?section=email")
     p.reload()
-    expect(p.get_by_role("tab", name="Email")).to_have_attribute("aria-selected", "true")
+    expect(p.get_by_role("tab", name="Email", exact=True)).to_have_attribute("aria-selected", "true")
     page.go("/settings?section=accounts")
     p.wait_for_url("**/owner?section=accounts")
     expect(p.get_by_label("Allow new people to create accounts")).to_be_visible()
@@ -871,7 +880,7 @@ def test_email_settings(page: Page) -> None:
     p = page.page
     page.api("DELETE", "/email")
     page.go("/owner")
-    p.get_by_role("tab", name="Email").click()
+    p.get_by_role("tab", name="Email", exact=True).click()
     p.locator("#smtp-host").fill("localhost")
     p.locator("#smtp-security").select_option("none")
     expect(p.locator("#smtp-port")).to_have_value("25")

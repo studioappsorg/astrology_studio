@@ -58,7 +58,7 @@ export function LogoSettings() {
   const shownDetails = details ?? branding?.details ?? '';
   const changed = details !== null && details !== (branding?.details ?? '');
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
+  const [message, setMessage] = useState<{ tone: 'success' | 'error'; text: string; where: 'details' | 'logo' } | null>(null);
 
   const choose = async (input: HTMLInputElement) => {
     const file = input.files?.[0];
@@ -66,15 +66,15 @@ export function LogoSettings() {
     if (!file) return;
     setMessage(null);
     if (!TYPES.includes(file.type)) {
-      setMessage({ tone: 'error', text: 'Use a PNG, JPEG, WebP or SVG picture.' });
+      setMessage({ tone: 'error', text: 'Use a PNG, JPEG, WebP or SVG picture.', where: 'logo' });
       return;
     }
     setBusy(true);
     try {
       await saveLogo(await prepare(file));
-      setMessage({ tone: 'success', text: 'Saved. It will be on chart images and client sheets from now on.' });
+      setMessage({ tone: 'success', text: 'Saved. It will be on chart images and client sheets from now on.', where: 'logo' });
     } catch (e) {
-      setMessage({ tone: 'error', text: describe(e) });
+      setMessage({ tone: 'error', text: describe(e), where: 'logo' });
     } finally {
       setBusy(false);
     }
@@ -86,9 +86,9 @@ export function LogoSettings() {
     try {
       await saveDetails(shownDetails);
       setDetails(null);
-      setMessage({ tone: 'success', text: 'Saved. Your details will print on client sheets.' });
+      setMessage({ tone: 'success', text: 'Saved. Your details will print on client sheets.', where: 'details' });
     } catch (e) {
-      setMessage({ tone: 'error', text: describe(e) });
+      setMessage({ tone: 'error', text: describe(e), where: 'details' });
     } finally {
       setBusy(false);
     }
@@ -101,50 +101,59 @@ export function LogoSettings() {
       await removeLogo();
       setMessage(null);
     } catch (e) {
-      setMessage({ tone: 'error', text: describe(e) });
+      setMessage({ tone: 'error', text: describe(e), where: 'logo' });
     } finally {
       setBusy(false);
     }
   };
 
+  const note = (where: 'details' | 'logo') => message && message.where === where && <Notice tone={message.tone}>{message.text}</Notice>;
+  // Two panels side by side: the details that print on client sheets, and the logo.
   return (
-    <section class="card form-card logo-card">
-      <h2>Business details and logo</h2>
-      <p class="muted">
-        Printed in a box at the bottom right of every client sheet, for everyone on this install. The logo also
-        goes in the bottom right of saved chart images (PNG and SVG).
-      </p>
-      {message && <Notice tone={message.tone}>{message.text}</Notice>}
-      <label class="field" for="business-details">
-        <span>Business details</span>
-        <textarea id="business-details" rows={6} maxLength={MAX_DETAILS} value={shownDetails}
-                  placeholder={'Your business name\nYour name and title\nPhone · email\nWebsite'}
-                  onInput={(e) => setDetails(e.currentTarget.value)} />
-        <small class="muted">Type it as you'd like it printed, line by line: your name, business, address, phone, email,
-          website. {shownDetails.length}/{MAX_DETAILS}</small>
-      </label>
-      <div class="actions">
-        <Button variant="primary" onClick={() => void keepDetails()} disabled={busy || !changed}>Save details</Button>
-      </div>
-      <h3 class="logo-card__subhead">Logo</h3>
-      <p class="muted small">PNG, JPEG, WebP or SVG; a wide logo on a transparent background works best.</p>
-      <div class="logo-card__preview">
-        {logo ? <img src={logo} alt="Your logo" /> : <span class="muted">No logo yet</span>}
-      </div>
-      <div class="actions">
-        <label class="btn btn--primary logo-card__pick" aria-disabled={busy}>
-          {logo ? 'Replace logo…' : 'Upload logo…'}
-          <input
-            type="file"
-            accept={TYPES.join(',')}
-            class="visually-hidden"
-            disabled={busy}
-            aria-label="Logo file"
-            onChange={(e) => void choose(e.currentTarget)}
-          />
+    <>
+      <section class="card form-card logo-card">
+        <h2>Business details</h2>
+        <p class="muted">
+          Printed in a box at the bottom right of every client sheet, for everyone on this install.
+        </p>
+        {note('details')}
+        <label class="field" for="business-details">
+          <span>Business details</span>
+          <textarea id="business-details" rows={6} maxLength={MAX_DETAILS} value={shownDetails}
+                    placeholder={'Your business name\nYour name and title\nPhone · email\nWebsite'}
+                    onInput={(e) => setDetails(e.currentTarget.value)} />
+          <small class="muted">Type it as you'd like it printed, line by line: your name, business, address, phone, email,
+            website. {shownDetails.length}/{MAX_DETAILS}</small>
         </label>
-        {logo && <Button variant="danger" onClick={() => void remove()} disabled={busy}>Remove</Button>}
-      </div>
-    </section>
+        <div class="actions">
+          <Button variant="primary" onClick={() => void keepDetails()} disabled={busy || !changed}>Save details</Button>
+        </div>
+      </section>
+      <section class="card form-card logo-card">
+        <h2>Logo</h2>
+        <p class="muted">
+          On client sheets beside your details, and in the bottom right of saved chart images (PNG and SVG). PNG, JPEG,
+          WebP or SVG; a wide logo on a transparent background works best.
+        </p>
+        {note('logo')}
+        <div class="logo-card__preview">
+          {logo ? <img src={logo} alt="Your logo" /> : <span class="muted">No logo yet</span>}
+        </div>
+        <div class="actions">
+          <label class="btn btn--primary logo-card__pick" aria-disabled={busy}>
+            {logo ? 'Replace logo…' : 'Upload logo…'}
+            <input
+              type="file"
+              accept={TYPES.join(',')}
+              class="visually-hidden"
+              disabled={busy}
+              aria-label="Logo file"
+              onChange={(e) => void choose(e.currentTarget)}
+            />
+          </label>
+          {logo && <Button variant="danger" onClick={() => void remove()} disabled={busy}>Remove</Button>}
+        </div>
+      </section>
+    </>
   );
 }

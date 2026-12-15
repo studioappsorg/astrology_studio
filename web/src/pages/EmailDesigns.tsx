@@ -19,6 +19,8 @@
 import { useEffect, useState } from 'preact/hooks';
 import { api, ApiError } from '../api';
 import { Button, Checkbox, describe, Field, formatDate, Loading, Notice, TextArea, useLoad, useSubmit } from '../ui';
+import { Modal, ModalBody } from '../components/Modal';
+import { Pages } from '../components/Pages';
 
 interface DeliveryState {
   on: boolean;
@@ -63,11 +65,11 @@ export function EmailDelivery() {
     api('/email/delivery', 'PUT', { on }).then(reload).catch((e: unknown) => setError(describe(e)));
   };
   return (
-    <section class="card form-card card--span">
+    <section class="card form-card">
       <h2>Send sign-up and login emails from this site</h2>
       <p class="muted">
         Sign-up links, login codes, password resets and key notices for accounts made on this site go out through
-        your email server above, with your designs below, instead of from ephemeralREST. People with accounts made
+        your email server, with your Email designs, instead of from ephemeralREST. People with accounts made
         elsewhere keep getting ephemeralREST's own emails.
       </p>
       {error && <Notice tone="error">{error}</Notice>}
@@ -93,29 +95,47 @@ export function EmailDelivery() {
   );
 }
 
-export function EmailDesigns() {
+/** The look every email shares: sender, reply-to, accent colour, logo and footer. */
+export function EmailLook() {
+  return (
+    <section class="card form-card">
+      <BrandingForm />
+    </section>
+  );
+}
+
+/** Each email, a page at a time; clicking one opens it to edit, with a preview, in a window. */
+export function EmailList() {
   const [templates, reload] = useLoad(() => api<{ data: EmailTemplate[] }>('/email/templates'));
   const [open, setOpen] = useState<string | null>(null);
+  const shown = templates.state === 'ready' ? templates.data.data.find((t) => t.key === open) ?? null : null;
   return (
-    <section class="card form-card card--span">
-      <h2>Email designs</h2>
-      <BrandingForm />
-      <h3>Emails</h3>
+    <section class="card form-card">
+      <h2>Emails</h2>
+      <p class="muted">What each email says. Click one to change it, see it in light, dark and plain text, and send yourself a test.</p>
       <Loading result={templates}>
         {() => templates.state === 'ready' && (
-          <ul class="email-list">
-            {templates.data.data.map((t) => (
-              <li key={t.key}>
-                <button type="button" class="link-button" aria-expanded={open === t.key}
-                        onClick={() => setOpen(open === t.key ? null : t.key)}>{t.label}</button>
-                {t.customised && <span class="user-badge">Changed</span>}
-                {t.optional && !t.enabled && <span class="muted small"> · off</span>}
-                {open === t.key && <TemplateEditor template={t} onSaved={reload} />}
-              </li>
-            ))}
-          </ul>
+          <Pages items={templates.data.data} row={40} head={0}>
+            {(page) => (
+              <ul class="email-list">
+                {page.map((t) => (
+                  <li key={t.key}>
+                    <button type="button" class="link-button" aria-haspopup="dialog"
+                            onClick={() => setOpen(t.key)}>{t.label}</button>
+                    {t.customised && <span class="user-badge">Changed</span>}
+                    {t.optional && !t.enabled && <span class="muted small"> · off</span>}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Pages>
         )}
       </Loading>
+      {shown && (
+        <Modal title={shown.label} onClose={() => setOpen(null)} wide>
+          <ModalBody><TemplateEditor key={shown.key} template={shown} onSaved={reload} /></ModalBody>
+        </Modal>
+      )}
     </section>
   );
 }
@@ -141,7 +161,7 @@ function BrandingForm() {
   };
   return (
     <form class="form" onSubmit={onSubmit}>
-      <h3>The look of every email</h3>
+      <h2>The look of every email</h2>
       {error && <Notice tone="error">{error}</Notice>}
       {saved && <Notice tone="success">Saved.</Notice>}
       <div class="form-grid">
@@ -149,13 +169,15 @@ function BrandingForm() {
                hint="Shown as who it's from, and as {site} in the emails." placeholder="AstrologyStudio" />
         <Field label="Reply-to address" type="email" value={value.reply_to} onValue={(v) => set({ reply_to: v })} id="email-reply-to" />
       </div>
-      <label class="field" for="email-accent">
-        <span>Accent colour</span>
-        <input id="email-accent" type="color" value={value.accent} onInput={(e) => set({ accent: e.currentTarget.value })} />
-        <small class="muted">For buttons and links.</small>
-      </label>
-      <Checkbox label="Use the logo from Business details" checked={value.use_site_logo} onChecked={(v) => set({ use_site_logo: v })}
-                hint="PNG, JPEG or WebP only: many mail programs can't show SVG." />
+      <div class="form-grid">
+        <label class="field" for="email-accent">
+          <span>Accent colour</span>
+          <input id="email-accent" type="color" value={value.accent} onInput={(e) => set({ accent: e.currentTarget.value })} />
+          <small class="muted">For buttons and links.</small>
+        </label>
+        <Checkbox label="Use the logo from Business details" checked={value.use_site_logo} onChecked={(v) => set({ use_site_logo: v })}
+                  hint="PNG, JPEG or WebP only: many mail programs can't show SVG." />
+      </div>
       <div class="actions">
         <label class="btn">
           {value.logo ? 'Change the email logo' : 'Upload a logo just for email'}
@@ -164,7 +186,7 @@ function BrandingForm() {
         </label>
         {value.logo && <><img src={value.logo} alt="" class="email-logo" /><Button onClick={() => set({ logo: null })}>Remove</Button></>}
       </div>
-      <TextArea label="Footer" value={value.footer} onValue={(v) => set({ footer: v })} id="email-footer" rows={3}
+      <TextArea label="Footer" value={value.footer} onValue={(v) => set({ footer: v })} id="email-footer" rows={2}
                 hint="An address or a short line. Links like [our site](https://…) work. The site's address is added after it." />
       <div class="actions"><Button type="submit" variant="primary" busy={busy}>Save the look</Button></div>
     </form>

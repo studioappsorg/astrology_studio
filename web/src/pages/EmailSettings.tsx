@@ -12,7 +12,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { api } from '../api';
 import { Button, Checkbox, describe, Field, Loading, Notice, Select, useLoad, useSubmit } from '../ui';
 
@@ -36,10 +36,53 @@ const SECURITY: Array<[Security, string]> = [
 ];
 const PORT: Record<Security, string> = { starttls: '587', ssl: '465', none: '25' };
 
+/** Saving or removing the email settings: the test panel beside them looks again. */
+const EMAIL_CHANGED = 'astrologystudio:email-changed';
+
+/** Send a test message through the saved settings (once there are some). */
+export function EmailTest() {
+  const [config, reload] = useLoad(() => api<EmailConfig>('/email'));
+  useEffect(() => {
+    window.addEventListener(EMAIL_CHANGED, reload);
+    return () => window.removeEventListener(EMAIL_CHANGED, reload);
+  }, []);
+  const [testTo, setTestTo] = useState('');
+  const [testResult, setTestResult] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
+  const [testing, setTesting] = useState(false);
+  const test = async () => {
+    setTesting(true);
+    setTestResult(null);
+    try {
+      const sent = await api<{ to: string }>('/email/test', 'POST', { to: testTo.trim() });
+      setTestResult({ tone: 'success', text: `Sent to ${sent.to}. Check that it arrived (and isn't in spam).` });
+    } catch (e) {
+      setTestResult({ tone: 'error', text: describe(e) });
+    } finally {
+      setTesting(false);
+    }
+  };
+  return (
+    <section class="card form-card email-test">
+      <h2>Send a test message</h2>
+      {config.state === 'ready' && !config.data.configured
+        ? <p class="muted">Save the email settings first.</p>
+        : (
+          <>
+            {testResult && <Notice tone={testResult.tone}>{testResult.text}</Notice>}
+            <div class="email-test__row">
+              <Field label="To" type="email" value={testTo} onValue={setTestTo} id="smtp-test-to" placeholder="Your own address if left empty" />
+              <Button onClick={() => void test()} busy={testing}>Send test</Button>
+            </div>
+          </>
+        )}
+    </section>
+  );
+}
+
 export function EmailSettings() {
   const [config, reload] = useLoad(() => api<EmailConfig>('/email'));
   return (
-    <section class="card form-card card--span">
+    <section class="card form-card">
       <h2>Email</h2>
       <p class="muted">
         The mail server everything here sends email through, from one address. Use the SMTP details from your
@@ -61,9 +104,6 @@ function EmailForm({ config, reload }: { config: EmailConfig; reload: () => void
   const [fromName, setFromName] = useState(config.from_name ?? 'AstrologyStudio');
   const [replyTo, setReplyTo] = useState(config.reply_to ?? '');
   const [saved, setSaved] = useState(false);
-  const [testTo, setTestTo] = useState('');
-  const [testResult, setTestResult] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
-  const [testing, setTesting] = useState(false);
   // Typing anything after a save clears "Saved".
   const edit = <T,>(set: (v: T) => void) => (v: T) => { setSaved(false); set(v); };
 
@@ -87,25 +127,14 @@ function EmailForm({ config, reload }: { config: EmailConfig; reload: () => void
     setRemovePassword(false);
     setSaved(true);
     reload();
+    window.dispatchEvent(new Event(EMAIL_CHANGED));
   });
-
-  const test = async () => {
-    setTesting(true);
-    setTestResult(null);
-    try {
-      const sent = await api<{ to: string }>('/email/test', 'POST', { to: testTo.trim() });
-      setTestResult({ tone: 'success', text: `Sent to ${sent.to}. Check that it arrived (and isn't in spam).` });
-    } catch (e) {
-      setTestResult({ tone: 'error', text: describe(e) });
-    } finally {
-      setTesting(false);
-    }
-  };
 
   const remove = async () => {
     if (!confirm('Remove the email settings? Nothing will be able to send email until they are set up again.')) return;
     await api('/email', 'DELETE');
     reload();
+    window.dispatchEvent(new Event(EMAIL_CHANGED));
   };
 
   return (
@@ -141,16 +170,6 @@ function EmailForm({ config, reload }: { config: EmailConfig; reload: () => void
           {config.configured && <span class="actions__end"><Button variant="danger" onClick={() => void remove()}>Remove</Button></span>}
         </div>
       </form>
-      {config.configured && (
-        <div class="email-test">
-          <h3>Send a test message</h3>
-          {testResult && <Notice tone={testResult.tone}>{testResult.text}</Notice>}
-          <div class="email-test__row">
-            <Field label="To" type="email" value={testTo} onValue={setTestTo} id="smtp-test-to" placeholder="Your own address if left empty" />
-            <Button onClick={() => void test()} busy={testing}>Send test</Button>
-          </div>
-        </div>
-      )}
     </>
   );
 }

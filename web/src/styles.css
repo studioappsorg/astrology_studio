@@ -2141,3 +2141,12 @@ kbd {
 .owner__list .form--inline .actions { padding-top: 26px; }
 .owner__list .form--inline .field { max-width: 260px; }
 @media (max-width: 760px) { .frame .content:has(> .fill-page.owner) { display: block; } }
+/* Owner tabs: panels side by side, reaching the status bar */
+.owner__row--email { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); grid-auto-flow: row; }
+.owner__row--designs { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); grid-auto-flow: row; }
+.owner__row > .card > .form > h2, .owner__row > .card > form > h2 { font-size: 16px; margin: 0; }
+.owner__row .email-test { margin: 0; padding: 20px; border-top: 1px solid var(--ui-border); }
+.fill-stack > .card.email-test { flex: none; }
+.owner__row .email-list { gap: 4px; }
+.owner__row .logo-card__preview { flex: 1 1 auto; min-height: 120px; max-height: 260px; }
+.owner__row .form { gap: 12px; }

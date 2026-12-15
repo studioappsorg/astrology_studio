@@ -74,11 +74,11 @@ elsewhere keep getting ephemeralREST's own emails, so no site ever sees another'
 email can't be sent, the person is asked to try again, the failure is shown here and recorded in
 the activity log. Switching it off hands the emails back to ephemeralREST.
 
-**Email designs.** Every email shares one look: the logo (from Business details, or a smaller one
+**Email designs** (its own tab). Every email shares one look: the logo (from Business details, or a smaller one
 just for email; PNG, JPEG or WebP), an accent colour for buttons and links, the sender name and
 reply-to address, and a footer. Each email (confirm your email, your login code, reset your
 password, welcome, your key was replaced, your password was changed, and an optional one when an
-account is switched off or on) has a subject and a body you can change. The body takes paragraphs
+account is switched off or on) has a subject and a body you can change: click it in the list to open it in a window. The body takes paragraphs
 (a blank line between), `**bold**`, `*italic*`, links as `[text](https://…)` and a button on a
 line of its own as `[[Button text|{link}]]`, plus the placeholders listed under it, such as
 `{name}`, `{link}` and `{code}`; no HTML. The preview beside it updates as you type, in light, dark
@@ -116,7 +116,8 @@ reset-password --email them@…` on the server.
 
 Everything only the owner sees is in the **Owner** area (its own item in the menu bar, which
 nobody else has; the server refuses anyone else every one of its calls too), in tabs: *People*,
-*Activity*, *New accounts*, *Email*, *Business*, *Site themes* and *ephemeralREST*.
+*Activity*, *New accounts*, *Email*, *Email designs*, *Business*, *Site themes* and
+*ephemeralREST*. Like every screen it fits the window: each tab's panels sit side by side.
 
 **People** lists everyone who can log in, a page at a time, however many there are. Search by
 part of a name or email, show only people who are allowed to log in or switched off, and click a
