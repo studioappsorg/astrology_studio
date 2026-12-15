@@ -4,7 +4,7 @@ server/astrologystudio/mail.py
 
 Sending email:
 
-through the install's own SMTP server, set by the owner in Settings → Email. Everything in the
+through the install's own SMTP server, set by the owner in Owner → Email. Everything in the
 app that sends email goes through send(), so it all comes from the same server and address.
 
 Copyright (c) 2026 Gavin Melhuish
@@ -124,7 +124,7 @@ def send(
             409,
             "email-not-set-up",
             "Email isn't set up",
-            "The owner can set up email under Settings → Email.",
+            "The owner can set up email under Owner → Email.",
         )
     password = ""
     if config.get("password"):
@@ -134,8 +134,7 @@ def send(
                 409,
                 "email-password-unreadable",
                 "The email password needs entering again",
-                "The install's secret key has changed since it was saved. Enter it again in"
-                " Settings → Email.",
+                "The install's secret key has changed since it was saved. Enter it again in Owner → Email.",
             )
     message = EmailMessage()
     message["From"] = formataddr((from_name or config.get("from_name") or "", config["from_address"]))

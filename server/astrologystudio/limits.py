@@ -210,3 +210,15 @@ def spend(conn: sqlite3.Connection, user_id: str, moment: datetime | None = None
         period=period,
         resets_at=_iso(resets),
     )
+
+
+def used_now(conn: sqlite3.Connection, moment: datetime | None = None) -> dict[str, dict[str, int]]:
+    """Everyone's calls in each period's current window, in one query (for the people download)."""
+    moment = moment or datetime.now(UTC)
+    zone = _zone(conn)
+    starts = {period: _iso(window(period, moment, zone)[0]) for period in PERIODS}
+    out: dict[str, dict[str, int]] = {}
+    for r in conn.execute("SELECT user_id, period, period_start, count FROM usage_counts"):
+        if starts.get(r["period"]) == r["period_start"]:
+            out.setdefault(r["user_id"], {})[r["period"]] = r["count"]
+    return out

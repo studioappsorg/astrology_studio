@@ -2,7 +2,7 @@
  * AstrologyStudio ·
  * web/src/branding.ts
  *
- * The business details and logo (Settings → Business details and logo):
+ * The business details and logo (Owner → Business details and logo):
  *
  * set by the owner. The logo goes on saved chart images; both go in a box on client sheets. The
  * logo arrives as a data URL, so it can be put straight into an exported SVG or PNG without

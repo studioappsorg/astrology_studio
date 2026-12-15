@@ -18,12 +18,15 @@ from __future__ import annotations
 import json
 import random
 import sqlite3
+from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from fastapi import Request
 
+from .csvout import like
 from .db import now
+from .errors import ProblemError
 
 RETENTION_SETTING = "activity_retention_months"
 DEFAULT_RETENTION_MONTHS = 12
@@ -95,18 +98,68 @@ def _public(row: sqlite3.Row, with_user: bool) -> dict[str, Any]:
     return event
 
 
-def page(
+EVENTS = {
+    "login": "Log in",
+    "login_code": "Emailed code",
+    "trusted_device": "Trusted browser",
+    "registration": "Sign-up",
+    "registration_complete": "Sign-up finished",
+    "logout": "Log out",
+    "session_ended": "Logged out",
+    "password_changed": "Password changed",
+    "password_reset": "Password reset",
+    "key_saved": "Key saved",
+    "key_switched": "Key switched",
+    "key_forgotten": "Key forgotten",
+    "key_replaced": "Key replaced",
+    "key_shown": "Key shown",
+    "reauth": "Confirmed it was them",
+    "disabled": "Switched off",
+    "enabled": "Switched on",
+    "limits_changed": "Limits changed",
+    "limit_reached": "Limit reached",
+    "email_failed": "Email couldn't be sent",
+}
+"""What each event is called on screen and in downloads (the web app has the same list)."""
+
+OUTCOMES = {
+    "success": "OK",
+    "bad-password": "Wrong password",
+    "bad-code": "Wrong code",
+    "throttled": "Too many tries",
+    "disabled": "Account switched off",
+    "password-not-set": "Password not set yet",
+    "code-sent": "Code sent",
+    "code-skipped": "Code skipped",
+    "requested": "Asked for",
+    "completed": "Done",
+    "link-expired": "Link expired",
+    "by-person": "By them",
+    "by-owner": "By the owner",
+    "by-disabling": "Switched off",
+    "done": "Done",
+    "not-saved": "Couldn't be saved",
+    "hour": "This hour",
+    "day": "Today",
+    "week": "This week",
+    "month": "This month",
+}
+
+
+def _filter(
     conn: sqlite3.Connection,
     *,
     user_id: str | None,
+    every_user: bool,
     before: int | None = None,
     failures: bool = False,
-    every_user: bool = False,
-    limit: int | None = None,
-    offset: int = 0,
-) -> dict[str, Any]:
-    """Newest first, 50 at a time; `next` is the `before` for the next page (null at the end).
-    With `limit`, that many from `offset` instead, with `total` (how many there are in all)."""
+    q: str = "",
+    event: str = "",
+    since: str = "",
+    until: str = "",
+) -> tuple[str, list[Any]]:
+    """The WHERE clause for a list or a download. `q`: part of an email, address or detail;
+    `since`/`until`: dates (YYYY-MM-DD, both included) in the site's time zone."""
     where: list[str] = []
     args: list[Any] = []
     if not every_user:
@@ -118,9 +171,59 @@ def page(
     if failures:
         where.append(f"outcome NOT IN ({','.join('?' * len(OK))})")
         args.extend(sorted(OK))
-    sql = "SELECT * FROM auth_events" + (" WHERE " + " AND ".join(where) if where else "")
+    if q.strip():
+        pattern = like(q.strip())
+        where.append(
+            "(lower(email) LIKE ? ESCAPE '\\' OR ip LIKE ? ESCAPE '\\' OR lower(detail) LIKE ? ESCAPE '\\')"
+        )
+        args += [pattern, pattern, pattern]
+    if event:
+        where.append("event = ?")
+        args.append(event)
+    if since:
+        where.append("at >= ?")
+        args.append(_day_start(conn, since))
+    if until:
+        where.append("at < ?")
+        args.append(_day_start(conn, until, 1))
+    return (" WHERE " + " AND ".join(where) if where else ""), args
+
+
+def _day_start(conn: sqlite3.Connection, day: str, add: int = 0) -> str:
+    """Midnight starting `day` (+ `add` days) in the site's time zone, as stored (UTC)."""
+    from .limits import _zone
+
+    try:
+        start = datetime.strptime(day, "%Y-%m-%d") + timedelta(days=add)
+    except ValueError:
+        raise ProblemError(422, "bad-date", "Dates are YYYY-MM-DD", None) from None
+    moment = start.replace(tzinfo=_zone(conn)).astimezone(UTC)
+    return moment.isoformat(timespec="milliseconds").replace("+00:00", "Z")
+
+
+def page(
+    conn: sqlite3.Connection,
+    *,
+    user_id: str | None,
+    before: int | None = None,
+    failures: bool = False,
+    every_user: bool = False,
+    limit: int | None = None,
+    offset: int = 0,
+    q: str = "",
+    event: str = "",
+    since: str = "",
+    until: str = "",
+) -> dict[str, Any]:
+    """Newest first, 50 at a time; `next` is the `before` for the next page (null at the end).
+    With `limit`, that many from `offset` instead, with `total` (how many there are in all)."""
+    where, args = _filter(
+        conn, user_id=user_id, every_user=every_user, before=before, failures=failures,
+        q=q, event=event, since=since, until=until,
+    )  # fmt: skip
+    sql = "SELECT * FROM auth_events" + where
     if limit is not None:
-        total = conn.execute(sql.replace("SELECT *", "SELECT COUNT(*)", 1), args).fetchone()[0]
+        total = conn.execute("SELECT COUNT(*) FROM auth_events" + where, args).fetchone()[0]
         found = conn.execute(sql + " ORDER BY id DESC LIMIT ? OFFSET ?", (*args, limit, offset))
         return {"data": [_public(r, every_user) for r in found], "total": total}
     rows = conn.execute(sql + " ORDER BY id DESC LIMIT ?", (*args, PAGE + 1)).fetchall()
@@ -130,6 +233,51 @@ def page(
         "data": [_public(r, every_user) for r in rows],
         "next": rows[-1]["id"] if more and rows else None,
     }
+
+
+CSV_HEAD = [
+    "When (UTC)",
+    "Email",
+    "Has an account",
+    "What",
+    "Result",
+    "Failed",
+    "Detail",
+    "IP address",
+    "Browser",
+]
+
+
+def csv_rows(
+    conn: sqlite3.Connection,
+    *,
+    user_id: str | None,
+    every_user: bool,
+    failures: bool = False,
+    q: str = "",
+    event: str = "",
+    since: str = "",
+    until: str = "",
+) -> Iterator[list[Any]]:
+    """Every matching event, newest first, for a download (read a batch at a time)."""
+    where, args = _filter(
+        conn, user_id=user_id, every_user=every_user, failures=failures,
+        q=q, event=event, since=since, until=until,
+    )  # fmt: skip
+    found = conn.execute("SELECT * FROM auth_events" + where + " ORDER BY id DESC", args)
+    while batch := found.fetchmany(500):
+        for r in batch:
+            yield [
+                r["at"],
+                r["email"],
+                "yes" if r["user_id"] else "no",
+                EVENTS.get(r["event"], r["event"]),
+                OUTCOMES.get(r["outcome"], r["outcome"]),
+                "yes" if r["outcome"] not in OK else "",
+                r["detail"],
+                r["ip"],
+                r["user_agent"],
+            ]
 
 
 def for_export(conn: sqlite3.Connection, user_id: str) -> list[dict[str, Any]]:

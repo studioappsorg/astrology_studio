@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.40.0
+
+- **An Owner area.** Everything only the owner sees is now in one place, **Owner** in the menu bar
+  (nobody else has it, and the server refuses anyone else every one of its calls), in tabs:
+  People, Activity, New accounts, Email, Business, Site themes and ephemeralREST. Old links
+  (`/users`, `/settings?section=email`...) go straight there.
+- **Tools** is now just Ephemeris and Settings, and **Settings** just your Defaults and Calculation.
+- **People, at any size.** Searched, filtered (allowed / switched off, how they log in) and sorted
+  by any column on the server, a page at a time, so thousands of people are as quick as ten.
+- **Activity, searchable.** Search by email, IP address or detail, pick a kind of event, a range of
+  dates (in the site's time zone) and *Failures only*; a person's window has the same for them.
+- **Download CSV** on People, Activity and each person's activity: everything matching the search,
+  every page, ready for Excel. People include their limits and calls this hour, day, week and month.
+  Anything a spreadsheet would run as a formula is written as plain text.
+- Long lists' page picker becomes a box to type the page number in when there are over 100 pages.
+
 ## 1.39.0
 
 - **Sign-up never leaves a hosted service.** With `ASTROLOGYSTUDIO_HOSTED=1`, people sign up

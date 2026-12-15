@@ -3,7 +3,7 @@ AstrologyStudio ·
 server/astrologystudio/delivery.py
 
 Emails ephemeralREST hands back for this site to send (its `deliver` objects), once the owner has
-switched on "Send ephemeralREST's emails from this site" (Settings → Email). ephemeralREST only
+switched on "Send ephemeralREST's emails from this site" (Owner → Email). ephemeralREST only
 does that for accounts made through this site's key, so a site never sees another site's (or the
 portal's) codes or tokens.
 

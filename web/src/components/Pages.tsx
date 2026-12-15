@@ -156,13 +156,22 @@ export function Pager({ page, pages, total, onPage }: { page: number; pages: num
       <button type="button" class="btn" disabled={page === 0} onClick={() => onPage(page - 1)}>‹ Back</button>
       <label>
         Page{' '}
-        <select value={page} onChange={(e) => onPage(Number(e.currentTarget.value))}>
-          {Array.from({ length: pages }, (_, n) => <option key={n} value={n}>{n + 1}</option>)}
-        </select>{' '}
-        of {pages}
+        {pages <= 100 ? (
+          <select value={page} onChange={(e) => onPage(Number(e.currentTarget.value))}>
+            {Array.from({ length: pages }, (_, n) => <option key={n} value={n}>{n + 1}</option>)}
+          </select>
+        ) : (
+          // Thousands of pages: type the number rather than scroll a list.
+          <input key={page} class="pager__jump" type="number" min={1} max={pages} defaultValue={String(page + 1)}
+                 onChange={(e) => {
+                   const n = Math.round(Number(e.currentTarget.value));
+                   if (Number.isFinite(n)) onPage(Math.min(pages, Math.max(1, n)) - 1);
+                 }} />
+        )}{' '}
+        of {pages.toLocaleString()}
       </label>
       <button type="button" class="btn" disabled={page >= pages - 1} onClick={() => onPage(page + 1)}>Next ›</button>
-      <span class="pager__total">{total} in all</span>
+      <span class="pager__total">{total.toLocaleString()} in all</span>
     </nav>
   );
 }

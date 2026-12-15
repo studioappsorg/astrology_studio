@@ -183,7 +183,7 @@ def _ephemeral_side(request: Request, conn: Db) -> tuple[dict[str, Any] | None, 
     """ephemeralREST's answer for the site key ({allowed, mode}), or why it can't be asked."""
     settings: Settings = request.app.state.settings
     if signup.site_key(conn, settings) is None:
-        return None, "Save a site key first (Settings → ephemeralREST)."
+        return None, "Save a site key first (Owner → ephemeralREST)."
     if not signup.features(request, conn).get("registration", {}).get("email_delivery"):
         return None, "This site's ephemeralREST doesn't offer email delivery yet: it needs updating."
     try:

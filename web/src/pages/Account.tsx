@@ -64,7 +64,7 @@ export function Account() {
           <>
             {!owner && <YourUsage />}
             <p class="muted">Logins and changes to your account, newest first. Something you don't recognise? Change your password.</p>
-            <Activity path="/account/activity" />
+            <Activity path="/account/activity" tools={false} />
           </>
         )}
         {section === 'data' && <YourData />}

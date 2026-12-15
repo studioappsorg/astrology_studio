@@ -28,7 +28,7 @@ SECRET = "a good long password"
 
 def test_signing_up_here(page: Page, browser: Any, fake_ephemeral: FakeEphemeral) -> None:
     p = page.page
-    page.go("/settings?section=ephemeral")
+    page.go("/owner?section=ephemeral")
     p.locator("#field-site-key").fill(SITE_KEY)
     p.locator("form", has=p.locator("#field-site-key")).get_by_role("button", name="Check and save").click()
     expect(p.get_by_text("Come back to")).to_be_visible()

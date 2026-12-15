@@ -8,7 +8,7 @@ the working tools around it.
 ## Getting started
 
 1. **Create the owner account.** The first person to open a new install becomes its owner.
-2. **Connect to ephemeralREST** (owner only): Settings → ephemeralREST. The address is
+2. **Connect to ephemeralREST** (owner only): Owner → ephemeralREST. The address is
    checked before it's saved. The installer can set it for you with `--ephemeral`.
 3. **Add your API key**: Account → Your ephemeralREST key. Each person uses their own key; it's
    checked with ephemeralREST, then stored encrypted. Your key is in the email ephemeralREST
@@ -16,18 +16,18 @@ the working tools around it.
    and email, and follow the emailed link: the new key is saved to you, whichever browser you
    open the link in. **Used AstrologyStudio on another site?** Open *Use my key from another
    site* and log in with that ephemeralREST account: its key, and the charts on it, come here.
-4. **Save a site key** (owner, recommended): Settings → ephemeralREST → *Site key*. It's a
+4. **Save a site key** (owner, recommended): Owner → ephemeralREST → *Site key*. It's a
    *domain key* for this site's address, from whoever runs your ephemeralREST. With one, signing
    up and resetting a password happen on this site's own pages, and the emailed links come back
    here; without one, they go to ephemeralREST's pages. Saving it registers this site's address
    with ephemeralREST.
 
-Add other people under Users. Only the owner sees that page. Each person has their own charts, folders and
+Add other people under Owner → People. Only the owner sees the Owner area. Each person has their own charts, folders and
 settings.
 
 ### Letting people create their own accounts
 
-The owner can switch on Settings → New accounts → *Allow new people to create accounts* (off by
+The owner can switch on Owner → New accounts → *Allow new people to create accounts* (off by
 default). The login page then shows **New here? Create an account**:
 
 1. Enter your name and email. An email with a link follows.
@@ -44,12 +44,12 @@ folders, tags, ratings and notes too, they download their data on the old site (
 data*) and choose that file under Account → *From another site*.
 
 These accounts use their ephemeralREST password, so it's changed in ephemeralREST, not under
-Account. They're marked *ephemeralREST* under Users. Switching registration off again stops new
+Account. They're marked *ephemeralREST* under Owner → People. Switching registration off again stops new
 sign-ups only; people who already have accounts still log in.
 
 ### Email (owner)
 
-Settings → **Email** is where the owner sets the mail server everything in AstrologyStudio sends
+Owner → **Email** is where the owner sets the mail server everything in AstrologyStudio sends
 email through, so it all comes from one server and one address. Use the SMTP details from your
 email provider or sending service (Postmark, Mailgun, SMTP2GO, AuthSMTP, Amazon SES and so on):
 
@@ -87,7 +87,7 @@ the original back. Every email goes out as HTML with a plain-text version alongs
 
 ### Business details and logo (owner)
 
-Settings → **Business** is where the owner enters their business or contact
+Owner → **Business** is where the owner enters their business or contact
 details and uploads a logo, for everyone on this install.
 
 - **Business details** is one text box, up to 1,000 characters: type it as you'd like it printed,
@@ -114,7 +114,15 @@ reset-password --email them@…` on the server.
 
 ### Managing people (owner)
 
-**Users** lists everyone who can log in. Click someone to open their window:
+Everything only the owner sees is in the **Owner** area (its own item in the menu bar, which
+nobody else has; the server refuses anyone else every one of its calls too), in tabs: *People*,
+*Activity*, *New accounts*, *Email*, *Business*, *Site themes* and *ephemeralREST*.
+
+**People** lists everyone who can log in, a page at a time, however many there are. Search by
+part of a name or email, show only people who are allowed to log in or switched off, and click a
+column heading to sort by it. **Download CSV** saves everyone matching the search (every page,
+not just the one showing) with their login, when they joined and last logged in, their limits and
+their calls this hour, day, week and month. Click someone to open their window:
 
 - **Allowed to log in**: switch it off to log them out at once and stop every way of logging in.
   Their charts, settings and key are kept, and switching it back on lets them in again (with an
@@ -123,16 +131,19 @@ reset-password --email them@…` on the server.
 - **Limits**: how many calls this site may send to ephemeralREST for them, per hour, day, week
   and month. Looking at charts that are already loaded doesn't count; new and changed charts,
   returns, ephemeris pages and the like do. Leave a box empty for no limit, or tick *Use site
-  defaults* (set under Settings → New accounts → *Limits*, with the time zone the days are counted
+  defaults* (set under Owner → New accounts → *Limits*, with the time zone the days are counted
   in). Usage so far is shown under the boxes. Someone at a limit is told when it resets. The owner
   is never limited.
 - **Activity**: their logins, codes, sign-up, password and key changes, and what you've changed,
   newest first. *Failures only* shows wrong passwords, refused logins and the like.
 - **Remove user**.
 
-*All activity*, below the list, shows everyone's, including attempts with addresses that have no
-account here. Activity is kept for 12 months unless you change it there. Each person sees their
-own on Account, and it's in their data download.
+**Activity** shows everyone's, including attempts with addresses that have no account here.
+Search by part of an email, IP address or detail, pick a kind of event (*Log in*, *Sign-up*,
+*Switched off*...), a range of dates (in the site's time zone) and *Failures only*, and
+**Download CSV** saves everything matching (every page). A person's window has the same search
+and download for them alone. Activity is kept for 12 months unless you change it there. Each
+person sees their own on Account, and it's in their data download.
 
 ## Finding your way around
 
@@ -140,10 +151,9 @@ AstrologyStudio is laid out like a desktop program, and the browser page itself 
 
 - **Title bar and menus** across the top, kept to what isn't a click away elsewhere: *File* (new
   chart, open a chart, add a shared chart, close the tab), *Chart* (on a chart: edit its details,
-  returns, the client sheet), *Tools* (Ephemeris, Settings, and Users for the owner), **My View**
-  (which goes straight to its page) and *Help* (keyboard shortcuts, getting started, about).
-  Settings is in tabs: Defaults, Calculation, ephemeralREST, and for the owner Business, Email,
-  New accounts and Site themes. On the
+  returns, the client sheet), *Tools* (Ephemeris, Settings), **My View** and,
+  for the owner, **Owner** (both go straight to their page) and *Help* (keyboard shortcuts,
+  getting started, about). Settings has your Defaults and Calculation. On the
   chart screen the Preset, Chart type and Layout pickers sit at the right, with the ☀/☾
   light/dark switch and your account menu (Account, Log out).
 - **Finding a chart**: the **Chart library** (its tab, always first, the logo, or Ctrl+K, which
@@ -536,7 +546,7 @@ then yours). Click one, or *Use*, to switch to it.
 - **Sharing**: *Export* saves a theme as a small `.theme.json` file; *Import theme…* adds one
   someone has sent you.
 - **For everyone** (owner only): *Share with everyone* on one of your themes makes a copy that every
-  account here can choose. Under Settings → Site themes, the owner sees the shared themes, can stop
+  account here can choose. Under Owner → Site themes, the owner sees the shared themes, can stop
   sharing one, and chooses the theme new accounts start with. People who have already chosen a
   theme keep theirs.
 
@@ -742,12 +752,12 @@ You, the owner, still see everything. Sign-up runs entirely on your site: one em
 link, people choose a password on your site, and they're in. Every email (confirmation, welcome,
 login codes, password resets) goes out through your email server with your designs. Nobody is
 sent to ephemeralREST's pages or gets its emails, so until all of this is set up the login page
-doesn't offer *Create an account*. **Settings → New accounts** lists what's still to do:
+doesn't offer *Create an account*. **Owner → New accounts** lists what's still to do:
 
 1. In ephemeralREST's admin, add your site (its domain) and allow email delivery for it. Save
-   the site key it shows under **Settings → ephemeralREST → Site key**.
-2. Set up email under **Settings → Email** and send a test message.
-3. Switch on **Send sign-up and login emails from this site** (Settings → Email).
+   the site key it shows under **Owner → ephemeralREST → Site key**.
+2. Set up email under **Owner → Email** and send a test message.
+3. Switch on **Send sign-up and login emails from this site** (Owner → Email).
 
 A backup holds the database and the secret key that encrypts everyone's stored ephemeralREST
 keys. Keep them together: without the secret key, everyone has to enter their key again.

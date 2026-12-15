@@ -2,7 +2,7 @@
  * AstrologyStudio ·
  * web/src/pages/EmailSettings.tsx
  *
- * Settings → Email (owner only):
+ * Owner → Email (owner only):
  *
  * the SMTP server everything in the app sends email through. The password is never shown
  * again once saved; leaving it blank keeps it. A test message checks the settings work.

@@ -2,7 +2,7 @@
  * AstrologyStudio ·
  * web/src/pages/EmailDesigns.tsx
  *
- * Settings → Email, below the SMTP settings (owner only):
+ * Owner → Email, below the SMTP settings (owner only):
  *
  * - "Send ephemeralREST's emails from this site": sign-up links, login codes, resets and key
  *   notices go out through this site's SMTP with these designs, once SMTP, the site key and

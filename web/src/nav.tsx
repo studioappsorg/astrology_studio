@@ -4,7 +4,7 @@
  *
  * The title bar across the top of the app:
  *
- * the logo, the menus (File, View, Chart, Tools, Help), the chart screen's pickers, the light/dark
+ * the logo, the menus (File, Chart, Tools, My View, Owner for the owner, Help), the chart screen's pickers, the light/dark
  * switch and your account. It also owns the keyboard shortcuts, so each one does exactly what its
  * menu command does.
  *
@@ -138,11 +138,12 @@ export function AppBar({ activeKey }: { activeKey: string | null }) {
       items: [
         ...(feature('ephemeris') ? [{ label: 'Ephemeris', run: go('/ephemeris') } as MenuItem] : []),
         { label: 'Settings', shortcut: `${MOD},`, run: go('/settings') },
-        ...(owner ? [{ label: 'Users', run: go('/users') } as MenuItem] : []),
       ],
     },
-    // Not a list: straight to the page.
+    // Not lists: straight to the page.
     { label: 'My View', run: go('/view'), current: path === '/view', items: [] },
+    // Running the site (people, activity, email, sign-up...): only the owner has it.
+    ...(owner ? [{ label: 'Owner', run: go('/owner'), current: path === '/owner', items: [] } as Menu] : []),
     {
       label: 'Help',
       items: [
