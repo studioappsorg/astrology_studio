@@ -31,7 +31,7 @@ def test_editing_previewing_and_testing_an_email(page: Page, monkeypatch: pytest
     page.api("PUT", "/email", GOOD)
     p = page.page
     try:
-        page.go("/settings?section=email")
+        page.go("/owner?section=email")
         expect(p.get_by_text("Send a test message, so we know email works.")).to_be_visible()
         p.get_by_role("button", name="Welcome: your account is ready").click()
         body = p.locator("#body-welcome")

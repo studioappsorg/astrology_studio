@@ -31,7 +31,7 @@ import { Together } from './Together';
 import { GettingStarted } from './GettingStarted';
 import { NotFound } from './NotFound';
 import { SettingsPage } from './Settings';
-import { Users } from './Users';
+import { OwnerPage } from './Owner';
 import { MyView } from './MyView';
 import { LayoutEditor } from './LayoutEditor';
 import { ThemeEditor } from './ThemeEditor';
@@ -75,7 +75,9 @@ export const ROUTES: Array<[string, (p: Params) => JSX.Element]> = [
   ['/view', () => <MyView />],
   ['/view/themes/:id', (p) => <ThemeEditor key={p.id} id={p.id!} />],
   ['/view/layouts/:id', (p) => <LayoutEditor key={p.id} id={p.id!} />],
-  ['/users', () => <Users />],
+  ['/owner', () => <OwnerPage />],
+  // Users moved into the Owner area.
+  ['/users', () => <Redirect to="/owner" />],
   ['/account', () => <Account />],
   // A reset link opened while logged in: change the password under Account instead.
   ['/reset-password', () => <Redirect to="/account?section=password" />],

@@ -61,7 +61,7 @@ def test_delivery_says_whats_missing(client: TestClient, owner: dict[str, str], 
     assert state["on"] is False and state["ready"] is False
     assert state["missing"] == [
         "Set up email (SMTP) above.",
-        "Save a site key first (Settings → ephemeralREST).",
+        "Save a site key first (Owner → ephemeralREST).",
     ]
     client.put("/api/v1/email", json=GOOD, headers=owner)
     assert (

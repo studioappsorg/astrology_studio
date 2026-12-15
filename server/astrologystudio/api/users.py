@@ -15,12 +15,14 @@ from __future__ import annotations
 
 import json
 import sqlite3
-from typing import Annotated, Any
+from collections.abc import Iterator
+from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Query, Request, Response
+from fastapi import APIRouter, Depends, Query, Request, Response
 from pydantic import EmailStr, Field
 
 from .. import accounts, audit, limits
+from ..csvout import download, like
 from ..db import now, transaction
 from ..deps import Db, OwnerPrincipal
 from ..errors import ProblemError, not_found
@@ -53,23 +55,134 @@ def _user(conn: sqlite3.Connection, user_id: str) -> sqlite3.Row:
     return row
 
 
-@router.get("", summary="List users")
-def list_users(conn: Db, _: OwnerPrincipal) -> dict[str, Any]:
-    rows = conn.execute("SELECT * FROM users ORDER BY created_at").fetchall()
-    return {"data": [_listed(r) for r in rows]}
+Status = Literal["all", "active", "off"]
+Sort = Literal["name", "email", "joined", "last_login"]
+SORTS = {"name": "lower(name)", "email": "email", "joined": "created_at", "last_login": "last_login_at"}
+
+
+def _people(q: str, status: Status, signs_in: str) -> tuple[str, list[Any]]:
+    """`q` matches part of a name or email."""
+    where: list[str] = []
+    args: list[Any] = []
+    if q.strip():
+        pattern = like(q.strip())
+        where.append("(lower(name) LIKE ? ESCAPE '\\' OR email LIKE ? ESCAPE '\\')")
+        args += [pattern, pattern]
+    if status == "active":
+        where.append("disabled_at IS NULL")
+    elif status == "off":
+        where.append("disabled_at IS NOT NULL")
+    if signs_in in ("password", "ephemeral"):
+        where.append("signs_in_with = ?")
+        args.append(signs_in)
+    return (" WHERE " + " AND ".join(where) if where else ""), args
+
+
+def _order(sort: Sort, desc: bool) -> str:
+    way = "DESC" if desc else "ASC"
+    # Never logged in sorts last either way round; the id keeps pages steady.
+    nulls = f"{SORTS[sort]} IS NULL, " if sort == "last_login" else ""
+    return f" ORDER BY {nulls}{SORTS[sort]} {way}, id"
+
+
+@router.get("", summary="List users: search, filter, sort, a page at a time")
+def list_users(
+    conn: Db,
+    _: OwnerPrincipal,
+    q: Annotated[str, Query(max_length=200)] = "",
+    status: Status = "all",
+    signs_in: Annotated[str, Query(max_length=20)] = "",
+    sort: Sort = "joined",
+    desc: bool = False,
+    limit: Annotated[int, Query(ge=1, le=500)] | None = None,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> dict[str, Any]:
+    """Without `limit`, everyone who matches."""
+    where, args = _people(q, status, signs_in)
+    total = conn.execute("SELECT COUNT(*) FROM users" + where, args).fetchone()[0]
+    sql = "SELECT * FROM users" + where + _order(sort, desc)
+    if limit is not None:
+        rows = conn.execute(sql + " LIMIT ? OFFSET ?", (*args, limit, offset))
+    else:
+        rows = conn.execute(sql, args)
+    return {"data": [_listed(r) for r in rows], "total": total}
+
+
+PEOPLE_HEAD = [
+    "Name", "Email", "Role", "Login", "Switched off at (UTC)", "Reason", "Logs in with", "Joined (UTC)",
+    "Last login (UTC)", "Limits", "Calls this hour", "Calls today", "Calls this week", "Calls this month",
+]  # fmt: skip
+
+
+@router.get("/export.csv", summary="Download people as CSV (the same search, filters and order as the list)")
+def export_users(
+    conn: Db,
+    _: OwnerPrincipal,
+    q: Annotated[str, Query(max_length=200)] = "",
+    status: Status = "all",
+    signs_in: Annotated[str, Query(max_length=20)] = "",
+    sort: Sort = "joined",
+    desc: bool = False,
+) -> Response:
+    where, args = _people(q, status, signs_in)
+    used = limits.used_now(conn)
+    own = {r["user_id"] for r in conn.execute("SELECT user_id FROM user_limits")}
+    found = conn.execute("SELECT * FROM users" + where + _order(sort, desc), args)
+
+    def rows() -> Iterator[list[Any]]:
+        while batch := found.fetchmany(500):
+            for r in batch:
+                calls = used.get(r["id"], {})
+                yield [
+                    r["name"],
+                    r["email"],
+                    "Owner" if r["is_owner"] else "",
+                    "Switched off" if r["disabled_at"] else "Allowed",
+                    r["disabled_at"] or "",
+                    r["disabled_reason"] or "",
+                    "ephemeralREST account" if r["signs_in_with"] == "ephemeral" else "Password here",
+                    r["created_at"],
+                    r["last_login_at"] or "",
+                    "None" if r["is_owner"] else ("Own" if r["id"] in own else "Site defaults"),
+                    *(calls.get(p, 0) for p in limits.PERIODS),
+                ]
+
+    return download("people", PEOPLE_HEAD, rows())
+
+
+def _activity_filters(
+    failures: bool = False,
+    q: Annotated[str, Query(max_length=200)] = "",
+    event: Annotated[str, Query(max_length=40)] = "",
+    since: Annotated[str, Query(max_length=10)] = "",
+    until: Annotated[str, Query(max_length=10)] = "",
+) -> dict[str, Any]:
+    """`q`: part of an email, IP address or detail; `since`/`until`: YYYY-MM-DD (both included)
+    in the site's time zone."""
+    return {"failures": failures, "q": q, "event": event, "since": since, "until": until}
+
+
+ActivityFilters = Annotated[dict[str, Any], Depends(_activity_filters)]
 
 
 @router.get("/activity", summary="Everyone's activity, newest first (with addresses that have no account)")
 def all_activity(
     conn: Db,
     _: OwnerPrincipal,
+    filters: ActivityFilters,
     before: int | None = None,
-    failures: bool = False,
-    limit: Annotated[int, Query(ge=1, le=200)] | None = None,
+    limit: Annotated[int, Query(ge=1, le=500)] | None = None,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> dict[str, Any]:
     return audit.page(
-        conn, user_id=None, before=before, failures=failures, every_user=True, limit=limit, offset=offset
+        conn, user_id=None, before=before, every_user=True, limit=limit, offset=offset, **filters
+    )
+
+
+@router.get("/activity/export.csv", summary="Download everyone's activity as CSV (the same filters)")
+def export_activity(conn: Db, _: OwnerPrincipal, filters: ActivityFilters) -> Response:
+    return download(
+        "activity", audit.CSV_HEAD, audit.csv_rows(conn, user_id=None, every_user=True, **filters)
     )
 
 
@@ -97,13 +210,20 @@ def user_activity(
     user_id: str,
     conn: Db,
     _: OwnerPrincipal,
+    filters: ActivityFilters,
     before: int | None = None,
-    failures: bool = False,
-    limit: Annotated[int, Query(ge=1, le=200)] | None = None,
+    limit: Annotated[int, Query(ge=1, le=500)] | None = None,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> dict[str, Any]:
     _user(conn, user_id)
-    return audit.page(conn, user_id=user_id, before=before, failures=failures, limit=limit, offset=offset)
+    return audit.page(conn, user_id=user_id, before=before, limit=limit, offset=offset, **filters)
+
+
+@router.get("/{user_id}/activity/export.csv", summary="Download one person's activity as CSV")
+def export_user_activity(user_id: str, conn: Db, _: OwnerPrincipal, filters: ActivityFilters) -> Response:
+    row = _user(conn, user_id)
+    rows = audit.csv_rows(conn, user_id=user_id, every_user=False, **filters)
+    return download("activity-" + row["id"], audit.CSV_HEAD, rows)
 
 
 class StatusChange(Strict):

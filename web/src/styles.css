@@ -792,7 +792,7 @@ a.btn--primary { color: var(--ui-on-accent, #fff); }
 .month-row td { background: var(--ui-surface-hover); font-weight: 700; font-size: 13px; }
 /* A screen that fills its pane without scrolling (Ephemeris, Your account): its last panel reaches
    down to 16px above the status bar, a pager at its foot. */
-.frame .content.content--fill { display: flex; flex-direction: column; padding-bottom: 16px; }
+.frame .content.content--fill, .frame .content:has(> .fill-page.owner) { display: flex; flex-direction: column; padding-bottom: 16px; }
 /* On a phone the screen scrolls as usual, each panel as tall as what's in it. */
 @media (max-width: 760px) {
   .frame .content.content--fill { display: block; }
@@ -1921,7 +1921,7 @@ kbd {
 /* ---- 1.16.0: a menu-bar name that goes straight to a page (My View) ---- */
 .menu__trigger--direct.is-current { color: var(--ui-accent-text); box-shadow: inset 0 -2px 0 var(--ui-accent); border-radius: 6px 6px 0 0; }
 
-/* ---- 1.17.0: Settings → Email ---- */
+/* ---- 1.17.0: Owner → Email ---- */
 .email-test { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--ui-border); }
 .email-test h3 { margin: 0 0 10px; font-size: 14px; }
 .email-test__row { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
@@ -2051,7 +2051,7 @@ kbd {
 .limits-grid { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
 .form--inline { margin-top: 16px; }
 
-/* Settings → Email: delivery and designs */
+/* Owner → Email: delivery and designs */
 .checklist { margin: 4px 0 8px; padding-left: 18px; color: var(--ui-muted); }
 .email-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .email-list > li { padding-top: 8px; }
@@ -2119,3 +2119,25 @@ kbd {
 @media (max-width: 640px) { .look__row { grid-template-columns: 1fr; } }
 /* Printing (the client sheet) is never scaled to the screen */
 @media print { body { zoom: 1 !important; } :root { --zoom: 1 !important; } }
+
+/* The owner's lists: search, filters and Download CSV above them */
+.activity__tools { width: 100%; margin-bottom: 0; align-items: center; }
+.activity__tools .segmented { align-self: center; }
+.activity__date { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ui-muted); }
+.activity__date input { padding: 6px 8px; border: 1px solid var(--ui-input-border); border-radius: 8px; background: var(--ui-surface); color: inherit; }
+.toolbar a.btn { text-decoration: none; }
+.people__tools { margin-bottom: 12px; align-items: center; }
+.table th.sortable button { all: unset; cursor: pointer; font: inherit; }
+.table th.sortable button:hover { color: var(--ui-text); }
+.table th.sortable[aria-sort] button::after { content: ' ▲'; font-size: 10px; }
+.table th.sortable[aria-sort="descending"] button::after { content: ' ▼'; }
+.pager input.pager__jump { width: 5.5em; padding: 4px 6px; }
+.owner__list > .pages, .owner__list .activity > .pages { flex: 1 0 auto; display: flex; flex-direction: column; }
+.owner__list .pages > .pager { margin-top: auto; padding-top: 12px; }
+.owner__list .activity { flex: 1 0 auto; display: flex; flex-direction: column; gap: 12px; }
+.owner__list .people__tools > a.btn { margin-left: auto; }
+.owner__list .activity__tools > a.btn { margin-left: auto; }
+.owner__list .form--inline { margin-top: 12px; flex-direction: row; flex-wrap: wrap; align-items: flex-start; gap: 12px; }
+.owner__list .form--inline .actions { padding-top: 26px; }
+.owner__list .form--inline .field { max-width: 260px; }
+@media (max-width: 760px) { .frame .content:has(> .fill-page.owner) { display: block; } }

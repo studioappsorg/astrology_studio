@@ -13,7 +13,7 @@
 
 import { useState } from 'preact/hooks';
 import { api, PERIODS, type ActivityEvent, type Limits, type Period, type Usage } from '../api';
-import { Field, formatDate } from '../ui';
+import { Field, formatDate, useDebounced } from '../ui';
 import { ServerPages } from './Pages';
 
 const EVENTS: Record<string, string> = {
@@ -65,17 +65,63 @@ const OUTCOMES: Record<string, string> = {
 export const PERIOD_LABELS: Record<Period, string> = { hour: 'Per hour', day: 'Per day', week: 'Per week', month: 'Per month' };
 const PERIOD_NOW: Record<Period, string> = { hour: 'this hour', day: 'today', week: 'this week', month: 'this month' };
 
-export function Activity({ path, everyone = false }: { path: string; everyone?: boolean }) {
+/** The activity log, a page at a time from the server, with search (part of an email, IP
+ * address or detail), a kind of event, dates, failures only, and a CSV download of whatever's
+ * showing (every page of it). */
+export function Activity({ path, everyone = false, compact = false, tools = true }: {
+  path: string; everyone?: boolean;
+  /** No "what" filter (a person's window). */
+  compact?: boolean;
+  /** Search, dates and download (the owner's lists); without them just All / Failures only. */
+  tools?: boolean;
+}) {
   const [failures, setFailures] = useState(false);
+  const [q, setQ] = useState('');
+  const [event, setEvent] = useState('');
+  const [since, setSince] = useState('');
+  const [until, setUntil] = useState('');
+  const search = useDebounced(q.trim(), 300);
+  const params = new URLSearchParams();
+  if (search) params.set('q', search);
+  if (event) params.set('event', event);
+  if (since) params.set('since', since);
+  if (until) params.set('until', until);
+  if (failures) params.set('failures', 'true');
+  const filters = params.toString();
   const load = (limit: number, offset: number) =>
-    api<{ data: ActivityEvent[]; total: number }>(`${path}?limit=${limit}&offset=${offset}${failures ? '&failures=true' : ''}`);
+    api<{ data: ActivityEvent[]; total: number }>(`${path}?limit=${limit}&offset=${offset}${filters ? `&${filters}` : ''}`);
+  const filtered = filters !== '';
+  const clear = () => { setQ(''); setEvent(''); setSince(''); setUntil(''); setFailures(false); };
   return (
     <div class="activity">
-      <div class="segmented" role="group" aria-label="Show">
-        <button type="button" aria-pressed={!failures} class={!failures ? 'is-active' : ''} onClick={() => setFailures(false)}>All</button>
-        <button type="button" aria-pressed={failures} class={failures ? 'is-active' : ''} onClick={() => setFailures(true)}>Failures only</button>
-      </div>
-      <ServerPages of={`${path}|${failures}`} load={load} row={47} head={42} empty={<p class="muted">Nothing yet.</p>}>
+      {!tools && (
+        <div class="segmented" role="group" aria-label="Show">
+          <button type="button" aria-pressed={!failures} class={!failures ? 'is-active' : ''} onClick={() => setFailures(false)}>All</button>
+          <button type="button" aria-pressed={failures} class={failures ? 'is-active' : ''} onClick={() => setFailures(true)}>Failures only</button>
+        </div>
+      )}
+      {tools && <div class="toolbar activity__tools">
+        <input class="search" type="search" value={q} onInput={(e) => setQ(e.currentTarget.value)}
+               placeholder={everyone ? 'Search email, IP address or detail' : 'Search IP address or detail'}
+               aria-label="Search activity" />
+        {!compact && (
+          <select value={event} onChange={(e) => setEvent(e.currentTarget.value)} aria-label="What">
+            <option value="">Everything</option>
+            {Object.entries(EVENTS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+          </select>
+        )}
+        <label class="activity__date">From <input type="date" value={since} max={until || undefined} onInput={(e) => setSince(e.currentTarget.value)} /></label>
+        <label class="activity__date">To <input type="date" value={until} min={since || undefined} onInput={(e) => setUntil(e.currentTarget.value)} /></label>
+        <div class="segmented" role="group" aria-label="Show">
+          <button type="button" aria-pressed={!failures} class={!failures ? 'is-active' : ''} onClick={() => setFailures(false)}>All</button>
+          <button type="button" aria-pressed={failures} class={failures ? 'is-active' : ''} onClick={() => setFailures(true)}>Failures only</button>
+        </div>
+        {filtered && <button type="button" class="link-button" onClick={clear}>Clear</button>}
+        <a class="btn" href={`/api/v1${path}/export.csv${filters ? `?${filters}` : ''}`} download
+           title={filtered ? 'Everything matching these filters, every page' : 'All of it, every page'}>Download CSV</a>
+      </div>}
+      <ServerPages of={`${path}|${filters}`} load={load} row={47} head={42}
+                   empty={<p class="muted">{filtered ? 'Nothing matches.' : 'Nothing yet.'}</p>}>
         {(events) => (
           <table class="table activity__table">
             <thead>

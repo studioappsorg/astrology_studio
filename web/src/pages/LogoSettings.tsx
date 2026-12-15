@@ -2,7 +2,7 @@
  * AstrologyStudio ·
  * web/src/pages/LogoSettings.tsx
  *
- * Settings → Business details and logo (owner only):
+ * Owner → Business details and logo (owner only):
  *
  * the business or contact details, as free text, and the logo. The logo goes in the bottom right of
  * saved chart images; both print in a box at the bottom right of client sheets. Large pictures are

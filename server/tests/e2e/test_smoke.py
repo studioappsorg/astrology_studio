@@ -416,7 +416,7 @@ def test_app_frame(page: Page) -> None:
     # Menus: only File, Chart, Tools and Help drop down; My View goes straight to its page.
     bar = p.get_by_role("menubar", name="Menu")
     names = [b.strip() for b in bar.locator(".menu__trigger").all_inner_texts()]
-    assert names == ["File", "Chart", "Tools", "My View", "Help"]
+    assert names == ["File", "Chart", "Tools", "My View", "Owner", "Help"]
     bar.get_by_role("button", name="Chart", exact=True).click()
     assert [i.strip() for i in p.get_by_role("menu").locator(".menu__label").all_inner_texts()] == [
         "Edit details…",
@@ -842,20 +842,26 @@ def test_status_bar_switch_in_my_view(page: Page) -> None:
 
 
 def test_settings_sections(page: Page) -> None:
-    """Settings shows one section at a time under tabs; the address names the section, so a reload
-    or a link (?section=email) opens on it."""
+    """Settings is your Defaults and Calculation; everything only the owner sets is in the Owner
+    area, one section at a time under tabs, and the address names the section, so a reload or a
+    link (?section=email, even an old /settings one) opens on it."""
     p = page.page
     page.go("/settings")
-    tabs = ["Defaults", "Calculation", "ephemeralREST", "Business", "Email", "New accounts", "Site themes"]
-    expect(p.get_by_role("tablist", name="Settings").get_by_role("tab")).to_have_text(tabs)
+    expect(p.get_by_role("tablist", name="Settings").get_by_role("tab")).to_have_text(
+        ["Defaults", "Calculation"]
+    )
     expect(p.get_by_label("Default house system")).to_be_visible()
+    page.go("/owner")
+    tabs = ["People", "Activity", "New accounts", "Email", "Business", "Site themes", "ephemeralREST"]
+    expect(p.get_by_role("tablist", name="Owner").get_by_role("tab")).to_have_text(tabs)
     expect(p.locator("#smtp-host")).to_have_count(0)
     p.get_by_role("tab", name="Email").click()
     expect(p.locator("#smtp-host")).to_be_visible()
-    assert p.url.endswith("/settings?section=email")
+    assert p.url.endswith("/owner?section=email")
     p.reload()
     expect(p.get_by_role("tab", name="Email")).to_have_attribute("aria-selected", "true")
     page.go("/settings?section=accounts")
+    p.wait_for_url("**/owner?section=accounts")
     expect(p.get_by_label("Allow new people to create accounts")).to_be_visible()
 
 
@@ -864,7 +870,7 @@ def test_email_settings(page: Page) -> None:
     a test message that can't be sent says why."""
     p = page.page
     page.api("DELETE", "/email")
-    page.go("/settings")
+    page.go("/owner")
     p.get_by_role("tab", name="Email").click()
     p.locator("#smtp-host").fill("localhost")
     p.locator("#smtp-security").select_option("none")
@@ -957,7 +963,7 @@ def test_logo_on_saved_pictures_and_sheets(page: Page, tmp_path: Any) -> None:
     p = page.page
     logo = tmp_path / "logo.png"
     logo.write_bytes(_png(160, 40, (180, 83, 47, 255)))
-    page.go("/settings?section=business")
+    page.go("/owner?section=business")
     expect(p.get_by_text("No logo yet")).to_be_visible()
     p.get_by_label("Logo file").set_input_files(str(logo))
     p.get_by_text("Saved. It will be on chart images").wait_for()
@@ -981,7 +987,7 @@ def test_logo_on_saved_pictures_and_sheets(page: Page, tmp_path: Any) -> None:
     expect(p.locator(".sheet__business .sheet__logo")).to_be_visible()
 
     # Business details print with the logo in the box at the bottom right of the sheet.
-    page.go("/settings?section=business")
+    page.go("/owner?section=business")
     p.get_by_label("Business details").fill("Starlight Astrology\n0400 000 000")
     p.get_by_role("button", name="Save details").click()
     p.get_by_text("Saved. Your details").wait_for()
@@ -990,7 +996,7 @@ def test_logo_on_saved_pictures_and_sheets(page: Page, tmp_path: Any) -> None:
     expect(p.locator(".sheet__business .sheet__details")).to_have_text("Starlight Astrology\n0400 000 000")
     expect(p.locator(".sheet__brand")).to_have_count(0)
 
-    page.go("/settings?section=business")
+    page.go("/owner?section=business")
     p.on("dialog", lambda d: d.accept())
     p.get_by_role("button", name="Remove").click()
     expect(p.get_by_text("No logo yet")).to_be_visible()

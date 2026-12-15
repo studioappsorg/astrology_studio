@@ -86,7 +86,7 @@ const SECTIONS: Record<string, string> = {
   '/view': 'My View',
   '/settings': 'Settings',
   '/account': 'Account',
-  '/users': 'Users',
+  '/owner': 'Owner',
   '/ephemeris': 'Ephemeris',
   '/start': 'Getting started',
 };
