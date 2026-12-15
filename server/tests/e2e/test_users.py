@@ -106,7 +106,8 @@ def test_every_owner_tab_fits_the_window(page: Page, section: str) -> None:
             page: main.scrollHeight - main.clientHeight,
             panels: cards.map((c) => c.scrollHeight - c.clientHeight),
             // Each column's last panel (one above another in a stack ends where the next starts).
-            bottoms: [...new Set(cards.filter((c) => !c.nextElementSibling || !c.parentElement.classList.contains('fill-stack'))
+            bottoms: [...new Set(cards
+              .filter((c) => !c.nextElementSibling || !c.parentElement.classList.contains('fill-stack'))
               .map((c) => Math.round(c.getBoundingClientRect().bottom)))],
             gap: document.querySelector('.status-bar').getBoundingClientRect().top
               - Math.max(...cards.map((c) => c.getBoundingClientRect().bottom)),
