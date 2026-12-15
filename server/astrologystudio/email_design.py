@@ -88,9 +88,9 @@ TEMPLATES: dict[str, Template] = {
             ("name", "site"),
             (),
             "Your {site} password",
-            "Hello {name},\n\nSomeone (probably you) asked to reset your password for {site}. Your account"
-            " signs in through ephemeralREST, so its password is changed there, not here.\n\nIf this wasn't"
-            " you, ignore this email.",
+            "Hello {name},\n\nSomeone (probably you) asked to reset your password for {site}. Your"
+            " password can't be reset from here just now: reply to this email and we'll help.\n\nIf this"
+            " wasn't you, ignore this email.",
         ),
         Template(
             "welcome",

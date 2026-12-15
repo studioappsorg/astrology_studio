@@ -94,10 +94,18 @@ def status(conn: Db, request: Request, as_session: SessionCookie = None) -> dict
     """Public. The web app calls this first to choose between the setup, login and main screens."""
     session = accounts.load_session(conn, as_session) if as_session else None
     open_ = accounts.registration_open(conn)
-    here = open_ and signup.links_ready(request, conn)
+    hosted = request.app.state.settings.hosted
+    if hosted:
+        # A hosted service never sends anyone to ephemeralREST: sign-up waits until it all runs here.
+        here = available = open_ and signup.branded_ready(request, conn)
+    else:
+        here = open_ and signup.links_ready(request, conn)
+        available = open_
     return {
         "setup_required": accounts.user_count(conn) == 0,
+        # The owner's setting; `signup_available` is whether the login page offers sign-up.
         "registration_open": open_,
+        "signup_available": available,
         # "here": the sign-up email links back to this site; "portal": to ephemeralREST's pages.
         "signup_flow": "here" if here else "portal",
         "hosted": request.app.state.settings.hosted,
@@ -261,6 +269,8 @@ def register(body: Register, request: Request, conn: Db) -> dict[str, Any]:
     which then email a link to set a password; after that, they log in here."""
     if not accounts.registration_open(conn):
         raise ProblemError(403, "registration-closed", "This install isn't taking new accounts", None)
+    if request.app.state.settings.hosted and not signup.branded_ready(request, conn):
+        raise signup.unavailable()
     _count_registration(request)
     email = normalise_email(body.email)
     data, here = signup.post_with_links(
@@ -388,6 +398,23 @@ def ephemeral_password(body: EphemeralPassword, request: Request, conn: Db) -> N
         email=normalise_email(str(who)) if who else "",
         detail="ephemeralREST",
     )
+
+
+@router.get("/signup-readiness", summary="What's still needed before people can sign up on this site")
+def signup_readiness(request: Request, conn: Db, _: OwnerPrincipal) -> dict[str, Any]:
+    """For the owner's New accounts card. `ready`: sign-up runs entirely on this site (its links,
+    its email server, its designs). On a hosted install nobody can sign up until it is."""
+    from .email_design import delivery_state
+
+    missing: list[str] = []
+    links_ok, why = signup.links_state(request, conn)
+    if not links_ok:
+        missing.append(why)
+    state = delivery_state(request, conn)
+    missing += [m for m in state["missing"] if not (m.startswith("Save a site key") and not links_ok)]
+    if state["ready"] and not state["on"]:
+        missing.append("Switch on “Send sign-up and login emails from this site” under Email.")
+    return {"hosted": request.app.state.settings.hosted, "ready": not missing, "missing": missing}
 
 
 @router.put("/registration", summary="Let new people create accounts, or not")

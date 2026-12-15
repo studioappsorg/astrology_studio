@@ -193,7 +193,7 @@ def _ephemeral_side(request: Request, conn: Db) -> tuple[dict[str, Any] | None, 
         return None, f"ephemeralREST: {problem.title}."
 
 
-def _delivery_state(request: Request, conn: Db) -> dict[str, Any]:
+def delivery_state(request: Request, conn: Db) -> dict[str, Any]:
     missing: list[str] = []
     if not mail.configured(conn):
         missing.append("Set up email (SMTP) above.")
@@ -215,7 +215,7 @@ def _delivery_state(request: Request, conn: Db) -> dict[str, Any]:
 
 @router.get("/delivery", summary="Whether ephemeralREST's emails are sent from this site")
 def get_delivery(request: Request, conn: Db, _: OwnerPrincipal) -> dict[str, Any]:
-    return _delivery_state(request, conn)
+    return delivery_state(request, conn)
 
 
 class DeliveryChange(Strict):
@@ -226,10 +226,11 @@ class DeliveryChange(Strict):
 def put_delivery(body: DeliveryChange, request: Request, conn: Db, _: OwnerPrincipal) -> dict[str, Any]:
     """On: sign-up links, login codes, password resets and key notices for accounts made through
     this site come here to send, with your designs. Off: ephemeralREST sends its own."""
-    state = _delivery_state(request, conn)
+    state = delivery_state(request, conn)
     if body.on and not state["ready"]:
         raise ProblemError(409, "delivery-not-ready", "Not ready yet", " ".join(state["missing"]))
     mode: Literal["self", "ephemeral"] = "self" if body.on else "ephemeral"
     with signup.client(request, conn) as eph:
         eph.put("/keys/self/email-delivery", {"mode": mode})
-    return _delivery_state(request, conn)
+    signup.forget_features(request)  # sign-up on a hosted install waits for this
+    return delivery_state(request, conn)

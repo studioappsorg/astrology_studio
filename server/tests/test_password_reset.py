@@ -114,4 +114,8 @@ def test_ephemeral_accounts_are_told_where(
     db.commit()
     client.post("/api/v1/auth/password-reset", json={"email": ANN["email"]})
     body = FakeSMTP.sent[-1].get_body(("plain",)).get_content()
-    assert "ephemeralREST" in body and "reset-password?token=" not in body
+    assert (
+        "can't be reset from here" in body
+        and "ephemeralREST" not in body
+        and "reset-password?token=" not in body
+    )

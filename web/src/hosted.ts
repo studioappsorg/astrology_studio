@@ -24,6 +24,15 @@ export function setOwner(value: boolean): void {
   owner = value;
 }
 
+let signupHere = false;
+
+export function setSignupHere(value: boolean): void {
+  signupHere = value;
+}
+
+/** Whether sign-up and login pages leave ephemeralREST out: a hosted service, or sign-up that runs on this site. */
+export const ownSignup = (): boolean => hosted || signupHere;
+
 /** Whether this install is a hosted service. */
 export const isHosted = (): boolean => hosted;
 

@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.39.0
+
+- **Sign-up never leaves a hosted service.** With `ASTROLOGYSTUDIO_HOSTED=1`, people sign up
+  entirely on your site: one email from you, choose a password here, and they're in. Every email
+  goes out through your email server with your designs, and nobody sees ephemeralREST's pages or
+  emails. Until that's set up (site key, email, and sending sign-up and login emails from this
+  site), the login page doesn't offer *Create an account*, and there's no falling back to
+  ephemeralREST's sign-up.
+- **Settings → New accounts** lists what's still needed for sign-up to run entirely on your site,
+  with *Check again*.
+- The sign-up page no longer mentions ephemeralREST whenever sign-up runs on this site.
+- The "password kept elsewhere" email no longer names ephemeralREST.
+
 ## 1.38.0
 
 - **No more lines between rows.** The faint dividers between entries are gone from the Positions

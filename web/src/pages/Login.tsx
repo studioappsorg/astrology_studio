@@ -2,7 +2,8 @@
  * AstrologyStudio ·
  * web/src/pages/Login.tsx
  *
- * Logging in, and creating an account through ephemeralREST when the owner allows it.
+ * Logging in, and creating an account through ephemeralREST when the owner allows it. A hosted
+ * install offers sign-up only once it runs entirely on this site, so nobody sees ephemeralREST.
  *
  * Accounts made here live in ephemeralREST. When the owner has saved a site key, its emails
  * link back to this site: /auth/verify?t=… confirms the address and sets the password in one
@@ -19,7 +20,7 @@ import { useState } from 'preact/hooks';
 import { api, ApiError, type Session, type SignupSent } from '../api';
 import { Brand } from '../nav';
 import { Button, Checkbox, Field, Notice, useLoad, useSubmit } from '../ui';
-import { isHosted } from '../hosted';
+import { ownSignup } from '../hosted';
 
 type Step =
   | { kind: 'login' } | { kind: 'code'; email: string } | { kind: 'register' } | { kind: 'registered'; sent: SignupSent }
@@ -154,14 +155,14 @@ function RegisterForm({ onDone, onBack }: { onDone: (sent: SignupSent) => void; 
     <form class="card auth__card" onSubmit={onSubmit}>
       <Brand />
       <h1>Create an account</h1>
-      <p class="muted">{isHosted()
+      <p class="muted">{ownSignup()
         ? 'We\'ll email you a link to confirm your address, then one to choose your password.'
         : 'Your account is made with ephemeralREST, which does AstrologyStudio\'s calculations. It works in other apps that use ephemeralREST too.'}</p>
       {error && <Notice tone="error">{error}</Notice>}
       <Field label="Name" value={name} onValue={setName} autoComplete="name" required />
       <Field label="Email" type="email" value={email} onValue={setEmail} autoComplete="email" required />
       <Button type="submit" variant="primary" busy={busy}>Create account</Button>
-      <p class="auth__switch">{isHosted() ? 'Already have an account?' : 'Already have an account, here or with ephemeralREST?'} <button type="button" class="link-button" onClick={onBack}>Log in</button></p>
+      <p class="auth__switch">{ownSignup() ? 'Already have an account?' : 'Already have an account, here or with ephemeralREST?'} <button type="button" class="link-button" onClick={onBack}>Log in</button></p>
       <p class="muted small">Used AstrologyStudio on another site? Log in with the same email and password instead.</p>
     </form>
   );
@@ -185,13 +186,12 @@ function Registered({ sent, onBack }: { sent: SignupSent; onBack: () => void }) 
       <Brand />
       <h1>Nearly there</h1>
       <ol class="auth__steps">
-        <li><strong>Verify your email.</strong> {isHosted() ? 'We\'ve' : 'ephemeralREST has'} sent a link to <strong>{email}</strong>. Click it.</li>
-        <li><strong>Set a password.</strong> A second email follows with a link to choose your password.{isHosted()
-          ? ' A third email has an API key: you don\'t need it, it\'s saved with your account.'
-          : ' Once it\'s set, a third email brings your API key: keep it somewhere safe (AstrologyStudio saves it for you).'}</li>
+        <li><strong>Verify your email.</strong> ephemeralREST has sent a link to <strong>{email}</strong>. Click it.</li>
+        <li><strong>Set a password.</strong> A second email follows with a link to choose your password.
+          Once it's set, a third email brings your API key: keep it somewhere safe (AstrologyStudio saves it for you).</li>
         <li><strong>Log in here</strong> with that email and password. We'll email you a code to finish, and your account is ready.</li>
       </ol>
-      <p class="muted small">No email? Check your spam folder. If that address already has an {isHosted() ? '' : 'ephemeralREST '}account, no email is sent: just log in.</p>
+      <p class="muted small">No email? Check your spam folder. If that address already has an ephemeralREST account, no email is sent: just log in.</p>
       <Button variant="primary" onClick={onBack}>Go to log in</Button>
     </div>
   );

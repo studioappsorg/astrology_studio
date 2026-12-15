@@ -304,3 +304,74 @@ def test_the_email_logo(client: TestClient, owner: dict[str, str]) -> None:
     client.put("/api/v1/email", json=GOOD, headers=owner)
     client.post("/api/v1/email/test", json={}, headers=owner)
     assert 'src="http://localhost:8080/api/v1/email/logo"' in _html()
+
+
+# ---------------------------------------------------------------------------
+# A hosted service: sign-up only once it runs entirely on this site
+
+
+@pytest.fixture
+def hosted(tmp_path, fake: FakeEphemeral):  # type: ignore[no-untyped-def]
+    from astrologystudio.app import create_app
+
+    app = create_app(
+        Settings(data_dir=tmp_path / "hosted", ephemeral_url="http://ephemeral.test", hosted=True)
+    )
+    app.state.ephemeral_transport = fake.transport
+    with TestClient(app) as test_client:
+        yield test_client
+
+
+def test_hosted_sign_up_waits_until_it_all_runs_here(hosted: TestClient, fake: FakeEphemeral) -> None:
+    from .conftest import sign_up
+
+    owner = sign_up(hosted)
+    hosted.put("/api/v1/auth/registration", json={"open": True}, headers=owner)
+    readiness = hosted.get("/api/v1/auth/signup-readiness", headers=owner).json()
+    assert readiness["hosted"] and not readiness["ready"]
+    assert any("site key" in m for m in readiness["missing"])
+    assert any("SMTP" in m for m in readiness["missing"])
+    status = hosted.get("/api/v1/auth/status").json()
+    assert status["registration_open"] and not status["signup_available"]
+
+    _ready(hosted, owner, fake)
+    readiness = hosted.get("/api/v1/auth/signup-readiness", headers=owner).json()
+    assert readiness["missing"] == ["Switch on “Send sign-up and login emails from this site” under Email."]
+    hosted.post("/api/v1/auth/logout", headers=owner)
+    outbox = len(fake.outbox)
+    refused = hosted.post("/api/v1/auth/register", json={"name": "New", "email": NEW})
+    assert refused.status_code == 503 and len(fake.outbox) == outbox, "nobody is sent to ephemeralREST"
+
+    owner = {
+        "X-CSRF-Token": hosted.post(
+            "/api/v1/auth/login", json={"email": "owner@example.com", "password": "correct horse battery"}
+        ).json()["csrf_token"]
+    }
+    hosted.put("/api/v1/email/delivery", json={"on": True}, headers=owner)
+    assert hosted.get("/api/v1/auth/signup-readiness", headers=owner).json() == {
+        "hosted": True,
+        "ready": True,
+        "missing": [],
+    }
+    hosted.post("/api/v1/auth/logout", headers=owner)
+    status = hosted.get("/api/v1/auth/status").json()
+    assert status["signup_available"] and status["signup_flow"] == "here"
+    sent = len(FakeSMTP.sent)
+    assert hosted.post("/api/v1/auth/register", json={"name": "New", "email": NEW}).json()["flow"] == "here"
+    assert len(fake.outbox) == outbox and len(FakeSMTP.sent) == sent + 1
+    assert "ephemeralREST" not in _plain()
+
+
+def test_hosted_never_falls_back_to_the_portal(hosted: TestClient, fake: FakeEphemeral) -> None:
+    from .conftest import sign_up
+
+    owner = sign_up(hosted)
+    _ready(hosted, owner, fake)
+    hosted.put("/api/v1/email/delivery", json={"on": True}, headers=owner)
+    hosted.put("/api/v1/auth/registration", json={"open": True}, headers=owner)
+    fake.domain_keys[SITE_KEY]["origins"] = []  # removed in ephemeralREST after all
+    hosted.post("/api/v1/auth/logout", headers=owner)
+    outbox = len(fake.outbox)
+    response = hosted.post("/api/v1/auth/register", json={"name": "New", "email": NEW})
+    assert response.status_code == 503 and len(fake.outbox) == outbox
+    assert all("links" in body for body in fake.bodies if isinstance(body, dict) and body.get("email") == NEW)

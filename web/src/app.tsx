@@ -24,7 +24,7 @@ import { SessionContext } from './session';
 import { describe, Notice } from './ui';
 import { AppearanceProvider } from './appearance';
 import { ViewProvider } from './view';
-import { setHosted, setOwner } from './hosted';
+import { setHosted, setOwner, setSignupHere } from './hosted';
 import { resetCharts } from './frame/store';
 import { resetViews } from './views';
 import { resetDefaults } from './defaults';
@@ -64,7 +64,7 @@ export function App() {
     setCsrfToken(null);
     // Ask again whether new accounts are allowed; the owner may have changed it.
     api<AuthStatus>('/auth/status')
-      .then((status) => { setHosted(status.hosted ?? false); setState({ kind: 'login', registrationOpen: status.registration_open, passwordReset: !!status.password_reset }); })
+      .then((status) => { setHosted(status.hosted ?? false); setSignupHere(status.signup_flow === 'here'); setState({ kind: 'login', registrationOpen: status.signup_available ?? status.registration_open, passwordReset: !!status.password_reset }); })
       .catch(() => setState({ kind: 'login', registrationOpen: false, passwordReset: false }));
   }, []);
 
@@ -72,14 +72,14 @@ export function App() {
     onSessionEnded(signedOut);
     api<AuthStatus>('/auth/status')
       .then((status) => {
-        setHosted(status.hosted ?? false);
+        setHosted(status.hosted ?? false); setSignupHere(status.signup_flow === 'here');
         if (status.setup_required) setState({ kind: 'setup' });
         // An emailed link opens its page even in a browser that's logged in (an owner finishing
         // "I don't have a key", say).
         else if (['/auth/verify', '/auth/set-password'].includes(location.pathname) && location.search) {
-          setState({ kind: 'login', registrationOpen: status.registration_open, passwordReset: !!status.password_reset });
+          setState({ kind: 'login', registrationOpen: status.signup_available ?? status.registration_open, passwordReset: !!status.password_reset });
         } else if (status.user) signedIn(status.user);
-        else setState({ kind: 'login', registrationOpen: status.registration_open, passwordReset: !!status.password_reset });
+        else setState({ kind: 'login', registrationOpen: status.signup_available ?? status.registration_open, passwordReset: !!status.password_reset });
       })
       .catch((error: unknown) => setState({ kind: 'error', message: describe(error) }));
   }, [signedIn, signedOut]);

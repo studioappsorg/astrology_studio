@@ -64,7 +64,7 @@ export function EmailDelivery() {
   };
   return (
     <section class="card form-card card--span">
-      <h2>Send ephemeralREST's emails from this site</h2>
+      <h2>Send sign-up and login emails from this site</h2>
       <p class="muted">
         Sign-up links, login codes, password resets and key notices for accounts made on this site go out through
         your email server above, with your designs below, instead of from ephemeralREST. People with accounts made
