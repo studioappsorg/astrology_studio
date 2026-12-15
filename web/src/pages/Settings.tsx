@@ -218,31 +218,46 @@ export function ConnectionForm({ current, onSaved }: { current: Connection; onSa
   );
 }
 
-/** Whether new people can create their own accounts (through ephemeralREST) from the login page. */
+/** Whether new people can create their own accounts from the login page, and what's still needed
+ * for sign-up to run entirely on this site. */
 function Registration() {
   const [status, reload] = useLoad(() => api<AuthStatus>('/auth/status'));
+  const [readiness, recheck] = useLoad(() => api<{ hosted: boolean; ready: boolean; missing: string[] }>('/auth/signup-readiness'));
   const [error, setError] = useState<string | null>(null);
   const change = (open: boolean) => {
     setError(null);
     api('/auth/registration', 'PUT', { open }).then(reload).catch((e: unknown) => setError(describe(e)));
   };
+  const hosted = readiness.state === 'ready' && readiness.data.hosted;
   return (
     <section class="card form-card">
       <h2>New accounts</h2>
       <p class="muted">
         Let people create their own accounts from the login page. Each account is made with ephemeralREST.
-        With a site key (in the ephemeralREST section) it all happens on this site: one emailed link, choose a
-        password, done. Without one, they verify their email and set a password on ephemeralREST's site, then log in
-        here with an emailed code.
+        With a site key, this site's email and email delivery set up, it all happens here: one emailed link from
+        this site, choose a password, done, and every email carries your designs.
+        {hosted
+          ? ' This is a hosted service, so nobody is sent to ephemeralREST: sign-up waits until that\'s all set up.'
+          : ' Without them, people verify their email and set a password on ephemeralREST\'s site and get its emails.'}
       </p>
       {error && <Notice tone="error">{error}</Notice>}
       <Loading result={status}>
         {() => status.state === 'ready' && (
           <>
             <Checkbox label="Allow new people to create accounts" checked={status.data.registration_open} onChecked={change} />
-            {status.data.registration_open && (
-              <p class="muted small">Sign-up emails link to {status.data.signup_flow === 'here' ? 'this site' : "ephemeralREST's site"}.</p>
-            )}
+            {readiness.state === 'ready' && (readiness.data.ready
+              ? <p class="muted small">Sign-up runs entirely on this site.</p>
+              : (
+                <>
+                  <p class="muted small">
+                    {hosted && status.data.registration_open
+                      ? 'Nobody can sign up yet. Still to do:'
+                      : 'For sign-up to run entirely on this site, still to do:'}
+                  </p>
+                  <ul class="checklist">{readiness.data.missing.map((m) => <li key={m}>{m}</li>)}</ul>
+                  <div class="actions"><Button onClick={() => { recheck(); reload(); }}>Check again</Button></div>
+                </>
+              ))}
           </>
         )}
       </Loading>

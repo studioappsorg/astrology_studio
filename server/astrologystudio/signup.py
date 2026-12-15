@@ -13,6 +13,11 @@ portal flow carries on as before.
 
 What ephemeralREST can do is read from its /health (`registration`), kept for a few minutes.
 
+A **hosted** install (ASTROLOGYSTUDIO_HOSTED) never sends anyone to ephemeralREST: people can sign
+up only once everything runs through this site (`branded_ready`): the site key for this address,
+this site's email set up, and ephemeralREST handing its emails back for this site to send. Until
+then the login page has no "Create an account", and the owner's Settings say what's missing.
+
 A key arriving for someone who already has one (pasted, from logging in with an ephemeralREST
 account, or from a finished sign-up) replaces it through `adopt`, which first checks whether
 charts in the old key's list would drop out of sight, and asks.
@@ -33,7 +38,7 @@ from urllib.parse import urlsplit
 
 from fastapi import Request
 
-from . import secretbox
+from . import mail, secretbox
 from .charts import account_list
 from .config import Settings
 from .db import now
@@ -41,6 +46,14 @@ from .ephemeral import Ephemeral, configured_url
 from .errors import ProblemError
 
 SITE_KEY_SETTING = "site_key"
+
+
+def unavailable() -> ProblemError:
+    return ProblemError(
+        503, "signup-unavailable", "Sign-ups aren't open yet", "Try again later, or ask the site's owner."
+    )
+
+
 FEATURES_TTL = 300.0
 KEY_REQUEST_LIFETIME = timedelta(hours=48)
 LOCAL_HOSTS = ("localhost", "127.0.0.1")
@@ -148,6 +161,40 @@ def links_ready(request: Request, conn: sqlite3.Connection) -> bool:
     return bool(features(request, conn).get("registration", {}).get("app_links"))
 
 
+def delivery_on(request: Request, conn: sqlite3.Connection) -> bool:
+    """Whether ephemeralREST hands this site's sign-up emails back for it to send (the site key's
+    email delivery is "self"), kept for five minutes like the /health flags."""
+    settings: Settings = request.app.state.settings
+    url = configured_url(conn, settings)
+    if not url or site_key(conn, settings) is None:
+        return False
+    if not features(request, conn).get("registration", {}).get("email_delivery"):
+        return False
+    kept: dict[str, tuple[float, dict[str, Any]]] = request.app.state.ephemeral_features
+    found = kept.get(f"delivery:{url}")
+    if found and found[0] > time.monotonic():
+        return bool(found[1].get("on"))
+    try:
+        with client(request, conn) as eph:
+            side = eph.get("/keys/self/email-delivery")
+    except ProblemError:
+        return False
+    on = isinstance(side, dict) and side.get("mode") == "self"
+    kept[f"delivery:{url}"] = (time.monotonic() + FEATURES_TTL, {"on": on})
+    return on
+
+
+def branded_ready(request: Request, conn: sqlite3.Connection) -> bool:
+    """Whether signing up happens entirely on this site: its links, its email server and its
+    designs, with nothing from ephemeralREST."""
+    return links_ready(request, conn) and mail.configured(conn) and delivery_on(request, conn)
+
+
+def hosted(request: Request) -> bool:
+    settings: Settings = request.app.state.settings
+    return settings.hosted
+
+
 def links_state(request: Request, conn: sqlite3.Connection) -> tuple[bool, str]:
     """(links come here?, why not) for the owner's Settings card."""
     settings: Settings = request.app.state.settings
@@ -181,7 +228,8 @@ def post_with_links(
 ) -> tuple[Any, bool]:
     """POST /register or /password/forgot with this site's links when they can be used. If
     ephemeralREST turns the links down (the origin isn't registered after all), it's sent again
-    without them, so the portal flow still works. Returns (answer, links used?)."""
+    without them, so the portal flow still works, except on a hosted install, which never sends
+    people to ephemeralREST. Returns (answer, links used?)."""
     settings: Settings = request.app.state.settings
     if links_ready(request, conn):
         everything = links(settings)
@@ -191,6 +239,10 @@ def post_with_links(
         except ProblemError as problem:
             if problem.detail not in ("link-not-allowed", "link-needs-domain-key") and problem.status != 424:
                 raise
+            if hosted(request):
+                raise unavailable() from None
+    if hosted(request):
+        raise unavailable()
     with client(request, conn, with_site_key=False) as eph:
         return eph.post(path, body), False
 

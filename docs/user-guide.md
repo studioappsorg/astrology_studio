@@ -738,8 +738,16 @@ restart`) when you run AstrologyStudio for the public. People who sign up never 
 - There's no key or connection to set up; their key is saved when they first log in.
 - Messages that would name it say "the chart service" instead.
 
-You, the owner, still see everything. The verification and password emails, and the page where
-people choose a password, come from ephemeralREST itself, so give them your service's name there.
+You, the owner, still see everything. Sign-up runs entirely on your site: one email from you with a
+link, people choose a password on your site, and they're in. Every email (confirmation, welcome,
+login codes, password resets) goes out through your email server with your designs. Nobody is
+sent to ephemeralREST's pages or gets its emails, so until all of this is set up the login page
+doesn't offer *Create an account*. **Settings → New accounts** lists what's still to do:
+
+1. In ephemeralREST's admin, add your site (its domain) and allow email delivery for it. Save
+   the site key it shows under **Settings → ephemeralREST → Site key**.
+2. Set up email under **Settings → Email** and send a test message.
+3. Switch on **Send sign-up and login emails from this site** (Settings → Email).
 
 A backup holds the database and the secret key that encrypts everyone's stored ephemeralREST
 keys. Keep them together: without the secret key, everyone has to enter their key again.
