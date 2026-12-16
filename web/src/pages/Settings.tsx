@@ -2,8 +2,8 @@
  * AstrologyStudio ·
  * web/src/pages/Settings.tsx
  *
- * Settings: your Defaults and Calculation (profiles). ?section=calculation opens on one. What only
- * the owner sets (ephemeralREST, business, email, new accounts, site themes) is in the Owner area.
+ * Settings: your Defaults and Calculation (profiles), set out like My View: tabs, then panels side
+ * by side that fill the window. ?section=calculation opens on one. What only the owner sets (ephemeralREST, business, email, new accounts, site themes) is in the Owner area.
  *
  * Copyright (c) 2026 Gavin Melhuish
  * MIT License; see LICENSE in the project root.
@@ -49,29 +49,31 @@ export function SettingsPage() {
     history.replaceState(null, '', url.pathname + url.search);
   };
   if (moved) return null;
+  // Set out like My View: tabs, then panels side by side that end level above the status bar.
   return (
-    <>
-      <PageHeader title="Settings" />
-      <div class="tabs" role="tablist" aria-label="Settings">
+    <div class="fill-page settings-page">
+      <PageHeader title="Settings" intro="Where new charts start, and how charts are worked out." />
+      <nav class="tabs" role="tablist" aria-label="Settings">
         {SECTIONS.map(([key, label]) => (
           <button key={key} type="button" role="tab" aria-selected={section === key} class={section === key ? 'is-active' : ''}
                   onClick={() => choose(key)}>{label}</button>
         ))}
-      </div>
-      <div class="settings-section" role="tabpanel" aria-label={SECTIONS.find(([key]) => key === section)?.[1]}>
-        {section === 'defaults' && (
-          <>
-            <DefaultsCard />
-            <section class="card form-card">
-              <h2>My View</h2>
-              <p class="muted">Which features, bodies and points you see, your theme, and how charts and dials are drawn.</p>
-              <div class="actions"><Link href="/view" class="btn">Open My View</Link></div>
-            </section>
-          </>
-        )}
-        {section === 'calculation' && <Profiles />}
-      </div>
-    </>
+      </nav>
+      {section === 'defaults' && (
+        <div class="fill-row fill-row--settings" role="tabpanel" aria-label="Defaults">
+          <DefaultsCard />
+          <section class="card">
+            <h2>My View</h2>
+            <p class="muted small">Which features, bodies and points you see, your theme, your aspects and their colours, and how charts and dials are drawn, are all in My View.</p>
+            <div class="actions"><Link href="/view" class="btn">Open My View</Link></div>
+            <h2 class="settings-page__subhead">Calculation</h2>
+            <p class="muted small">House system, zodiac (tropical or sidereal, and the ayanamsa), orbs and the Part of Fortune belong to a calculation profile, in the Calculation tab.</p>
+            <div class="actions"><button type="button" class="btn" onClick={() => choose('calculation')}>Open Calculation</button></div>
+          </section>
+        </div>
+      )}
+      {section === 'calculation' && <Profiles />}
+    </div>
   );
 }
 
@@ -93,7 +95,7 @@ function DefaultsCard() {
   });
   const systems = calc.state === 'ready' ? calc.data.house_systems : [];
   return (
-    <section class="card form-card">
+    <section class="card">
       <h2>Defaults</h2>
       <form class="form" onSubmit={onSubmit}>
         {error && <Notice tone="error">{error}</Notice>}

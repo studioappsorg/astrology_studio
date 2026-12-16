@@ -44,7 +44,7 @@ type Params = Record<string, string>;
 const WIDE = /^\/view$|^\/view\/(themes|layouts)\/[^/]+$|^\/ephemeris$|^\/charts\/[^/]+\/(events|sheet)$/;
 /** Screens with a chart or dial: one panel on the left and the chart filling the rest. */
 /** Screens that fill the pane without scrolling. */
-const FILL = /^\/ephemeris$|^\/account$|^\/view$/;
+const FILL = /^\/ephemeris$|^\/account$|^\/view$|^\/settings$/;
 const WORKSPACE = /^\/charts\/(?!new$)[^/]+(\/(with|returns|edit))?$/;
 
 /** A chart's screen, with the Edit dialog over it at /charts/{id}/edit (the same tree either

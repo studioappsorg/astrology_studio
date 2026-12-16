@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.43.0
+
+- **Settings is set out like My View.** Tabs, then panels side by side that fill the window and
+  end level above the status bar, the same sizes as My View's, with nothing to scroll.
+  - *Defaults*: your default house system and place, with My View and Calculation beside them.
+  - *Calculation*: three panels, the profiles, the profile picked (the one in use to start with:
+    name, house system, zodiac and ayanamsa, transit orb and Part of Fortune) and its aspects and
+    orbs. Click a profile to open it; *Use* and *Remove* are on the one picked, and *Add a profile*
+    copies it.
+- On a phone, aspect tables (Settings and My View) keep their on/off, orb and colour columns,
+  scrolling sideways if they need to.
+
 ## 1.42.0
 
 - **Made for phones.** On a phone (760px wide or narrower) AstrologyStudio has a phone's own

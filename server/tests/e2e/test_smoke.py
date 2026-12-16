@@ -1490,3 +1490,31 @@ def test_my_view_fits_the_screen(page: Page) -> None:
         for pid in made:
             page.api("DELETE", f"/preferences/presets/{pid}")
     assert not page.errors
+
+
+def test_settings_panels_fill_the_window_like_my_view(page: Page) -> None:
+    """Settings is set out like My View: panels side by side, as tall as the window and ending
+    level, nothing scrolling; Calculation is the profiles, the one picked, and its aspects."""
+    p = page.page
+
+    def bottoms(selector: str) -> list[float]:
+        return p.locator(selector).evaluate_all(
+            "els => els.map(e => Math.round(e.getBoundingClientRect().bottom))"
+        )
+
+    page.go("/view")
+    my_view = bottoms(".fill-row > .card")
+    page.go("/settings")
+    defaults = bottoms(".fill-row--settings > .card")
+    assert len(defaults) == 2 and len(set(defaults)) == 1
+    assert defaults[0] == my_view[0]  # the same bottom edge as My View's panels
+    assert p.evaluate("(c => c.scrollHeight <= c.clientHeight)(document.querySelector('.content'))")
+
+    p.get_by_role("tab", name="Calculation").click()
+    panels = p.locator(".fill-row--profiles > .card")
+    expect(panels).to_have_count(3)
+    assert len(set(bottoms(".fill-row--profiles > .card"))) == 1
+    # The profile in use is open to start with; its zodiac (and ayanamsa) are right there.
+    expect(panels.nth(1).get_by_role("heading", level=2)).to_have_text("Standard")
+    expect(panels.nth(1).get_by_label("Zodiac")).to_be_visible()
+    expect(panels.nth(2).get_by_label("Trine orb")).to_be_visible()
