@@ -15,6 +15,8 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+import mimetypes
+
 from fastapi import APIRouter, Request
 from fastapi.responses import FileResponse, HTMLResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -23,6 +25,8 @@ from .config import Settings
 
 router = APIRouter(include_in_schema=False)
 _RESERVED = ("api/",)
+# The installed app's manifest (Python 3.12 doesn't know the extension).
+mimetypes.add_type("application/manifest+json", ".webmanifest")
 
 _NOT_BUILT = """<!doctype html><meta charset="utf-8"><title>AstrologyStudio</title>
 <p style="font:16px system-ui;margin:3em">The AstrologyStudio API is running,

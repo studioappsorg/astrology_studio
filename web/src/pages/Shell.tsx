@@ -36,6 +36,7 @@ import { MyView } from './MyView';
 import { LayoutEditor } from './LayoutEditor';
 import { ThemeEditor } from './ThemeEditor';
 import { setPref } from '../prefs';
+import { usePhone } from '../frame/phone';
 
 type Params = Record<string, string>;
 
@@ -90,7 +91,9 @@ function Redirect({ to }: { to: string }) {
 
 export function Shell() {
   const rawPath = usePath();
-  const [statusBar] = useStatusBar();
+  const [statusBarOn] = useStatusBar();
+  const phone = usePhone();
+  const statusBar = statusBarOn && !phone;
   // The app's own address is the chart library, which is always open as the first tab.
   const atRoot = rawPath === '/' || rawPath === '';
   useEffect(() => {
@@ -116,11 +119,11 @@ export function Shell() {
   }
 
   return (
-    <div class={`shell frame${statusBar ? '' : ' frame--no-status'}`}>
+    <div class={`shell frame${statusBar ? '' : ' frame--no-status'}${phone ? ' frame--phone' : ''}`}>
       <AppBar activeKey={activeKey} />
       <div class="frame__body">
         <div class="frame__work">
-          <TabBar activeKey={activeKey} />
+          {!phone && <TabBar activeKey={activeKey} />}
           <main class={`content${WORKSPACE.test(path) ? ' content--workspace' : WIDE.test(path) ? ' content--wide' : ''}${FILL.test(path) ? ' content--fill' : ''}`}>{page ?? <NotFound />}</main>
         </div>
       </div>

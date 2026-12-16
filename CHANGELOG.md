@@ -1,5 +1,30 @@
 # Changelog
 
+## 1.42.0
+
+- **Made for phones.** On a phone (760px wide or narrower) AstrologyStudio has a phone's own
+  layout instead of a squeezed-down desktop:
+  - a slim top bar naming the screen you're on, with light/dark and, on a chart, a *Chart display*
+    button for presets, chart type and layout;
+  - a bottom bar within reach of your thumb: **Charts**, **Open** (your open tabs, with how many),
+    **New**, **My View** and **More**;
+  - **Open** and **More** slide up from the bottom: the open tabs to switch to or close, and every
+    menu command, Colours, light/dark, your account and Log out. Pull a sheet down to close it.
+  - Dialogs slide up from the bottom too; buttons and fields are finger-sized, and fields use
+    16px text so iPhones don't zoom in on them.
+- **Screens scroll on a phone.** My View, Account, Settings, Owner and the chart reports (aspects,
+  midpoints, Hellenistic) were squeezed into the window and cut off on a phone; there, each panel
+  is now as tall as what's in it and the screen scrolls.
+- **Install it as an app.** AstrologyStudio is now a Progressive Web App: add it to a phone's home
+  screen (More → *Install AstrologyStudio*, or in Safari Share → *Add to Home Screen*) and it
+  opens full screen with its own icon, clear of the notch and home bar, its status bar matching
+  light or dark. On a computer, Chrome and Edge offer to install it from the address bar. New
+  chart and Chart library are long-press shortcuts on the icon.
+  - A service worker keeps a copy of the app's own files so it opens quickly; it always checks
+    the server first, never stores anything from the API (your charts and account), and each
+    release replaces its copy.
+- A new app icon (the ✶ in a chart wheel), used for the browser tab too.
+
 ## 1.41.0
 
 - **The Owner area fits the window, like every other screen.** No tab scrolls: each one's panels
