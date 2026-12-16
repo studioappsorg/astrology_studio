@@ -28,6 +28,8 @@ import { Link, navigate, usePath } from './router';
 import { useSession } from './session';
 import { useTheme } from './theme';
 import { useView } from './view';
+import { usePhone } from './frame/phone';
+import { PhoneNav, PhoneTopBar } from './frame/PhoneChrome';
 import { useActiveView } from './views';
 
 /** The logo. As a link it goes to the chart library. */
@@ -66,6 +68,7 @@ export function AppBar({ activeKey }: { activeKey: string | null }) {
   const onChart = isChartScreen(path);
   const chartId = activeKey ? chartOf(activeKey) : null;
   const owner = session.user.is_owner;
+  const phone = usePhone();
 
   const closeCurrent = () => {
     if (!activeKey || activeKey === LIBRARY) return;
@@ -167,25 +170,15 @@ export function AppBar({ activeKey }: { activeKey: string | null }) {
     ],
   };
 
-  return (
-    <header class="app-bar title-bar">
-      <Brand link />
-      <Menus menus={menus} label="Menu" class="title-bar__menus" />
-      <div class="title-bar__end">
-        {onChart && <PresetPicker />}
-        {onChart && <DisplayPicker />}
-        {onChart && <LayoutPicker />}
-        <button type="button" class="icon-button title-bar__theme" onClick={toggleTheme}
-                aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-                title={theme === 'dark' ? 'Light mode' : 'Dark mode'}>
-          {theme === 'dark' ? '☀' : '☾'}
-        </button>
-        <button type="button" class="icon-button title-bar__look" onClick={() => setColours(true)}
-                aria-label="Colours" title="Colours: background and accent">
-          <PaletteIcon />
-        </button>
-        <Menus menus={[account]} label="Account" class="title-bar__account" />
-      </div>
+  const themeButton = (
+    <button type="button" class="icon-button title-bar__theme" onClick={toggleTheme}
+            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            title={theme === 'dark' ? 'Light mode' : 'Dark mode'}>
+      {theme === 'dark' ? '☀' : '☾'}
+    </button>
+  );
+  const overlays = (
+    <>
       <PresetNotice />
       <NewChartPresets />
       {colours && <LookPicker onClose={() => setColours(false)} />}
@@ -215,6 +208,41 @@ export function AppBar({ activeKey }: { activeKey: string | null }) {
           <ModalFooter><button type="button" class="btn" onClick={() => setDialog(null)} data-autofocus>Close</button></ModalFooter>
         </Modal>
       )}
+    </>
+  );
+
+  if (phone) {
+    return (
+      <>
+        <PhoneTopBar activeKey={activeKey} end={themeButton}
+                     display={onChart ? <><PresetPicker /><DisplayPicker /><LayoutPicker /></> : undefined} />
+        <PhoneNav activeKey={activeKey} menus={menus}
+                  account={{ name: who, email: session.user.email, initial, items: account.items }}
+                  extras={[
+                    { label: theme === 'dark' ? 'Light mode' : 'Dark mode', run: toggleTheme },
+                    { label: 'Colours', detail: 'Background and accent', run: () => setColours(true) },
+                  ]} />
+        <div class="phone-overlays">{overlays}</div>
+      </>
+    );
+  }
+
+  return (
+    <header class="app-bar title-bar">
+      <Brand link />
+      <Menus menus={menus} label="Menu" class="title-bar__menus" />
+      <div class="title-bar__end">
+        {onChart && <PresetPicker />}
+        {onChart && <DisplayPicker />}
+        {onChart && <LayoutPicker />}
+        {themeButton}
+        <button type="button" class="icon-button title-bar__look" onClick={() => setColours(true)}
+                aria-label="Colours" title="Colours: background and accent">
+          <PaletteIcon />
+        </button>
+        <Menus menus={[account]} label="Account" class="title-bar__account" />
+      </div>
+      {overlays}
     </header>
   );
 }

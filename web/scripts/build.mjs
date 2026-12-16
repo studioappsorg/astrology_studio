@@ -15,7 +15,7 @@
 
 import { build, context } from 'esbuild';
 import { watch as watchFile } from 'node:fs';
-import { copyFile, mkdir } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 
 const watch = process.argv.includes('--watch');
 const options = {
@@ -38,10 +38,27 @@ const STATIC = [
   // The symbol font (see fonts/make-glyph-font.py) and its licence, which must travel with it.
   ['fonts/StudioAstroGlyphs.woff2', 'dist/fonts/StudioAstroGlyphs.woff2'],
   ['fonts/OFL.txt', 'dist/fonts/OFL.txt'],
+  // Installing as an app (see src/pwa.ts and icons/make-icons.py).
+  ['manifest.webmanifest', 'dist/manifest.webmanifest'],
+  ['icons/icon-192.png', 'dist/icons/icon-192.png'],
+  ['icons/icon-512.png', 'dist/icons/icon-512.png'],
+  ['icons/icon-maskable-512.png', 'dist/icons/icon-maskable-512.png'],
+  ['icons/apple-touch-icon.png', 'dist/icons/apple-touch-icon.png'],
+  ['icons/favicon-32.png', 'dist/icons/favicon-32.png'],
+  ['icons/favicon.svg', 'dist/icons/favicon.svg'],
 ];
 
+/** The service worker, with the app's version in its cache name so each release starts afresh. */
+const { version } = JSON.parse(await readFile('package.json', 'utf8'));
+const copyWorker = async () => {
+  const source = await readFile('sw.js', 'utf8');
+  await writeFile('dist/sw.js', source.replaceAll('__VERSION__', watch ? `${version}-dev-${Date.now()}` : version));
+};
+
 await mkdir('dist/fonts', { recursive: true });
+await mkdir('dist/icons', { recursive: true });
 for (const [from, to] of STATIC) await copyFile(from, to);
+await copyWorker();
 if (watch) {
   await (await context(options)).watch();
   if (process.argv.includes('--with-parent')) {
@@ -54,6 +71,7 @@ if (watch) {
   for (const [from, to] of STATIC) {
     watchFile(from, () => copyFile(from, to).then(() => console.log(`[watch] copied ${from}`)).catch(() => {}));
   }
+  watchFile('sw.js', () => copyWorker().then(() => console.log('[watch] copied sw.js')).catch(() => {}));
 } else {
   await build(options);
 }

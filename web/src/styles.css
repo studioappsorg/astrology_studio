@@ -2150,3 +2150,174 @@ kbd {
 .owner__row .email-list { gap: 4px; }
 .owner__row .logo-card__preview { flex: 1 1 auto; min-height: 120px; max-height: 260px; }
 .owner__row .form { gap: 12px; }
+
+/* ======================================================================
+   1.42: phones. A phone's own frame (frame/PhoneChrome.tsx): a slim top bar, a bottom bar for
+   your thumb and sheets that slide up, instead of the desktop menus, tabs and status bar. The
+   screen scrolls under them, kept clear of the notch and home bar when installed full screen.
+   Last in the file, so these win over the desktop rules above.
+   ====================================================================== */
+
+.phone-bar, .phone-nav, .psheet-overlay { display: none; }
+
+@media (max-width: 760px) {
+  :root { font-size: 15px; -webkit-tap-highlight-color: transparent; }
+  body { overscroll-behavior: none; }
+  .frame.frame--phone { grid-template-rows: auto minmax(0, 1fr) auto; }
+  .frame--phone > .phone-bar { grid-row: 1; }
+  .frame--phone > .frame__body { grid-row: 2; }
+  .frame--phone > .phone-nav { grid-row: 3; }
+
+  /* Top bar */
+  .phone-bar {
+    display: flex; align-items: center; gap: 4px; position: relative; z-index: 40;
+    min-height: 52px; padding: env(safe-area-inset-top, 0px) max(8px, env(safe-area-inset-right, 0px)) 0 max(6px, env(safe-area-inset-left, 0px));
+    background: var(--ui-surface); border-bottom: 1px solid var(--ui-border); -webkit-user-select: none; user-select: none;
+  }
+  .phone-bar__brand {
+    flex: none; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 10px;
+    background: none; font-size: 22px; cursor: pointer;
+  }
+  .phone-bar__brand:active { background: var(--ui-surface-hover); }
+  .phone-bar__title {
+    flex: 1; min-width: 0; margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -.2px; color: var(--ui-text);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .phone-bar__glyph { color: var(--ui-accent); min-width: 0; margin-right: 6px; font-size: 16px; }
+  .phone-bar__end { flex: none; display: flex; align-items: center; gap: 2px; }
+  .phone-bar .icon-button { width: 40px; height: 40px; border-radius: 10px; font-size: 19px; color: var(--ui-label); }
+  .phone-bar .icon-button .phone-icon { width: 22px; height: 22px; }
+
+  /* Bottom bar */
+  .phone-nav {
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: stretch; position: relative; z-index: 40;
+    padding: 4px max(4px, env(safe-area-inset-right, 0px)) max(4px, env(safe-area-inset-bottom, 0px)) max(4px, env(safe-area-inset-left, 0px));
+    background: var(--ui-surface); border-top: 1px solid var(--ui-border); -webkit-user-select: none; user-select: none;
+  }
+  .phone-nav__item {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 52px; padding: 4px 0;
+    border: 0; border-radius: 12px; background: none; color: var(--ui-muted); font-size: 11px; font-weight: 600; cursor: pointer;
+  }
+  .phone-nav__item .phone-icon { width: 24px; height: 24px; }
+  .phone-nav__item.is-active { color: var(--ui-accent-text); }
+  .phone-nav__item.is-active .phone-icon { stroke-width: 2.2; }
+  .phone-nav__item:active { background: var(--ui-surface-hover); }
+  .phone-nav__item:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: -2px; }
+  .phone-nav__new {
+    display: grid; place-items: center; width: 40px; height: 30px; border-radius: 15px;
+    background: var(--ui-accent); color: var(--ui-on-accent, #fff);
+  }
+  .phone-nav__new .phone-icon { width: 22px; height: 22px; stroke-width: 2.2; }
+  .phone-nav__item--new { color: var(--ui-label); }
+  .phone-nav__badge-wrap { position: relative; display: inline-grid; }
+  .phone-nav__badge {
+    position: absolute; top: -4px; right: -9px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px;
+    background: var(--ui-accent); color: var(--ui-on-accent, #fff); font-size: 10.5px; font-weight: 800; line-height: 17px; text-align: center;
+  }
+
+  /* The screen between them */
+  .frame--phone .frame__body, .frame--phone .frame__work { min-height: 0; }
+  .frame--phone .content { padding: 16px max(14px, env(safe-area-inset-right, 0px)) 28px max(14px, env(safe-area-inset-left, 0px)); -webkit-overflow-scrolling: touch; }
+  .frame--phone .content--workspace { padding: 0; }
+  .frame--phone .page-header h1 { font-size: 22px; }
+  .frame--phone .preset-notice, .phone-overlays .preset-notice { top: calc(60px + env(safe-area-inset-top, 0px)); }
+
+  /* Comfortable for fingers; 16px text in fields so iPhones don't zoom in on them. */
+  .btn { min-height: 40px; padding: 8px 15px; font-size: 14.5px; border-radius: 10px; }
+  .btn--small { min-height: 34px; padding: 6px 12px; font-size: 13.5px; }
+  .field input, .field select, .field textarea, .toolbar input.search, .toolbar > select,
+  .search, select, input[type="text"], input[type="email"], input[type="password"], input[type="search"],
+  input[type="date"], input[type="time"], input[type="number"], textarea { font-size: 16px; }
+  .field input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]), .field select, .field textarea,
+  .toolbar input.search, .toolbar > select { min-height: 44px; padding: 9px 12px; border-radius: 10px; }
+  .card { border-radius: 14px; padding: 16px; }
+  .tabs { overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tabs__tab, .tabs button { flex: none; padding: 10px 12px; font-size: 14px; white-space: nowrap; }
+  .table--rows td { font-size: 15px; padding-top: 12px; padding-bottom: 12px; }
+  .side-link { padding: 10px 12px; font-size: 15px; }
+
+  /* Screens that fill the window on a computer scroll as usual on a phone, each panel as tall as
+     what's in it. */
+  .frame .content.content--fill, .frame .content:has(> .fill-page.owner), .fill-page { display: block; }
+  .fill-row, .fill-row--features, .fill-row--charts, .fill-row--charts.fill-row--two, .fill-row--aspects, .fill-row--presets {
+    display: flex; flex-direction: column; gap: 12px; flex: none; min-height: 0;
+  }
+  .fill-row > .card, .fill-stack > .card, .fill-card { flex: none; min-height: auto; overflow: visible; }
+  .fill-stack { min-height: auto; gap: 12px; }
+  .fill-row + .fill-row, .fill-row + .fill-card, .fill-card + .fill-card { margin-top: 12px; }
+  .feature-list.feature-list--grid { grid-template-columns: 1fr; }
+  .display-card .options-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+  /* The chart screen: the chart the full width, its report tabs and views a swipe across. */
+  .frame--phone .workspace { display: flex; flex-direction: column; }
+  .frame--phone .workspace__main { order: 1; }
+  .frame--phone .workspace__panel { order: 2; width: auto; max-width: none; border: 0; border-top: 1px solid var(--ui-border); }
+  .frame--phone .split-handle { display: none; }
+  .frame--phone .workspace__bar { position: sticky; top: 0; z-index: 5; padding: 6px 8px; overflow-x: auto; scrollbar-width: none; }
+  .frame--phone .workspace__bar::-webkit-scrollbar { display: none; }
+  .frame--phone .workspace__stage { min-height: min(100vw, 70dvh); }
+  .frame--phone .workspace__chart { min-height: calc(100vw - 16px); }
+  /* Reports run down the page as long as they need, rather than sharing out a window's height. */
+  .frame--phone .workspace__main > .workspace__report { flex: none; overflow: visible; }
+  .frame--phone .workspace__report > .report--fill { flex: none; min-height: 0; }
+  .frame--phone .report--fill > .report__columns { flex: none; grid-template-rows: none; grid-auto-rows: auto; }
+  .frame--phone .report--fill > .report__columns > .report__card { min-height: auto; }
+  .frame--phone .report--fill .midpoint-trees-card .mp-trees--report { overflow: visible; }
+
+  /* Chart display, in a psheet: one choice per row. */
+  .phone-display { display: flex; flex-direction: column; gap: 12px; }
+  .phone-display .display-picker { display: block; width: 100%; margin: 0; }
+  .phone-display .display-picker select { width: 100%; max-width: none; height: 48px; font-size: 16px; padding: 10px 36px 10px 12px; border-radius: 10px; }
+
+  /* Sheets */
+  .psheet-overlay {
+    display: flex; align-items: flex-end; justify-content: center; position: fixed; inset: 0; z-index: 90;
+    background: rgba(0, 0, 0, .38); animation: sheet-fade .18s ease-out;
+  }
+  .psheet {
+    display: flex; flex-direction: column; width: 100%; max-height: min(86dvh, 720px); outline: none;
+    background: var(--ui-surface); color: var(--ui-text); border-radius: 18px 18px 0 0; box-shadow: 0 -8px 30px rgba(0, 0, 0, .22);
+    padding-bottom: env(safe-area-inset-bottom, 0px); animation: sheet-up .24s cubic-bezier(.2, .8, .2, 1); transition: transform .2s;
+  }
+  .psheet__grab { flex: none; touch-action: none; padding: 8px 16px 4px; cursor: grab; }
+  .psheet__handle { display: block; width: 38px; height: 5px; margin: 0 auto 8px; border-radius: 3px; background: var(--ui-input-border); }
+  .psheet__head { display: flex; align-items: center; justify-content: space-between; }
+  .psheet__title { margin: 0; font-size: 18px; font-weight: 800; }
+  .psheet__close { width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--ui-surface-hover); color: var(--ui-label); font-size: 22px; line-height: 1; cursor: pointer; }
+  .psheet__body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 16px 16px; }
+  .psheet__foot { flex: none; padding: 10px 16px 12px; border-top: 1px solid var(--ui-border); }
+  .btn--block { width: 100%; }
+  .psheet-group { margin-top: 14px; }
+  .psheet-group__title { margin: 0 0 4px 4px; font-size: 11.5px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: var(--ui-muted); }
+  .psheet-list { list-style: none; margin: 0; padding: 0; border-radius: 12px; background: var(--ui-bg); overflow: hidden; }
+  .psheet-row { display: flex; align-items: center; }
+  .psheet-row + .psheet-row { box-shadow: inset 0 1px 0 var(--ui-border); }
+  .psheet-row__main {
+    flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 10px 14px;
+    border: 0; background: none; color: var(--ui-text); font-size: 16px; text-align: left; cursor: pointer;
+  }
+  .psheet-row__main:active:not(:disabled) { background: var(--ui-surface-hover); }
+  .psheet-row__main:disabled { opacity: .4; }
+  .psheet-row__main[aria-current="page"], .psheet-row.is-active .psheet-row__main { color: var(--ui-accent-text); font-weight: 700; }
+  .psheet-row__icon { flex: none; width: 24px; min-width: 0; text-align: center; color: var(--ui-accent); font-size: 17px; }
+  .psheet-row__label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .psheet-row__detail { flex: none; color: var(--ui-muted); font-size: 13px; }
+  .psheet-row__tick { color: var(--ui-accent); font-size: 20px; line-height: 1; }
+  .psheet-row__close { flex: none; width: 48px; height: 50px; border: 0; background: none; color: var(--ui-muted); font-size: 22px; cursor: pointer; }
+  .psheet-row--danger .psheet-row__main { color: var(--ui-danger); }
+  .psheet-help { margin: 8px 4px 0; font-size: 14px; color: var(--ui-label); line-height: 1.45; }
+  .more-account { display: flex; align-items: center; gap: 12px; padding: 4px 4px 2px; }
+  .avatar--large { width: 42px; height: 42px; font-size: 18px; }
+  .more-account__who { display: flex; flex-direction: column; min-width: 0; }
+  .more-account__who strong { font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .more-account__who small { color: var(--ui-muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* Dialogs become full-width sheets too. */
+  .modal-overlay { align-items: flex-end; padding: 0; }
+  .modal { width: 100%; max-width: none; max-height: 92dvh; border-radius: 18px 18px 0 0; padding-bottom: env(safe-area-inset-bottom, 0px); animation: sheet-up .24s cubic-bezier(.2, .8, .2, 1); }
+}
+
+@keyframes sheet-up { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes sheet-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .psheet, .psheet-overlay, .modal { animation: none !important; } }
