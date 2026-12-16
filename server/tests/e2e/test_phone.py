@@ -120,3 +120,21 @@ def test_installable(phone: Any) -> None:
     p.wait_for_function("navigator.serviceWorker.getRegistration().then(r => !!(r && r.active))")
     worker = p.evaluate("fetch('/sw.js').then(r => r.text())")
     assert "/api/" in worker and "__VERSION__" not in worker
+
+
+def test_phone_chart_screen_is_symmetrical_and_uses_the_width(phone: Any) -> None:
+    p = phone
+    p.goto(f"{p.base}/charts/{chart_id(p)}")
+    p.locator("svg.wheel").first.wait_for()
+    cards = p.locator(".workspace__dock .slot-dock__side").evaluate_all(
+        "els => els.map(e => { const b = e.getBoundingClientRect(); return [b.x, b.width, b.y + b.height]; })"
+    )
+    wheel = p.locator("svg.wheel").first.bounding_box()
+    assert wheel
+    assert abs(cards[0][1] - cards[1][1]) < 1  # the two cards share the width equally
+    assert abs(cards[0][0] - wheel["x"]) < 1  # lined up with the chart's edges
+    assert abs((cards[1][0] + cards[1][1]) - (wheel["x"] + wheel["width"])) < 1
+    assert wheel["width"] >= 390 - 2 * 12 - 1  # the chart as wide as the screen allows
+    assert wheel["y"] >= cards[0][2]  # below the cards, not under them
+    # No scroll bars on a phone.
+    assert p.evaluate("getComputedStyle(document.querySelector('.content')).scrollbarWidth") == "none"

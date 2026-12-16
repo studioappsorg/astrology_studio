@@ -851,10 +851,21 @@ a.btn--primary { color: var(--ui-on-accent, #fff); }
 .fill-row--profiles .profile-editor { gap: 14px; }
 .fill-row--profiles .profile-editor__fields { display: flex; flex-direction: column; gap: 14px; }
 .fill-row--profiles .profile-editor .orb-input { width: 90px; }
-.fill-row--profiles .profile-aspects .aspect-settings { max-width: none; width: 100%; }
+.fill-row--profiles .profile-aspects { overflow: hidden; container-type: inline-size; }
+.fill-row--profiles .profile-aspects .aspect-settings { max-width: none; width: 100%; table-layout: auto; }
+.fill-row--profiles .profile-aspects .aspect-settings td:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 0; width: 100%; }
 .fill-row--profiles .profile-aspects .aspect-settings th, .fill-row--profiles .profile-aspects .aspect-settings td { padding: 5px 8px; }
 .fill-row--profiles .profile-aspects .aspect-settings .orb-input { width: 62px; }
 .fill-row--profiles .profile-aspects .aspect-settings .orb-input { padding-top: 3px; padding-bottom: 3px; }
+/* Nothing in this panel scrolls: as it narrows, the angle and "minor" go, then the orb box shrinks. */
+@container (max-width: 400px) {
+  .fill-row--profiles .profile-aspects .aspect-settings th:nth-child(2), .fill-row--profiles .profile-aspects .aspect-settings td:nth-child(2) { display: none; }
+  .fill-row--profiles .profile-aspects .aspect-settings td > .muted.small { display: none; }
+}
+@container (max-width: 300px) {
+  .fill-row--profiles .profile-aspects .aspect-settings .orb-input { width: 50px; }
+  .fill-row--profiles .profile-aspects .aspect-settings th, .fill-row--profiles .profile-aspects .aspect-settings td { padding-left: 4px; padding-right: 4px; }
+}
 .preset-row.is-active { background: var(--ui-accent-soft); margin: 0 -10px; padding-left: 10px; padding-right: 10px; border-radius: 8px; }
 .preset-edit-card .preset-editor { margin: 0; padding: 0; border: 0; background: none; }
 .preset-edit-card .preset-editor h2 { font-size: 16px; margin: 0; }
@@ -1404,7 +1415,6 @@ div.zr__row { cursor: default; font-size: 14px; }
   .workspace__panel .table { display: table; width: 100%; }
   .workspace__panel .table-scroll { overflow-x: auto; }
   /* Room for a finger on the background slider without covering the wheel. */
-  .workspace__stage { padding: 10px 44px 10px 10px; }
   .stage-shade { right: 6px; top: 24px; transform: none; height: min(64vw, 260px); }
   .preset-notice { top: 120px; }
   .card-head { flex-direction: column; }
@@ -1741,7 +1751,6 @@ kbd {
 
 /* ---- 1.9.1: tabs over the chart only; chart 1 and chart 2 on the canvas, either side of it ---- */
 .workspace__main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-.workspace__main > .workspace__stage, .workspace__main > .workspace__report { flex: 1; min-height: 0; }
 
 .workspace__dock {
   position: absolute; top: 12px; left: 16px; right: 16px; z-index: 3;
@@ -1762,19 +1771,8 @@ kbd {
 }
 .slot--add:hover { opacity: 1; border-color: var(--ui-accent); }
 .slot__add { font-weight: 700; color: var(--ui-accent-text); margin-top: 3px; }
-.workspace__dock--report { position: static; padding: 14px 24px 0; pointer-events: auto; }
-.workspace__dock--report .slot-dock__side { width: min(300px, 48%); }
 .panel-heading__name { margin: -4px 0 8px; font-size: 15px; font-weight: 700; color: var(--ui-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* Not wide enough for the cards to sit beside the chart: they go in a row above it, and the chart
-   takes the space under them. */
-.stage--dock-row .workspace__dock { position: static; margin-bottom: 8px; }
-.stage--dock-row .slot-dock__side { width: auto; flex: 0 1 300px; min-width: 0; }
-@media (max-width: 600px) {
-  .stage--dock-row .slot-dock__side { flex: 1 1 0; }
-  .workspace__dock .slot__role { display: none; }
-}
 .report__card.report__list { overflow-x: auto; }
-@media (max-width: 760px) { .workspace__dock--report .slot__role { display: none; } }
 
 /* Aspect symbols in the middle of their lines (My View → Aspects) */
 .wheel__aspect-glyph { pointer-events: none; }
@@ -1907,8 +1905,6 @@ kbd {
 /* ---- 1.15.2: chart 1 and chart 2 cards: larger, long names wrap, always the same size ---- */
 .slot-dock__side { width: clamp(240px, 26%, 360px); display: flex; }
 .slot-dock__side > .slot, .slot-dock__side > .slot--add { flex: 1; min-width: 0; }
-.workspace__dock--report .slot-dock__side { width: min(360px, 48%); }
-.stage--dock-row .slot-dock__side { flex: 0 1 360px; }
 .workspace__dock .slot__name, .workspace__dock .slot__line, .panel-heading__name {
   white-space: normal; overflow-wrap: anywhere; text-overflow: clip;
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden;
@@ -2173,6 +2169,43 @@ kbd {
 .owner__row .form { gap: 12px; }
 
 /* ======================================================================
+   1.44: chart 1 and chart 2 in the same place on every tab. The cards are drawn once over the
+   area under the tab bar (Workspace.tsx), in its top corners, the same width and the same
+   distance (--edge) from each side as the chart and the reports. Under them a report starts
+   below them, and the chart sits between them or, when there isn't room beside them, below them.
+   ====================================================================== */
+.workspace__main { --edge: 20px; }
+.workspace__body {
+  position: relative; flex: 1 1 0; min-height: 0; display: flex; flex-direction: column;
+  container: dock / inline-size;
+}
+.workspace__body > .workspace__stage, .workspace__body > .workspace__report { flex: 1 1 0; min-height: 0; }
+.workspace__dock {
+  position: absolute; top: var(--edge); left: var(--edge); right: var(--edge); z-index: 3;
+  display: flex; justify-content: space-between; gap: var(--edge); pointer-events: none;
+}
+.workspace__dock { align-items: stretch; }
+.workspace__dock .slot-dock__side { width: clamp(250px, 32%, 380px); display: flex; }
+/* Both cards the same height, whatever is in them. */
+.workspace__dock .slot-dock__side > .slot, .workspace__dock .slot-dock__side > .slot--add { flex: 1; min-width: 0; height: auto; align-self: stretch; }
+.workspace__stage { padding: var(--edge) var(--edge) 10px; }
+.report { padding-left: var(--edge); padding-right: var(--edge); }
+.dock-above > .workspace__stage { padding-top: calc(var(--dock-height, 0px) + 2 * var(--edge)); }
+.dock-above > .workspace__report > .report { padding-top: calc(var(--dock-height, 0px) + 2 * var(--edge)); }
+.dock-above > .workspace__report { scroll-padding-top: calc(var(--dock-height, 0px) + 2 * var(--edge)); }
+/* Narrow: the two cards share the width equally, edge to edge with the chart under them. */
+@container dock (max-width: 760px) {
+  .workspace__dock .slot-dock__side { flex: 1 1 0; width: auto; min-width: 0; }
+  .workspace__dock .slot__role { display: none; }
+}
+@media (max-width: 820px) {
+  /* The screen scrolls here, so everything is as tall as what's in it. */
+  .workspace__main { --edge: 12px; }
+  .workspace__body, .workspace__body > .workspace__stage, .workspace__body > .workspace__report { flex: none; min-height: auto; }
+  .workspace__body > .workspace__report { overflow: visible; }
+}
+
+/* ======================================================================
    1.42: phones. A phone's own frame (frame/PhoneChrome.tsx): a slim top bar, a bottom bar for
    your thumb and sheets that slide up, instead of the desktop menus, tabs and status bar. The
    screen scrolls under them, kept clear of the notch and home bar when installed full screen.
@@ -2183,6 +2216,9 @@ kbd {
 
 @media (max-width: 760px) {
   :root { font-size: 15px; -webkit-tap-highlight-color: transparent; }
+  /* No scroll bars on a phone: everything still scrolls with a finger. */
+  * { scrollbar-width: none; }
+  ::-webkit-scrollbar { display: none; width: 0; height: 0; }
   body { overscroll-behavior: none; }
   .frame.frame--phone { grid-template-rows: auto minmax(0, 1fr) auto; }
   .frame--phone > .phone-bar { grid-row: 1; }
@@ -2273,6 +2309,7 @@ kbd {
   .table.aspect-settings th, .table.aspect-settings td { display: table-cell; padding-left: 6px; padding-right: 6px; }
   .aspect-settings td > .muted.small { display: none; }  /* "minor" */
   .aspect-settings .orb-input { width: 56px; }
+  .fill-row--profiles .profile-aspects .table.aspect-settings { display: table; overflow: visible; }
   .display-card .options-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
   /* The chart screen: the chart the full width, its report tabs and views a swipe across. */
@@ -2282,8 +2319,6 @@ kbd {
   .frame--phone .split-handle { display: none; }
   .frame--phone .workspace__bar { position: sticky; top: 0; z-index: 5; padding: 6px 8px; overflow-x: auto; scrollbar-width: none; }
   .frame--phone .workspace__bar::-webkit-scrollbar { display: none; }
-  .frame--phone .workspace__stage { min-height: min(100vw, 70dvh); }
-  .frame--phone .workspace__chart { min-height: calc(100vw - 16px); }
   /* Reports run down the page as long as they need, rather than sharing out a window's height. */
   .frame--phone .workspace__main > .workspace__report { flex: none; overflow: visible; }
   .frame--phone .workspace__report > .report--fill { flex: none; min-height: 0; }

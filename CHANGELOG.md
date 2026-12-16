@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.44.0
+
+- **Chart 1 and chart 2 stay put.** On the chart screen the two cards are now in exactly the same
+  place on every tab (Chart, Overview, Aspects, Midpoints, Events, Hellenistic...): the top
+  corners, the same width and height, the same distance from each side as the chart and the
+  reports. Reports start below them; the chart sits between them, or below them when there isn't
+  room beside them.
+- **Phones: a symmetrical chart screen.** The two cards share the width equally, lined up with
+  the edges of the chart, and the chart wheel or dial is as wide as the screen allows.
+- **No scroll bars on phones.** Everything still scrolls with a finger.
+- **Settings → Calculation → Aspects and orbs never scrolls.** As the panel narrows, the angle
+  column and the word "minor" give way, then the orb boxes get smaller.
+
 ## 1.43.0
 
 - **Settings is set out like My View.** Tabs, then panels side by side that fill the window and
