@@ -1518,3 +1518,46 @@ def test_settings_panels_fill_the_window_like_my_view(page: Page) -> None:
     expect(panels.nth(1).get_by_role("heading", level=2)).to_have_text("Standard")
     expect(panels.nth(1).get_by_label("Zodiac")).to_be_visible()
     expect(panels.nth(2).get_by_label("Trine orb")).to_be_visible()
+
+
+def test_chart_cards_stay_put_across_tabs(page: Page) -> None:
+    """Chart 1 and chart 2 are in exactly the same place on every report tab, the same size, and
+    the same distance from either side; a report starts below them."""
+    page.go(f"/charts/{page.chart_id()}")
+    p = page.page
+    p.locator("svg.wheel").first.wait_for()
+    cards = ".workspace__dock .slot-dock__side"
+
+    def where() -> list[list[int]]:
+        return p.locator(cards).evaluate_all(
+            "els => els.map(e => { const b = e.getBoundingClientRect();"
+            " return [Math.round(b.x), Math.round(b.y), Math.round(b.width), Math.round(b.height)]; })"
+        )
+
+    first = where()
+    assert len(first) == 2 and first[0][2:] == first[1][2:]  # same width and height
+    body = p.locator(".workspace__body").bounding_box()
+    assert body
+    left = first[0][0] - body["x"]
+    right = body["x"] + body["width"] - (first[1][0] + first[1][2])
+    assert abs(left - right) <= 1  # symmetrical
+    for name in ("Overview", "Aspects", "Midpoints", "Events", "Chart"):
+        tab = p.get_by_role("tablist", name="Reports").get_by_role("tab", name=name, exact=True)
+        if tab.count() == 0:
+            continue
+        tab.click()
+        p.wait_for_timeout(300)
+        assert where() == first, name
+        if name != "Chart":
+            below = p.locator(".workspace__report > .report > *").first.bounding_box()
+            assert below and below["y"] >= first[0][1] + first[0][3]
+
+
+def test_settings_aspects_never_scroll(page: Page) -> None:
+    p = page.page
+    for width in (1400, 1100, 900):
+        p.set_viewport_size({"width": width, "height": 900})
+        page.go("/settings?section=calculation")
+        card = p.locator(".profile-aspects")
+        card.wait_for()
+        assert card.evaluate("c => c.scrollWidth <= c.clientWidth && c.scrollHeight <= c.clientHeight"), width

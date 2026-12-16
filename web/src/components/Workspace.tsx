@@ -17,7 +17,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { getPref, setPref } from '../prefs';
-import { toCss } from '../zoom';
+import { toCss, zoom } from '../zoom';
 
 const KEY = 'panel-width';
 const DEFAULT = 400;
@@ -52,38 +52,53 @@ export function Workspace({ panel, children, stageFooter, bar, above, dock, repo
       <div class="workspace__main">
         {above}
         {bar && <div class="workspace__bar">{bar}</div>}
-        {report
-          ? <section class="workspace__report">{dock && <div class="workspace__dock workspace__dock--report">{dock}</div>}{children}</section>
-          : <Stage footer={stageFooter} dock={dock}>{children}</Stage>}
+        <Body dock={dock} report={!!report} footer={stageFooter}>{children}</Body>
       </div>
     </div>
   );
 }
 
-/** The area the chart sits in, on the app's light or dark background. */
-function Stage({ footer, dock, children }: { footer?: ComponentChildren; dock?: ComponentChildren; children: ComponentChildren }) {
-  // Docked cards go beside the chart when the stage is wide enough to keep them clear of it,
-  // otherwise in a row above it. Measured here rather than with a size container query: size
-  // containment on the stage made the dial flicker while its pointer was dragged.
-  const stage = useRef<HTMLElement>(null);
+/** Under the bar: the chart cards (chart 1 and chart 2), then the chart or the report.
+ *
+ * The cards are drawn once, here, for every tab, so they sit in exactly the same place whichever
+ * tab is open: in the top corners, the same width, the same distance from each edge. What's under
+ * them makes room for them: a report starts below them; the chart sits between them when the
+ * stage is wide enough, or below them when it isn't. */
+function Body({ dock, report, footer, children }: {
+  dock?: ComponentChildren; report: boolean; footer?: ComponentChildren; children: ComponentChildren;
+}) {
+  const body = useRef<HTMLDivElement>(null);
+  const cards = useRef<HTMLDivElement>(null);
+  const [dockHeight, setDockHeight] = useState(0);
   const [row, setRow] = useState(false);
   useEffect(() => {
-    const el = stage.current;
-    if (!el || !dock) return;
-    const observer = new ResizeObserver(([entry]) => {
-      if (!entry) return;
-      const { width, height } = entry.contentRect;
-      setRow(width < 760 || width / Math.max(height, 1) < 1.45);
+    const el = body.current;
+    const docked = cards.current;
+    if (!el || !docked) { setDockHeight(0); return; }
+    // Measured rather than a size container query: size containment on the stage made the dial
+    // flicker while its pointer was dragged.
+    const observer = new ResizeObserver(() => {
+      setDockHeight(Math.round(docked.getBoundingClientRect().height / zoom()));
+      const { width, height } = el.getBoundingClientRect();
+      setRow(width / zoom() < 760 || width / Math.max(height, 1) < 1.45);
     });
     observer.observe(el);
+    observer.observe(docked);
     return () => observer.disconnect();
   }, [!!dock]);
+  const style = dock ? { '--dock-height': `${dockHeight}px` } : undefined;
   return (
-    <section ref={stage} class={`workspace__stage${dock && row ? ' stage--dock-row' : ''}`}>
-      {dock && <div class="workspace__dock">{dock}</div>}
-      <div class="workspace__chart">{children}</div>
-      {footer && <div class="workspace__footer">{footer}</div>}
-    </section>
+    <div ref={body} class={`workspace__body${dock ? ' has-dock' : ''}${dock && (row || report) ? ' dock-above' : ''}`} style={style}>
+      {dock && <div ref={cards} class="workspace__dock">{dock}</div>}
+      {report
+        ? <section class="workspace__report">{children}</section>
+        : (
+          <section class="workspace__stage">
+            <div class="workspace__chart">{children}</div>
+            {footer && <div class="workspace__footer">{footer}</div>}
+          </section>
+        )}
+    </div>
   );
 }
 
