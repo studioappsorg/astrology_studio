@@ -560,9 +560,13 @@ class FakeEphemeral:
             "planetary_positions": {
                 "geocentric": geo,
                 "heliocentric": {
-                    k: v
-                    for k, v in positions_for(utc).items()
-                    if k not in ("sun", "moon", "mean_node", "true_node")
+                    **{
+                        k: v
+                        for k, v in positions_for(utc).items()
+                        if k not in ("sun", "moon", "mean_node", "true_node")
+                    },
+                    # The Earth, opposite the Sun, as ephemeralREST gives it.
+                    "earth": {**geo["sun"], "longitude": (geo["sun"]["longitude"] + 180.0) % 360.0},
                 },
             },
         }

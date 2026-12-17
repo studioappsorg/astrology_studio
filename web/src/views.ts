@@ -50,7 +50,15 @@ export interface View {
   selected: 0 | 1;
   between: boolean;
   pointer: number | null;
+  /** On the dial, chart 1's and chart 2's positions as seen from the Earth or the Sun (the
+   * panel's Geocentric and Heliocentric tabs, when heliocentric is switched on in My View). */
+  dial_centre: [Centre, Centre];
+  /** On the dial, the bodies of chart 1 and chart 2 switched off with the panel's eye column:
+   * not drawn, and in no midpoints. Heliocentric ones are kept as "helio:mars". */
+  dial_hidden: [string[], string[]];
 }
+
+export type Centre = 'geo' | 'helio';
 
 export interface ChartViews {
   views: View[];
@@ -83,6 +91,8 @@ export function defaultView(): View {
     selected: 0,
     between: false,
     pointer: null,
+    dial_centre: ['geo', 'geo'],
+    dial_hidden: [[], []],
   };
 }
 
