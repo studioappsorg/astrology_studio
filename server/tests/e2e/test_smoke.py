@@ -240,6 +240,10 @@ def test_composite_and_davison(page: Page) -> None:
         assert p.locator(".wheel__body").count() >= 10
     # Both are kept under the From chart: they're in the Change dialog's list of saved charts.
     p.get_by_role("button", name="Change", exact=True).first.click()
+    # Folded under the chart's arrow (1.47).
+    p.get_by_role("dialog").get_by_role(
+        "button", name=re.compile(r"^Show the \d+ derived charts? of Jane Doe$")
+    ).click()
     saved = p.get_by_role("dialog").locator(".slot-list__derived")
     for name in ("composite", "Davison"):
         saved.get_by_role("button", name=re.compile(name)).first.wait_for()

@@ -170,13 +170,19 @@ function Radios<K extends keyof Appearance>({ name, legend, value, choices, onPi
 function DisplayOptions({ appearance: a, change, error }: { appearance: Appearance; change: (p: Partial<Appearance>) => void; error: string | null }) {
   const { display, update } = useView();
   const [statusBar, setStatusBar] = useStatusBar();
+  // Four panels side by side, each about one thing, every choice on its own line.
   return (
-    <section class="card display-card">
-      <h2>Display</h2>
-      {error && <Notice tone="error">{error}</Notice>}
-      <div class="options-grid">
+    <>
+      <section class="card display-panel" aria-labelledby="display-text">
+        <h2 id="display-text">Text</h2>
+        {error && <Notice tone="error">{error}</Notice>}
+        <Radios name="text_size" legend="Text size" value={a.text_size} choices={TEXT} onPick={(v) => change({ text_size: v })}
+                hint="Everything in the app, charts included. Fit to screen scales the app to your window: a little smaller on a small laptop, larger on a big screen, so every screen shows in full." />
+      </section>
+      <section class="card display-panel" aria-labelledby="display-symbols">
+        <h2 id="display-symbols">Symbols</h2>
         <fieldset class="switches switches--wide option-row">
-          <legend>Symbols</legend>
+          <legend>Planets and signs</legend>
           <div class="option-row__choices">
             <label class="check"><input type="radio" name="glyphs" checked={display.glyphs === 'symbols'} onChange={() => void update({ display: { ...display, glyphs: 'symbols' } })} />
               <span><span class="glyph">☉ ☽ ♂ ♈ ♋</span></span></label>
@@ -184,14 +190,18 @@ function DisplayOptions({ appearance: a, change, error }: { appearance: Appearan
               <span>Su Mo Ma Ar Cn</span></label>
           </div>
         </fieldset>
-        <Radios name="text_size" legend="Text size" value={a.text_size} choices={TEXT} onPick={(v) => change({ text_size: v })}
-                hint="Everything in the app, charts included. Fit to screen scales the app to your window: a little smaller on a small laptop, larger on a big screen, so every screen shows in full." />
-        <Radios name="glyph_size" legend="Symbol size on charts and dials" value={a.glyph_size} choices={GLYPH} onPick={(v) => change({ glyph_size: v })} />
-        <Radios name="line_weight" legend="Line weight" value={a.line_weight} choices={LINES} onPick={(v) => change({ line_weight: v })} />
+        <Radios name="glyph_size" legend="Size on charts and dials" value={a.glyph_size} choices={GLYPH} onPick={(v) => change({ glyph_size: v })} />
+        <Radios name="retro" legend="Retrograde" value={a.retro} choices={RETRO} onPick={(v) => change({ retro: v })} />
+      </section>
+      <section class="card display-panel" aria-labelledby="display-numbers">
+        <h2 id="display-numbers">Degrees and dates</h2>
         <Radios name="degrees" legend="Degrees" value={a.degrees} choices={DEGREES} onPick={(v) => change({ degrees: v })} />
         <Radios name="date_format" legend="Dates" value={a.date_format} choices={DATES} onPick={(v) => change({ date_format: v })} />
         <Radios name="time_format" legend="Times" value={a.time_format} choices={TIMES} onPick={(v) => change({ time_format: v })} />
-        <Radios name="retro" legend="Retrograde" value={a.retro} choices={RETRO} onPick={(v) => change({ retro: v })} />
+      </section>
+      <section class="card display-panel" aria-labelledby="display-screen">
+        <h2 id="display-screen">Charts and screen</h2>
+        <Radios name="line_weight" legend="Line weight" value={a.line_weight} choices={LINES} onPick={(v) => change({ line_weight: v })} />
         <Radios name="export_bg" legend="Background of saved PNG and SVG" value={a.export_bg} choices={EXPORT} onPick={(v) => change({ export_bg: v })} />
         <fieldset class="switches switches--wide option-row">
           <legend>Motion</legend>
@@ -207,7 +217,7 @@ function DisplayOptions({ appearance: a, change, error }: { appearance: Appearan
             <span>Show the status bar <small class="muted">The line along the bottom: ephemeralREST, the chart, the version</small></span>
           </label>
         </fieldset>
-      </div>
-    </section>
+      </section>
+    </>
   );
 }

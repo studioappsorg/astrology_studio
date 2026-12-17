@@ -153,7 +153,7 @@ type Mode = 'saved' | 'new' | 'derived';
 const NOW_KINDS = new Set<string>(['transits', 'solar_return', 'lunar_return']);
 
 /** The dialog for choosing what goes in a chart slot: a saved chart, a new one, or one derived from a saved chart. */
-export function ChartModal({ index, charts, defaultParent, onPicked, onClose, onListChanged }: {
+export function ChartModal({ index, charts, defaultParent, onPicked, onClose, onListChanged, onDeleted }: {
   index: number;
   charts: ChartSummary[] | null;
   /** The chart a derived chart is worked out from, unless you choose another. */
@@ -161,6 +161,8 @@ export function ChartModal({ index, charts, defaultParent, onPicked, onClose, on
   onPicked: (ref: SlotRef) => void;
   onClose: () => void;
   onListChanged: () => void;
+  /** A derived chart was deleted from the list (to take it out of a chart slot that holds it). */
+  onDeleted?: (id: string) => void;
 }) {
   const [mode, setMode] = useState<Mode>('saved');
   const kinds = useDerivedKinds();
@@ -175,58 +177,115 @@ export function ChartModal({ index, charts, defaultParent, onPicked, onClose, on
   const made = (ref: SlotRef) => { onListChanged(); onPicked(ref); };
   return (
     <Modal title={`Chart ${index + 1}`} onClose={onClose}>
-      {mode === 'saved' && <SavedList tabs={tabs} charts={charts} onPicked={onPicked} onCancel={onClose} />}
+      {mode === 'saved' && <SavedList tabs={tabs} charts={charts} onPicked={onPicked} onCancel={onClose} onListChanged={onListChanged} onDeleted={onDeleted} />}
       {mode === 'new' && <NewChartForm tabs={tabs} index={index} onPicked={made} onCancel={onClose} />}
       {mode === 'derived' && <DerivedForm tabs={tabs} index={index} charts={charts} defaultParent={defaultParent} onPicked={made} onCancel={onClose} />}
     </Modal>
   );
 }
 
-function SavedList({ tabs, charts, onPicked, onCancel }: {
+function SavedList({ tabs, charts, onPicked, onCancel, onListChanged, onDeleted }: {
   tabs: preact.ComponentChildren; charts: ChartSummary[] | null; onPicked: (ref: SlotRef) => void; onCancel: () => void;
+  onListChanged: () => void; onDeleted?: (id: string) => void;
 }) {
   const [q, setQ] = useState('');
+  /** Charts whose derived charts are showing (opened with the arrow left of the name). */
+  const [open, setOpen] = useState<Set<string>>(new Set());
+  /** The derived chart asking "Delete it?", and one being deleted. */
+  const [asking, setAsking] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<string | null>(null);
+  const [gone, setGone] = useState<Set<string>>(new Set());
+  const [error, setError] = useState<string | null>(null);
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
   const hit = (text: string) => words.every((w) => text.toLowerCase().includes(w));
   const matches = (charts ?? [])
     .map((c) => {
       const own = hit(`${c.name} ${c.date ?? ''} ${c.place ?? ''} ${c.tags.join(' ')}`);
-      const derived = c.derived.filter((d) => own || hit(`${d.name} ${d.date ?? ''}`));
+      const derived = c.derived.filter((d) => !gone.has(d.id) && (own || hit(`${d.name} ${d.date ?? ''}`)));
       return { c, own, derived };
     })
     .filter((m) => m.own || m.derived.length > 0);
+  const toggle = (id: string) => setOpen((was) => { const next = new Set(was); if (next.has(id)) next.delete(id); else next.add(id); return next; });
+  const remove = async (id: string) => {
+    setDeleting(id);
+    setError(null);
+    try {
+      await api(`/charts/derived/${encodeURIComponent(id)}`, 'DELETE');
+      setGone((was) => new Set(was).add(id));
+      setAsking(null);
+      onDeleted?.(id);
+      onListChanged();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'That chart couldn\'t be deleted. Try again in a moment.');
+    } finally {
+      setDeleting(null);
+    }
+  };
   return (
     <>
     <ModalBody>
-    {tabs}
-    <div class="slot-list">
+    <div class="slot-list__head">
+      {tabs}
       <input type="search" class="slot-list__search" placeholder="Search your charts" value={q} aria-label="Search your charts"
              onInput={(e) => setQ(e.currentTarget.value)} />
+    </div>
+    <div class="slot-list">
+      {error && <Notice tone="error">{error}</Notice>}
       {charts === null && <p class="muted small">Loading…</p>}
       {charts !== null && matches.length === 0 && <p class="muted small">No charts match</p>}
       {matches.length > 0 && (
         <Pages items={matches} row={50} head={0} of={q}>
           {(shown) => (
             <ul>
-            {shown.map(({ c, derived }) => (
+            {shown.map(({ c, own, derived }) => {
+              // Searching for a derived chart opens its parent to show it.
+              const expanded = derived.length > 0 && (open.has(c.id) || (words.length > 0 && !own));
+              return (
               <li key={c.id}>
-                <button type="button" onClick={() => onPicked({ id: c.id, derived: false })}>
-                  <strong>{c.name}{c.tags.map((t) => <span key={t} class="badge">{t}</span>)}</strong>
-                  <small>{[fmtDate(c.date), c.time_unknown ? '' : fmtTime(c.time), c.place].filter(Boolean).join(' · ')}</small>
-                </button>
-                {derived.length > 0 && (
+                <div class="slot-list__row">
+                  {derived.length > 0 ? (
+                    <button type="button" class={`slot-list__more${expanded ? ' is-open' : ''}`} aria-expanded={expanded}
+                            aria-label={`${expanded ? 'Hide' : 'Show'} the ${derived.length} derived chart${derived.length === 1 ? '' : 's'} of ${c.name}`}
+                            title={`${derived.length} derived chart${derived.length === 1 ? '' : 's'}`} onClick={() => toggle(c.id)}>
+                      <ChevronIcon />
+                    </button>
+                  ) : <span class="slot-list__more slot-list__more--none" aria-hidden="true" />}
+                  <button type="button" class="slot-list__pick" onClick={() => onPicked({ id: c.id, derived: false })}>
+                    <strong>{c.name}{c.tags.map((t) => <span key={t} class="badge">{t}</span>)}</strong>
+                    <small>{[fmtDate(c.date), c.time_unknown ? '' : fmtTime(c.time), c.place].filter(Boolean).join(' · ')}</small>
+                  </button>
+                </div>
+                {expanded && (
                   <ul class="slot-list__derived">
-                    {derived.map((d) => (
-                      <li key={d.id}>
-                        <button type="button" onClick={() => onPicked({ id: d.id, derived: true, parent: c.id })}>
-                          <span>{d.name.startsWith(`${c.name} — `) ? d.name.slice(c.name.length + 3) : d.name}</span>
-                        </button>
+                    {derived.map((d) => {
+                      const label = d.name.startsWith(`${c.name} — `) ? d.name.slice(c.name.length + 3) : d.name;
+                      return (
+                      <li key={d.id} class="slot-list__row">
+                        {asking === d.id ? (
+                          <div class="slot-list__confirm" role="group" aria-label={`Delete ${label}?`}>
+                            <span>Delete <strong>{label}</strong>? It can't be undone.</span>
+                            <Button onClick={() => setAsking(null)}>Keep</Button>
+                            <Button variant="danger" busy={deleting === d.id} onClick={() => void remove(d.id)}>Delete</Button>
+                          </div>
+                        ) : (
+                          <>
+                            <button type="button" class="slot-list__pick" onClick={() => onPicked({ id: d.id, derived: true, parent: c.id })}>
+                              <span>{label}</span>
+                            </button>
+                            <button type="button" class="slot-list__bin" aria-label={`Delete ${label}`} title="Delete this derived chart"
+                                    onClick={() => setAsking(d.id)}>
+                              <BinIcon />
+                            </button>
+                          </>
+                        )}
                       </li>
-                    ))}
+                      );
+                    })}
                   </ul>
                 )}
               </li>
-            ))}
+              );
+            })}
             </ul>
           )}
         </Pages>
@@ -235,6 +294,22 @@ function SavedList({ tabs, charts, onPicked, onCancel }: {
     </ModalBody>
     <ModalFooter><Button onClick={onCancel}>Cancel</Button></ModalFooter>
     </>
+  );
+}
+
+function ChevronIcon() {
+  return (
+    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
+      <path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+    </svg>
+  );
+}
+
+function BinIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" focusable="false">
+      <path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 12.5h9l1-12.5M10 10.5v6M14 10.5v6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+    </svg>
   );
 }
 

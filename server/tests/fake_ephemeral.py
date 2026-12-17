@@ -273,6 +273,13 @@ class FakeEphemeral:
         if path.startswith("/derived/") and request.method == "GET":
             found = self.derived.get(path.rsplit("/", 1)[1])
             return httpx.Response(200, json=found) if found else self.error(404, "Derived chart not found")
+        if path.startswith("/derived/") and request.method == "DELETE":
+            gone = self.derived.pop(path.rsplit("/", 1)[1], None)
+            return (
+                httpx.Response(200, json={"message": "deleted"})
+                if gone
+                else self.error(404, "Derived chart not found")
+            )
         if path.startswith("/chart/") and path.endswith(("/progressions", "/solar-arc")):
             parent_id = path.split("/")[2]
             natal = self.charts.get(parent_id)

@@ -52,19 +52,19 @@ def test_dial_geocentric_heliocentric_and_eye_column(page: Page) -> None:
     # Unticked: off the dial, greyed in the list; ticked again: back.
     before = bodies(p)
     panel.get_by_label("Show Moon on the dial").uncheck()
-    p.wait_for_function(f"document.querySelectorAll('svg.dial .dial__body').length === {before - 1}")
+    p.wait_for_function(f"() => document.querySelectorAll('svg.dial .dial__body').length === {before - 1}")
     assert "is-off" in (panel.locator("tr.is-off").first.get_attribute("class") or "")
     panel.get_by_label("Show Moon on the dial").check()
-    p.wait_for_function(f"document.querySelectorAll('svg.dial .dial__body').length === {before}")
+    p.wait_for_function(f"() => document.querySelectorAll('svg.dial .dial__body').length === {before}")
 
     # Heliocentric: the Sun's place taken by the Earth, no Moon, and its own boxes.
     tabs.get_by_role("tab", name="Heliocentric").click()
-    panel.get_by_label("Show Earth (heliocentric) on the dial").wait_for()
+    panel.get_by_label("Show Earth on the dial").wait_for()
     assert panel.get_by_label("Show Moon on the dial").count() == 0
     assert panel.locator("td.eye-col input").count() == bodies(p)
     panel.get_by_label("Show Mars on the dial").uncheck()
     p.wait_for_function(
-        "document.querySelectorAll('svg.dial .dial__body').length"
+        "() => document.querySelectorAll('svg.dial .dial__body').length"
         " === document.querySelectorAll('.slot-positions td.eye-col input:checked').length"
     )
     shot(p, "2-heliocentric-mars-off")
