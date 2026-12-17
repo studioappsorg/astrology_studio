@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.46.0
+
+- **Heliocentric dials.** With the dial on screen and *Heliocentric* switched on in My View, the
+  panel's tabs read *Geocentric* and *Heliocentric* (where *Positions* and *Houses* are on the
+  wheel). The Heliocentric tab draws the dial, and lists the positions, as seen from the Sun.
+- **Choose the bodies on the dial.** On a dial, the panel has a column of tick boxes at its right
+  edge, headed by an eye. Untick a body and the dial leaves it out, along with every midpoint it
+  is part of; the Midpoints report beside the dial follows suit. Ticking it again puts it back.
+  The Geocentric and Heliocentric tabs each have their own ticks.
+- Both work on the selected chart: select chart 2 and its tab and ticks change chart 2's ring.
+  They're kept with the view, so a chart opens the way you left it.
+
 ## 1.45.0
 
 - **The installed app picks up updates by itself.** On a phone an installed app can stay open in

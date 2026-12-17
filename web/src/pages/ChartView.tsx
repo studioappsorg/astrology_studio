@@ -26,7 +26,7 @@ import { Wheel, type WheelRing } from '../components/Wheel';
 import { Dial } from '../components/Dial';
 import { sizeLabel, useLayout, useSchoolStart, type Report } from '../display';
 import { useLayouts, PROFILE_CHANGED } from '../appearance';
-import { newViewId, rememberDefaults, setActiveView, useChartViews, type ChartViewsHandle, type View } from '../views';
+import { newViewId, rememberDefaults, setActiveView, useChartViews, type Centre, type ChartViewsHandle, type View } from '../views';
 import { isBoolean, oneOf, usePref } from '../prefs';
 import { Link, navigate } from '../router';
 import { Checkbox, Notice, useLoad } from '../ui';
@@ -63,6 +63,8 @@ interface SlotChart {
   /** The chart the page's address names: itself, or the parent of a derived chart. */
   home: string;
   points: Record<string, Point>;
+  /** The same moment seen from the Sun (empty when heliocentric isn't worked out). */
+  helio: Record<string, Point>;
   houses: number[] | null;
   aspects: FoundAspect[];
   /** Sect, lords, solar phase and whole-sign houses, when drawn as a Hellenistic chart. */
@@ -100,14 +102,14 @@ function loadSlot(ref: SlotRef | null, hellenistic: boolean): Promise<SlotChart 
     return api<DerivedDetail>(`/charts/derived/${ref.id}${query}`).then((d) => ({
       id: d.id, name: d.name, line: [derivedLine(d), zodiacText(d.zodiac, d.sidereal_pending)].filter(Boolean).join(' · '),
       home: d.parent_id ?? ref.parent ?? d.id,
-      points: d.points, houses: d.houses, aspects: d.aspects, hellenistic: d.hellenistic ?? null, timeUnknown: false,
+      points: d.points, helio: d.helio ?? {}, houses: d.houses, aspects: d.aspects, hellenistic: d.hellenistic ?? null, timeUnknown: false,
       system: systemLine(d, hellenistic),
       ...derivedCard(d),
     }));
   }
   return api<ChartDetail>(`/charts/${ref.id}${query}`).then((c) => ({
     id: c.id, name: c.name, line: [birthLine(c), zodiacText(c.zodiac, c.sidereal_pending)].filter(Boolean).join(' · '),
-    home: c.id, points: c.points, houses: c.houses, aspects: c.aspects,
+    home: c.id, points: c.points, helio: c.helio ?? {}, houses: c.houses, aspects: c.aspects,
     hellenistic: c.hellenistic ?? null, timeUnknown: !!c.note?.time_unknown,
     system: systemLine(c, hellenistic),
     when: cardWhen(c.date, c.time, !!c.note?.time_unknown) || birthLine(c),
@@ -273,6 +275,37 @@ function ViewScreen({ id, handle, view }: { id: string; handle: ChartViewsHandle
   const baseKeys = base ? shownKeys(base.points) : [];
   const partnerKeys = partner ? shownKeys(partner.points) : [];
   const crossAspects = between && partner && base ? aspectsBetween(partner.points, partnerKeys, base.points, baseKeys, aspectSettings) : [];
+  // The dial, chart by chart: from the Earth or the Sun (the panel's Geocentric and Heliocentric
+  // tabs, when heliocentric is on in My View), and without the bodies switched off in the panel's
+  // eye column, which are neither drawn nor in any midpoint.
+  const helioOn = showDial && feature('heliocentric');
+  const centreOf = (i: number, c: SlotChart | null): Centre =>
+    helioOn && c && view.dial_centre?.[i] === 'helio' && Object.keys(c.helio).length > 0 ? 'helio' : 'geo';
+  const dialPoints = (i: number, c: SlotChart) => (centreOf(i, c) === 'helio' ? c.helio : c.points);
+  /** Every body the dial could show for chart i, whether switched on in the eye column or not. */
+  const dialAll = (i: number, c: SlotChart) => centreOf(i, c) === 'helio'
+    ? catalog.bodies.filter((b) => body(b.key) && c.helio[b.key] && b.group !== 'Angles').map((b) => b.key)
+    : shownKeys(c.points);
+  // Each tab has its own eye column: heliocentric entries are kept as "helio:mars".
+  const tag = (centre: Centre, key: string) => (centre === 'helio' ? `helio:${key}` : key);
+  const hiddenOf = (i: number, c: SlotChart | null) => {
+    const centre = centreOf(i, c);
+    const off = new Set(view.dial_hidden?.[i] ?? []);
+    return new Set(Object.keys(c ? (centre === 'helio' ? c.helio : c.points) : {}).filter((k) => off.has(tag(centre, k))));
+  };
+  const dialKeys = (i: number, c: SlotChart) => { const off = hiddenOf(i, c); return dialAll(i, c).filter((k) => !off.has(k)); };
+  const setCentre = (i: number, centre: Centre) => {
+    const next: [Centre, Centre] = [...(view.dial_centre ?? ['geo', 'geo'])] as [Centre, Centre];
+    next[i] = centre;
+    update({ dial_centre: next });
+  };
+  const setShown = (i: number, c: SlotChart, key: string, on: boolean) => {
+    const entry = tag(centreOf(i, c), key);
+    const next: [string[], string[]] = [[...(view.dial_hidden?.[0] ?? [])], [...(view.dial_hidden?.[1] ?? [])]];
+    next[i] = on ? next[i]!.filter((k) => k !== entry) : [...next[i]!.filter((k) => k !== entry), entry];
+    update({ dial_hidden: next });
+  };
+  const currentCentre = centreOf(currentIndex, current);
   const charts = list.state === 'ready' ? list.data.data : null;
   const defaultParent = base ? base.home : id;
   const pointerAt = pointer ?? ((base?.points.sun?.lon ?? 0) % modulus);
@@ -339,6 +372,14 @@ function ViewScreen({ id, handle, view }: { id: string; handle: ChartViewsHandle
           <h3 class="panel-heading"><span class={`layer-key layer-key--${currentIndex}`} />Chart {currentIndex + 1} Positions</h3>
           <p class="panel-heading__name" title={current.name}>{current.name}</p>
           <p class="panel-heading__system">{current.system}{current.timeUnknown && current.houses ? ' (time unknown)' : ''}</p>
+          {showDial && helioOn && Object.keys(current.helio).length > 0 && (
+            <nav class="tabs positions-tabs" role="tablist" aria-label="Geocentric or heliocentric">
+              {([['geo', 'Geocentric'], ['helio', 'Heliocentric']] as const).map(([t, l]) => (
+                <button key={t} type="button" role="tab" aria-selected={currentCentre === t} class={`tabs__tab${currentCentre === t ? ' is-active' : ''}`}
+                        onClick={() => setCentre(currentIndex, t)}>{l}</button>
+              ))}
+            </nav>
+          )}
           {current.houses && !showDial && (
             <nav class="tabs positions-tabs" role="tablist" aria-label="Positions or houses">
               {([['positions', 'Positions'], ['houses', 'Houses']] as const).map(([t, l]) => (
@@ -347,7 +388,11 @@ function ViewScreen({ id, handle, view }: { id: string; handle: ChartViewsHandle
               ))}
             </nav>
           )}
-          {panelTab === 'houses' && current.houses && !showDial ? <SlotHouses houses={current.houses} /> : (
+          {showDial ? (
+            <SlotPositions points={dialPoints(currentIndex, current)} keys={dialAll(currentIndex, current)} houses={null}
+                           focus={focus} onFocus={setFocus} head noHouses
+                           shown={{ off: hiddenOf(currentIndex, current), onChange: (k, on) => setShown(currentIndex, current, k, on) }} />
+          ) : panelTab === 'houses' && current.houses ? <SlotHouses houses={current.houses} /> : (
             <SlotPositions points={current.points} keys={currentKeys} houses={current.houses} focus={focus} onFocus={setFocus}
                            hellenistic={hellenistic ? current.hellenistic : null} head noHouses={showDial} />
           )}
@@ -368,15 +413,18 @@ function ViewScreen({ id, handle, view }: { id: string; handle: ChartViewsHandle
     </>
   );
 
-  const exportName = `${rings.map((r) => r.label).join(' + ') || 'Chart'}${showDial ? ` ${sizeLabel(modulus)} dial` : hellenistic ? ' Hellenistic' : ''}`;
+  const exportName = `${rings.map((r) => r.label).join(' + ') || 'Chart'}${showDial ? ` ${sizeLabel(modulus)} dial${currentCentre === 'helio' ? ' heliocentric' : ''}` : hellenistic ? ' Hellenistic' : ''}`;
   const pointTo = (key: string, points?: Record<string, Point>) => {
-    const lon = (points ?? current?.points)?.[key]?.lon;
+    const lon = (points ?? (showDial && current ? dialPoints(currentIndex, current) : current?.points))?.[key]?.lon;
     setFocus(key);
     if (lon !== undefined) setPointer(((lon % modulus) + modulus) % modulus);
   };
   // The dial draws its first ring outermost, so it gets the charts the other way round: chart 1
   // (the natal chart) innermost, as on the bi-wheel, each ring keeping its chart's colour.
-  const dialRings = rings.map((r) => ({ points: r.points, keys: r.keys })).reverse();
+  const dialRings = ringSlot.map((i) => {
+    const c = chartAt(i)!;
+    return { points: dialPoints(i, c), keys: dialKeys(i, c) };
+  }).reverse();
   const drawing = showDial ? (
     <Dial modulus={modulus} rings={dialRings} colours={[...ringSlot].reverse()}
           pointer={pointerAt} onPointer={setPointer} orb={dialOrb} selected={rings.length - 1 - ring}
@@ -393,7 +441,8 @@ function ViewScreen({ id, handle, view }: { id: string; handle: ChartViewsHandle
   const busy = drawn && pending && <div class="stage-busy" role="status"><span class="spinner" aria-hidden="true" />Calculating…</div>;
 
   if (report !== 'chart') {
-    const lons = (c: SlotChart, keys: string[]) => Object.fromEntries(keys.filter((k) => c.points[k]).map((k) => [k, c.points[k]!.lon]));
+    const lonsOf = (points: Record<string, Point>, keys: string[]) => Object.fromEntries(keys.filter((k) => points[k]).map((k) => [k, points[k]!.lon]));
+    const lons = (c: SlotChart, keys: string[]) => lonsOf(c.points, keys);
     return (
       <Workspace panel={panel} above={viewsRow} bar={bar} dock={dock} report>
         {!drawn || !base ? waiting : report === 'overview' && current ? (
@@ -413,7 +462,8 @@ function ViewScreen({ id, handle, view }: { id: string; handle: ChartViewsHandle
                          ownKeys={currentKeys} ownAspects={currentAspects} baseKeys={baseKeys} partnerKeys={partnerKeys}
                          crossAspects={crossAspects} glyphs={glyphs} focus={focus} onFocus={setFocus} bySign={hellenistic} />
         ) : report === 'midpoints' && current ? (
-          <MidpointsReport index={currentIndex} count={rings.length} lons={lons(current, currentKeys)}
+          <MidpointsReport index={currentIndex} count={rings.length}
+                           lons={showDial ? lonsOf(dialPoints(currentIndex, current), dialKeys(currentIndex, current)) : lons(current, currentKeys)}
                            glyphs={glyphs} modulus={modulus} orb={dialOrb} half={dialHalf} onOrb={setDialOrb} onHalf={setDialHalf}
                            pointer={pointerAt} onPointer={setPointer} focus={focus} onFocus={setFocus}
                            onPick={(k) => pointTo(k)} />
@@ -470,7 +520,7 @@ const OWN_LABEL: Record<string, string> = {
 /** The selected chart's positions: body, place in the zodiac, and house in its own chart (whole
  * sign in a Hellenistic chart). With `detail` (the Hellenistic report) each body also gets a line with the lords of its place (domicile, triplicity,
  * bound, decan), its own dignities, its solar phase and whether it's in its joy. */
-function SlotPositions({ points, keys, houses, focus, onFocus, hellenistic, detail, head, noHouses }: {
+function SlotPositions({ points, keys, houses, focus, onFocus, hellenistic, detail, head, noHouses, shown }: {
   points: Record<string, Point>; keys: string[]; houses: number[] | null; focus: string | null; onFocus: (k: string | null) => void;
   hellenistic?: HellenisticBlock | null;
   /** Each body's lords and dignities on a line under it (the Hellenistic report). */
@@ -479,6 +529,8 @@ function SlotPositions({ points, keys, houses, focus, onFocus, hellenistic, deta
   head?: boolean;
   /** No house column: a dial has no houses. */
   noHouses?: boolean;
+  /** The dial's eye column: a box at the right of each body, unticked to leave it off the dial. */
+  shown?: { off: Set<string>; onChange: (key: string, on: boolean) => void };
 }) {
   const { catalog } = useView();
   const glyphs = useGlyphs();
@@ -487,7 +539,8 @@ function SlotPositions({ points, keys, houses, focus, onFocus, hellenistic, deta
   return (
     <table class="table table--compact data-table slot-positions">
       {head && (
-        <thead><tr><th scope="col">Body</th><th scope="col">Long.</th>{!noHouses && <th scope="col" class="num">House</th>}</tr></thead>
+        <thead><tr><th scope="col">Body</th><th scope="col">Long.</th>{!noHouses && <th scope="col" class="num">House</th>}
+          {shown && <th scope="col" class="eye-col" title="Shown on the dial"><EyeIcon /><span class="visually-hidden">Shown on the dial</span></th>}</tr></thead>
       )}
       <tbody>
         {keys.map((key) => {
@@ -505,7 +558,7 @@ function SlotPositions({ points, keys, houses, focus, onFocus, hellenistic, deta
             ...(hel?.joys.includes(key) ? ['in its joy'] : []),
           ];
           const row = (
-            <tr key={key} class={`${focus === key ? 'is-focus' : ''}${hel && detail ? ' has-detail' : ''}`}
+            <tr key={key} class={`${focus === key ? 'is-focus' : ''}${hel && detail ? ' has-detail' : ''}${shown?.off.has(key) ? ' is-off' : ''}`}
                 onMouseEnter={() => onFocus(key)} onMouseLeave={() => onFocus(null)}>
               <td class="nowrap"><span class="glyph">{textGlyph(glyphs[key] ?? '')}</span> {b?.label ?? key}</td>
               <td class="nowrap" title={degrees(p.lon)}>{zodiac(p.lon)}{p.retro && <span class="retro"> {retroMark()}</span>}</td>
@@ -514,6 +567,12 @@ function SlotPositions({ points, keys, houses, focus, onFocus, hellenistic, deta
                   {house && !angle
                     ? <span title={house.angularity}>{house.house}<small class="angularity">{house.angularity[0]!.toUpperCase()}</small></span>
                     : houses && !angle ? houseOf(p.lon, houses) : ''}
+                </td>
+              )}
+              {shown && (
+                <td class="eye-col">
+                  <input type="checkbox" checked={!shown.off.has(key)} aria-label={`Show ${b?.label ?? key} on the dial`}
+                         onChange={(e) => shown.onChange(key, e.currentTarget.checked)} />
                 </td>
               )}
             </tr>
@@ -534,6 +593,16 @@ function SlotPositions({ points, keys, houses, focus, onFocus, hellenistic, deta
         })}
       </tbody>
     </table>
+  );
+}
+
+/** An eye: the heading of the dial's show/hide column. */
+function EyeIcon() {
+  return (
+    <svg class="eye-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+      <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+      <circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8" />
+    </svg>
   );
 }
 

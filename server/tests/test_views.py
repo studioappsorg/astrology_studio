@@ -70,3 +70,20 @@ def test_only_recent_charts_keep_views(
         client.put(f"{URL}/c{i}", json={"views": [view("v1")], "active": "v1"}, headers=owner)
     kept = [client.get(f"{URL}/c{i}").json() is not None for i in range(5)]
     assert kept == [False, False, True, True, True]
+
+
+def test_dial_centre_and_hidden_bodies(client: TestClient, owner: dict[str, str]) -> None:
+    """1.46: per chart on the dial, geocentric or heliocentric, and bodies switched off."""
+    hidden = [["moon", "helio:pluto"], ["sun"]]
+    v = view("v1", display="dial", dial_centre=["helio", "geo"], dial_hidden=hidden)
+    kept = client.put(f"{URL}/c1", json={"views": [v], "active": "v1"}, headers=owner)
+    assert kept.status_code == 200, kept.text
+    back = client.get(f"{URL}/c1").json()["views"][0]
+    assert back["dial_centre"] == ["helio", "geo"] and back["dial_hidden"] == hidden
+    # A view kept before 1.46 reads back with everything geocentric and shown.
+    client.put(f"{URL}/c2", json={"views": [view("v1")], "active": "v1"}, headers=owner)
+    old = client.get(f"{URL}/c2").json()["views"][0]
+    assert old["dial_centre"] == ["geo", "geo"] and old["dial_hidden"] == [[], []]
+    for bad in ({"dial_centre": ["sun", "geo"]}, {"dial_centre": ["geo"]}, {"dial_hidden": [["moon"]]}):
+        r = client.put(f"{URL}/c3", json={"views": [view("v1", **bad)], "active": "v1"}, headers=owner)
+        assert r.status_code == 422, bad

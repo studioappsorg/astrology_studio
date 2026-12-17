@@ -248,9 +248,9 @@ def test_midpoint_sort_and_search(page: Page) -> None:
     p = page.page
     p.get_by_label("Chart type").select_option("dial")
     p.locator("svg.dial").wait_for()
-    # The positions have headings, and no house column on a dial.
+    # The positions have headings, and no house column on a dial: the eye column instead (1.46).
     heads = p.locator(".slot-positions-block thead th")
-    assert heads.all_inner_texts() == ["BODY", "LONG."]
+    assert heads.all_inner_texts() == ["BODY", "LONG.", "SHOWN ON THE DIAL"]
     report(p, "Midpoints")
     p.locator(".mp-tree").first.wait_for()
     assert p.get_by_role("tab", name="On the pointer").count() == 0
@@ -1159,10 +1159,11 @@ def test_panel_zodiac_houses_and_houses_tab(page: Page) -> None:
     cusps = p.locator(".slot-houses tbody tr")
     assert cusps.count() == 12
     assert cusps.first.locator("td").first.inner_text() == "1"
-    # A dial has no houses, so no tabs; the Hellenistic chart uses Whole Sign houses.
+    # A dial has no houses: Geocentric and Heliocentric take the tabs' place (heliocentric is on
+    # in these tests); the Hellenistic chart uses Whole Sign houses.
     p.get_by_label("Chart type").select_option("dial")
     p.locator("svg.dial").wait_for()
-    assert p.locator(".positions-tabs").count() == 0
+    assert p.locator(".positions-tabs [role=tab]").all_inner_texts() == ["Geocentric", "Heliocentric"]
     p.get_by_label("Chart type").select_option("hellenistic")
     p.wait_for_function(
         "() => document.querySelector('.panel-heading__system')?.textContent.includes('Whole Sign')"

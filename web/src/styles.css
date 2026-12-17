@@ -1261,6 +1261,10 @@ body.has-modal { overflow: hidden; }
 .slot-positions__detail td { padding-top: 0 !important; font-size: 13px !important; color: var(--ui-muted); white-space: normal; }
 .slot-positions__detail .lords { display: inline-flex; gap: 3px; margin-right: 8px; }
 .slot-positions__detail .lords .glyph { font-size: 15px; color: var(--ui-text); }
+.slot-positions .eye-col { width: 2em; text-align: right; padding-right: 2px; }
+.slot-positions th.eye-col { color: var(--ui-muted); line-height: 0; }
+.slot-positions .eye-col input { width: 17px; height: 17px; margin: 0; vertical-align: middle; accent-color: var(--ui-accent, currentColor); cursor: pointer; }
+.slot-positions tr.is-off td:not(.eye-col) { opacity: .45; }
 .slot-positions .angularity { margin-left: 2px; font-size: 10px; opacity: .7; }
 .display-picker--size select { min-width: 0; }
 

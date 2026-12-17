@@ -368,6 +368,17 @@ class ViewBody(Strict):
     selected: Literal[0, 1] = 0
     between: bool = False
     pointer: Annotated[float, Field(ge=0, lt=360)] | None = None
+    dial_centre: Annotated[
+        list[Literal["geo", "helio"]],
+        Field(min_length=2, max_length=2, default_factory=lambda: ["geo", "geo"]),
+    ]
+    """On the dial, chart 1's and chart 2's positions from the Earth (geo) or the Sun (helio)."""
+    dial_hidden: Annotated[
+        list[Annotated[list[Annotated[str, Field(max_length=46)]], Field(max_length=120)]],
+        Field(min_length=2, max_length=2, default_factory=lambda: [[], []]),
+    ]
+    """On the dial, the bodies of chart 1 and chart 2 switched off: not drawn, in no midpoints.
+    Heliocentric ones are kept as "helio:mars", so each tab has its own."""
 
 
 class ChartViewsBody(Strict):
