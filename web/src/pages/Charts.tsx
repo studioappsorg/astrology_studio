@@ -21,6 +21,7 @@ import { Modal, ModalBody, ModalFooter } from '../components/Modal';
 import { Pages } from '../components/Pages';
 import { date as fmtDate, time as fmtTime } from '../fmt';
 import { plainWording } from '../hosted';
+import { EditChart } from './ChartForm';
 
 interface ChartList {
   data: ChartSummary[];
@@ -35,6 +36,8 @@ export function Charts() {
   const [picked, setPicked] = useState<Set<string>>(() => new Set());
   const [shown, setShown] = useState<ChartSummary[]>([]);
   const [asking, setAsking] = useState<'move' | 'delete' | null>(null);
+  /** The chart whose Edit dialog is open over the library (saving it opens the chart). */
+  const [editing, setEditing] = useState<string | null>(null);
   const search = useDebounced(q, 250);
   // Ctrl+K and File → Open chart land here with the cursor in the search.
   const searchBox = useRef<HTMLInputElement>(null);
@@ -67,6 +70,7 @@ export function Charts() {
           </>
         }
       />
+      {editing && <EditChart id={editing} onClose={() => setEditing(null)} onRemoved={() => { setEditing(null); refresh(); }} />}
       {importing && <ImportChart onDone={(id) => navigate(`/charts/${id}`)} onCancel={() => setImporting(false)} />}
       {needsSetup ? (
         plainWording() ? (
@@ -140,7 +144,7 @@ export function Charts() {
                               <td class="hide-sm">{c.place ?? '—'}</td>
                               <td class="hide-sm">{c.rating || <span class="muted">—</span>}</td>
                               <td class="num">
-                                <span onClick={(e) => e.stopPropagation()}><Link href={`/charts/${c.id}/edit`}>Edit</Link></span>
+                                <button type="button" class="link-button" onClick={(e) => { e.stopPropagation(); setEditing(c.id); }}>Edit</button>
                               </td>
                             </tr>
                           ))}

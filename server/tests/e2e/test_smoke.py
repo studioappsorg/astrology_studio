@@ -781,6 +781,7 @@ def test_edit_chart_dialog(page: Page) -> None:
     assert box and size
     assert abs(box["x"] + box["width"] / 2 - size["width"] / 2) < 4
     assert abs(box["y"] + box["height"] / 2 - size["height"] / 2) < 4
+    dialog.get_by_role("tab", name="Details").click()
     dialog.get_by_label("House system").select_option("koch")
     dialog.get_by_role("button", name="Save").click()
     dialog.wait_for(state="detached")
@@ -788,11 +789,49 @@ def test_edit_chart_dialog(page: Page) -> None:
     assert page.api("GET", f"/charts/{chart}")["house_system"] == "koch"
     # Cancel (or Escape) goes back to the chart without changing anything.
     page.go(f"/charts/{chart}/edit")
+    dialog.get_by_role("tab", name="Details").click()
     dialog.get_by_label("House system").select_option("")
     p.keyboard.press("Escape")
     p.wait_for_url(re.compile(rf"/charts/{chart}$"))
     assert page.api("GET", f"/charts/{chart}")["house_system"] == "koch"
     page.api("PATCH", f"/charts/{chart}", {"house_system": ""})
+
+
+def test_edit_from_the_chart_library(page: Page) -> None:
+    """1.48: Edit in the chart library opens over the library; Save opens the chart. Two tabs,
+    Birth data and Details, and nothing to scroll."""
+    p = page.page
+    chart = page.chart_id()
+    page.api("PATCH", f"/charts/{chart}", {"rating": "AA"})
+    page.go("/charts")
+    p.locator("tr", has_text="Jane Doe").get_by_role("button", name="Edit").click()
+    dialog = p.get_by_role("dialog", name="Edit Jane Doe")
+    dialog.get_by_label("Name").wait_for()
+    assert p.url.endswith("/charts") and p.locator("svg.wheel").count() == 0
+    assert dialog.get_by_role("tab", name="Birth data").get_attribute("aria-selected") == "true"
+    assert dialog.get_by_role("tab", name=re.compile("^Details")).locator(".tab-dot").count() == 1
+    for tab in ("Birth data", "Details"):
+        dialog.get_by_role("tab", name=re.compile(f"^{tab}")).click()
+        assert not dialog.locator(".modal__body").evaluate("b => b.scrollHeight > b.clientHeight + 1"), tab
+    # Cancel leaves you in the library.
+    dialog.get_by_role("button", name="Cancel").click()
+    dialog.wait_for(state="detached")
+    assert p.url.endswith("/charts")
+    # A required field left empty on the other tab brings that tab back.
+    p.locator("tr", has_text="Jane Doe").get_by_role("button", name="Edit").click()
+    dialog.get_by_label("Name").fill("")
+    dialog.get_by_role("tab", name=re.compile("^Details")).click()
+    dialog.get_by_role("button", name="Save").click()
+    expect(dialog.get_by_role("tab", name="Birth data")).to_have_attribute("aria-selected", "true")
+    # Save opens the chart.
+    dialog.get_by_label("Name").fill("Jane Doe")
+    dialog.get_by_role("tab", name=re.compile("^Details")).click()
+    dialog.get_by_role("textbox", name="Source").fill("Birth certificate")
+    dialog.get_by_role("button", name="Save").click()
+    p.wait_for_url(re.compile(rf"/charts/{chart}$"))
+    p.locator("svg.wheel").first.wait_for()
+    assert page.api("GET", f"/charts/{chart}")["note"]["source"] == "Birth certificate"
+    page.api("PATCH", f"/charts/{chart}", {"rating": "", "source": ""})
 
 
 def test_tags_as_badges(page: Page) -> None:
@@ -801,6 +840,7 @@ def test_tags_as_badges(page: Page) -> None:
     chart = page.chart_id()
     page.go(f"/charts/{chart}/edit")
     dialog = p.get_by_role("dialog", name=re.compile(r"^Edit "))
+    dialog.get_by_role("tab", name="Details").click()
     box = dialog.locator("#field-tags")
     box.fill("Family")
     box.press("Enter")

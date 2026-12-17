@@ -428,6 +428,12 @@ a.btn--primary { color: var(--ui-on-accent, #fff); }
 .form-grid--3 { grid-template-columns: 1fr 1fr auto; align-items: start; }
 .field--check { padding-top: 30px; }
 .chart-form { max-width: 760px; }
+/* The chart form's two tabs share one space, so the dialog is the same height on both. */
+.chart-form__panels { display: grid; }
+.chart-form__tab { grid-area: 1 / 1; display: grid; gap: 14px; align-content: start; min-width: 0; }
+.chart-form__tab[hidden] { display: grid !important; visibility: hidden; }
+.chart-form textarea { min-height: 0; height: 5.5em; resize: none; }
+.tab-dot { display: inline-block; width: 7px; height: 7px; margin-left: 7px; vertical-align: middle; border-radius: 50%; background: var(--ui-accent); }
 .card--flush { padding: 20px 0 8px; }
 .card--flush .card__title { padding: 0 20px; }
 .card--flush .table { border: 0; border-radius: 0; }
