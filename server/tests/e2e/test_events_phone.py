@@ -43,3 +43,7 @@ def test_events_on_a_phone(page: Page) -> None:
     assert p.locator(".events-col--right .pager").is_visible()
     assert p.evaluate("() => document.documentElement.scrollWidth <= innerWidth")
     assert page.errors == []
+    # The chart remembers its tab: leave it on the chart for the tests after this one.
+    p.get_by_role("tab", name="Chart", exact=True).first.click()
+    p.locator("svg.wheel").first.wait_for()
+    p.wait_for_timeout(1000)  # the view is saved a moment after the change
