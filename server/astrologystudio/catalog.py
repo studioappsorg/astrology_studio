@@ -63,7 +63,7 @@ BODIES: Final[list[tuple[str, str, str, str, bool]]] = [
     ("uranus", "Uranus", "♅", "Planets", True),
     ("neptune", "Neptune", "♆", "Planets", True),
     ("pluto", "Pluto", "♇", "Planets", True),
-    ("earth", "Earth (heliocentric)", "♁", "Planets", True),
+    ("earth", "Earth", "♁", "Planets", True),
     ("chiron", "Chiron", "⚷", "Asteroids", True),
     ("ceres", "Ceres", "⚳", "Asteroids", False),
     ("pallas", "Pallas", "⚴", "Asteroids", False),

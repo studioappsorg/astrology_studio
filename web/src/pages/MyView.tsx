@@ -51,6 +51,15 @@ const FEATURE_HINTS: Record<string, string> = {
   ephemeris: 'A month of daily positions, with ingresses and stations',
 };
 
+/** Bodies & points in four panels: planets, asteroids, points and angles, lots. A group not
+ * named here gets a panel of its own, so nothing new is ever left out. */
+const BODY_PANELS_BASE: Array<{ title: string; groups: string[] }> = [
+  { title: 'Planets', groups: ['Planets'] },
+  { title: 'Asteroids', groups: ['Asteroids'] },
+  { title: 'Points and angles', groups: ['Points', 'Angles'] },
+  { title: 'Lots', groups: ['Lots'] },
+];
+
 const OPENS_ON: Record<string, string> = { wheel: 'opens on the chart wheel', hellenistic: 'opens on the Hellenistic chart', dial: 'opens on the dial' };
 
 export function MyView() {
@@ -81,6 +90,8 @@ export function MyView() {
   const [error, setError] = useState<string | null>(null);
   const run = (p: Promise<void>) => { setError(null); p.catch((e: unknown) => setError(describe(e))); };
   const groups = [...new Set(catalog.bodies.map((b) => b.group))];
+  const named = new Set(BODY_PANELS_BASE.flatMap((p) => p.groups));
+  const BODY_PANELS = [...BODY_PANELS_BASE, ...groups.filter((g) => !named.has(g)).map((g) => ({ title: g, groups: [g] }))];
   const setGroup = (group: string, on: boolean) =>
     run(update({ bodies: Object.fromEntries(catalog.bodies.filter((b) => b.group === group).map((b) => [b.key, on])) }));
 
@@ -129,22 +140,39 @@ export function MyView() {
             <Button onClick={limit}>{own ? 'Back to the most common techniques' : `Show only what ${schoolLabel} uses`}</Button>
         </section>
       </div>}
-      {tab === 'bodies' && <div class="fill-row" role="tabpanel" aria-label="Bodies & points">
-          <section class="card bodies-card">
-            <h2>Bodies and points</h2>
-            {groups.map((group) => (
-              <fieldset key={group} class="switches">
-                <legend>{group} <button type="button" class="link-button" onClick={() => setGroup(group, true)}>all</button>
-                  <button type="button" class="link-button" onClick={() => setGroup(group, false)}>none</button></legend>
-                {catalog.bodies.filter((b) => b.group === group).map((b) => (
-                  <label key={b.key} class="check">
-                    <input type="checkbox" checked={body(b.key)} onChange={(e) => run(update({ bodies: { [b.key]: e.currentTarget.checked } }))} />
-                    <span><span class="glyph">{textGlyph(display.glyphs === 'letters' ? BODY_LETTERS[b.key] ?? b.glyph : b.glyph)}</span> {b.label}</span>
-                  </label>
-                ))}
-              </fieldset>
-            ))}
-          </section>
+      {tab === 'bodies' && <div class="fill-row fill-row--bodies" role="tabpanel" aria-label="Bodies & points">
+        {BODY_PANELS.map((panel) => {
+          const here = panel.groups.filter((g) => groups.includes(g));
+          if (!here.length) return null;
+          return (
+            <section key={panel.title} class="card bodies-panel">
+              <h2>{panel.title}</h2>
+              {here.map((group) => {
+                const members = catalog.bodies.filter((b) => b.group === group);
+                const on = members.filter((b) => body(b.key)).length;
+                return (
+                  <fieldset key={group} class="bodies-group">
+                    <legend>
+                      {here.length > 1 ? <span class="bodies-group__name">{group}</span> : <span class="visually-hidden">{group}</span>}
+                      <span class="bodies-group__count muted">{on} of {members.length}</span>
+                      <span class="bodies-group__all">
+                        <button type="button" class="link-button" disabled={on === members.length} onClick={() => setGroup(group, true)}>All</button>
+                        <button type="button" class="link-button" disabled={on === 0} onClick={() => setGroup(group, false)}>None</button>
+                      </span>
+                    </legend>
+                    {members.map((b) => (
+                      <label key={b.key} class="check bodies-row">
+                        <input type="checkbox" checked={body(b.key)} onChange={(e) => run(update({ bodies: { [b.key]: e.currentTarget.checked } }))} />
+                        <span class="glyph bodies-row__glyph" aria-hidden="true">{textGlyph(display.glyphs === 'letters' ? BODY_LETTERS[b.key] ?? b.glyph : b.glyph)}</span>
+                        <span class="bodies-row__name">{b.label}</span>
+                      </label>
+                    ))}
+                  </fieldset>
+                );
+              })}
+            </section>
+          );
+        })}
       </div>}
     </div>
   );

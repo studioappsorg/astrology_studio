@@ -1035,6 +1035,34 @@ def update_chart(
     return _detail(conn, person.id, chart, charts.account_entry(eph, chart_id))
 
 
+@router.delete("/derived/{derived_id}", status_code=204, summary="Delete a derived chart")
+def delete_derived(derived_id: str, conn: Db, eph: Eph, person: UserPrincipal) -> Response:
+    """Deletes a derived chart from under its parent in your list, and from ephemeralREST:
+    progressions, solar arc directions and returns are deleted there; transits (an ordinary
+    chart for the moment) are taken off your list. Composite and Davison charts are only kept
+    here, so they're simply forgotten. Only charts in your own list can be deleted."""
+    if PAIR_ID.match(derived_id):
+        with transaction(conn):
+            gone = conn.execute(
+                "DELETE FROM kept_derived WHERE user_id = ? AND id = ?", (person.id, derived_id)
+            ).rowcount
+        if not gone:
+            raise ProblemError(404, "not-found", "That derived chart isn't in your list", derived_id)
+        return Response(status_code=204)
+    listed = charts.account_list(eph, "derived")
+    if not any(str(e.get("uuid")) == derived_id for e in listed):
+        raise ProblemError(404, "not-found", "That derived chart isn't in your list", derived_id)
+    try:
+        eph.delete(f"/derived/{derived_id}")
+    except ProblemError as error:
+        if error.status != 404:  # transits: not one of ephemeralREST's derived charts
+            raise
+    eph.delete(f"/account/charts/{derived_id}")
+    with transaction(conn):
+        charts.forget_note(conn, person.id, derived_id)
+    return Response(status_code=204)
+
+
 @router.delete("/{chart_id}", status_code=204, summary="Remove a chart from your list")
 def delete_chart(chart_id: str, conn: Db, eph: Eph, person: UserPrincipal) -> Response:
     """The chart itself stays in ephemeralREST for anyone else who has it. Removing a chart also

@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.47.0
+
+- **My View → Display in four panels:** Text, Symbols, Degrees and dates, Charts and screen, each
+  choice on its own line.
+- **My View → Bodies & points in four panels:** Planets, Asteroids, Points and angles, Lots, one
+  body a line with its symbol, how many of each group are on, and All / None.
+- **Earth** is just "Earth" wherever it's listed.
+- **The chart dialog** (choosing chart 1 or 2): the Saved chart / New chart / Derived chart tabs
+  and the search stay at the top however long the list. A chart's derived charts are folded
+  away under an arrow left of its name (searching for one opens it), and each derived chart has
+  a bin at the far right. Deleting asks first, then deletes it from ephemeralREST too
+  (progressions, solar arcs and returns); transits come off your list, and composite and Davison
+  charts are forgotten. A derived chart that's in chart 1 or chart 2 leaves it.
+
 ## 1.46.0
 
 - **Heliocentric dials.** With the dial on screen and *Heliocentric* switched on in My View, the

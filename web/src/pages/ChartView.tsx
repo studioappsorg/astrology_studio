@@ -400,6 +400,11 @@ function ViewScreen({ id, handle, view }: { id: string; handle: ChartViewsHandle
       ) : <p class="muted small">Calculating…</p>}
       {choosing !== null && (
         <ChartModal index={choosing} charts={charts} defaultParent={defaultParent}
+                    onDeleted={(gone) => {
+                      // A derived chart deleted from the list leaves any slot it was in.
+                      if (view.partner?.id === gone) update({ partner: null, partner_name: null, partner_role: null, selected: 0 });
+                      if (view.chart?.id === gone) update({ chart: null, selected: 0 });
+                    }}
                     onPicked={(r) => {
                       if (adding) {
                         // ＋ View → With another chart: a new view, this one with that chart as chart 2.

@@ -230,6 +230,40 @@ def test_transits_chart(client: TestClient, ready: dict[str, str], fake: FakeEph
     assert client.post(url, json={"kind": "transits"}, headers=ready).status_code == 422
 
 
+def test_delete_derived_charts(client: TestClient, ready: dict[str, str], fake: FakeEphemeral) -> None:
+    """1.47: a derived chart is deleted from your list and from ephemeralREST; nothing else goes."""
+    natal = make(client, ready)
+    url = f"/api/v1/charts/{natal['id']}/derived"
+    progressed = client.post(url, json={"kind": "progressed", "date": "2026-11-19"}, headers=ready).json()
+    solar = client.post(url, json={"kind": "solar_return", "year": 2026}, headers=ready).json()
+    transits = client.post(url, json={"kind": "transits", "date": "2026-11-19"}, headers=ready).json()
+
+    assert client.delete(f"/api/v1/charts/derived/{progressed['id']}", headers=ready).status_code == 204
+    assert progressed["id"] not in fake.derived and progressed["id"] not in fake.account
+    assert client.get(f"/api/v1/charts/derived/{progressed['id']}").status_code == 404
+    # Transits are an ordinary chart: off the list.
+    assert client.delete(f"/api/v1/charts/derived/{transits['id']}", headers=ready).status_code == 204
+    assert transits["id"] not in fake.account
+    listed = client.get("/api/v1/charts").json()["data"]
+    assert [c["id"] for c in listed] == [natal["id"]]
+    assert [d["id"] for d in listed[0]["derived"]] == [solar["id"]] and solar["id"] in fake.derived
+
+    # Only derived charts in your own list: not the parent, not one that isn't yours.
+    fake.derived["someone-elses"] = {"id": "someone-elses"}
+    for other in (natal["id"], "someone-elses", progressed["id"]):
+        assert client.delete(f"/api/v1/charts/derived/{other}", headers=ready).status_code == 404
+    assert "someone-elses" in fake.derived and natal["id"] in fake.account
+
+    # Composite charts are kept only here: deleting one forgets it.
+    other = make(client, ready, name="Partner")
+    comp = client.post(url, json={"kind": "composite", "other": other["id"]}, headers=ready)
+    assert comp.status_code == 201, comp.text
+    assert client.delete(f"/api/v1/charts/derived/{comp.json()['id']}", headers=ready).status_code == 204
+    listed = {c["id"]: c for c in client.get("/api/v1/charts").json()["data"]}
+    assert comp.json()["id"] not in {d["id"] for d in listed[natal["id"]]["derived"]}
+    assert client.delete(f"/api/v1/charts/derived/{comp.json()['id']}", headers=ready).status_code == 404
+
+
 def test_move_several_charts(client: TestClient, ready: dict[str, str]) -> None:
     folder = client.post("/api/v1/folders", json={"name": "Clients"}, headers=ready).json()
     a = make(client, ready, name="Ann")
