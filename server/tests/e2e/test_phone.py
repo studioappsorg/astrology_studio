@@ -138,3 +138,26 @@ def test_phone_chart_screen_is_symmetrical_and_uses_the_width(phone: Any) -> Non
     assert wheel["y"] >= cards[0][2]  # below the cards, not under them
     # No scroll bars on a phone.
     assert p.evaluate("getComputedStyle(document.querySelector('.content')).scrollbarWidth") == "none"
+
+
+def test_an_open_app_reloads_into_a_new_version(phone: Any) -> None:
+    """An installed app left open in the background picks up a server update when it comes back to
+    the screen: it reloads once into the new version (and only once, whatever the server says)."""
+    p = phone
+    p.wait_for_timeout(16000)  # past the check made on opening
+    calls: list[str] = []
+
+    def newer(route: Any) -> None:
+        calls.append(route.request.url)
+        route.fulfill(json={"status": "ok", "version": "99.0.0"})
+
+    p.route("**/api/v1/health", newer)
+    with p.expect_navigation():  # the page reloads
+        p.evaluate("window.dispatchEvent(new Event('focus'))")
+    p.wait_for_url("**/charts")
+    p.evaluate("window.__before = true")
+    p.wait_for_timeout(16000)
+    p.evaluate("window.dispatchEvent(new Event('focus'))")
+    p.wait_for_timeout(1500)
+    assert p.evaluate("window.__before") is True  # not again for the same version
+    assert calls

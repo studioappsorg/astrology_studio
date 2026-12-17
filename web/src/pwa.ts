@@ -7,7 +7,12 @@
  * registers the service worker (sw.js), which keeps a copy of the app's own files so it opens
  * quickly and full screen from a phone's home screen; holds on to the browser's offer to install
  * it, for More → Install app; and keeps the phone's status bar the colour of the title bar in light
- * and dark.
+ * and dark; and reloads it when the server has been updated.
+ *
+ * An installed app on a phone can stay open for days in the background, so coming back to it
+ * wouldn't load a new version. Whenever it comes back to the screen (and every half hour while
+ * it's showing), it asks the server which version it's running; if that's not this one, it
+ * reloads, once, and opens the new version.
  *
  * Copyright (c) 2026 Gavin Melhuish
  * MIT License; see LICENSE in the project root.
@@ -15,6 +20,12 @@
  */
 
 import { useEffect, useState } from 'preact/hooks';
+
+declare const __APP_VERSION__: string;
+/** The version of this copy of the app (written in by the build). */
+export const BUILD_VERSION: string = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : '';
+const RELOADED = 'as-reloaded-for';
+const EVERY = 30 * 60 * 1000;
 
 /** Chrome's and Edge's install offer (not in TypeScript's DOM types). */
 interface InstallPrompt extends Event {
@@ -63,6 +74,39 @@ export function startPwa(): void {
     new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'style', 'class'] });
   }
   document.documentElement.classList.toggle('is-installed', isInstalled());
+
+  // A new version on the server: reload into it.
+  let last = 0;
+  const check = () => {
+    if (document.visibilityState !== 'visible' || Date.now() - last < 15000) return;
+    last = Date.now();
+    void checkForUpdate();
+  };
+  document.addEventListener('visibilitychange', check);
+  window.addEventListener('focus', check);
+  window.addEventListener('online', check);
+  setInterval(check, EVERY);
+}
+
+/** Ask the server its version; if it's not this build's, reload into it (only once per version,
+ * so a server that's half-way through updating can't set off a loop). */
+export async function checkForUpdate(): Promise<boolean> {
+  if (!BUILD_VERSION) return false;
+  try {
+    const response = await fetch('/api/v1/health', { cache: 'no-store', credentials: 'same-origin' });
+    if (!response.ok) return false;
+    const { version } = (await response.json()) as { version?: string };
+    if (!version || version === BUILD_VERSION) return false;
+    if (sessionStorage.getItem(RELOADED) === version) return false;
+    sessionStorage.setItem(RELOADED, version);
+    // Fetch the new service worker first, so nothing kept from the old version is used.
+    const registration = await navigator.serviceWorker?.getRegistration().catch(() => undefined);
+    await registration?.update().catch(() => undefined);
+    location.reload();
+    return true;
+  } catch {
+    return false; // offline, or the server is restarting: try again next time
+  }
 }
 
 /** What More → Install app can do here: the browser's install offer, iOS's instructions, or

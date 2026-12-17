@@ -18,7 +18,10 @@ import { watch as watchFile } from 'node:fs';
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 
 const watch = process.argv.includes('--watch');
+const { version } = JSON.parse(await readFile('package.json', 'utf8'));
 const options = {
+  // The version this build is, so an open app can tell when the server has a newer one (src/pwa.ts).
+  define: { __APP_VERSION__: JSON.stringify(version) },
   entryPoints: ['src/main.tsx'],
   bundle: true,
   format: 'esm',
@@ -49,7 +52,6 @@ const STATIC = [
 ];
 
 /** The service worker, with the app's version in its cache name so each release starts afresh. */
-const { version } = JSON.parse(await readFile('package.json', 'utf8'));
 const copyWorker = async () => {
   const source = await readFile('sw.js', 'utf8');
   await writeFile('dist/sw.js', source.replaceAll('__VERSION__', watch ? `${version}-dev-${Date.now()}` : version));
