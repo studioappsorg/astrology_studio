@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.45.0
+
+- **The installed app picks up updates by itself.** On a phone an installed app can stay open in
+  the background for days, so after `astrologystudio update` it kept showing the old version.
+  Now, whenever AstrologyStudio comes back to the screen (and every half hour while it's
+  showing), it asks the server which version it's running and, if that's newer, reloads into it.
+  It reloads once per version, so a server half-way through updating can't make it loop.
+
 ## 1.44.0
 
 - **Chart 1 and chart 2 stay put.** On the chart screen the two cards are now in exactly the same
