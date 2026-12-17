@@ -746,9 +746,11 @@ def test_new_chart_dialog_and_defaults(page: Page) -> None:
     assert abs(box["x"] + box["width"] / 2 - size["width"] / 2) < 4
     assert abs(box["y"] + box["height"] / 2 - size["height"] / 2) < 4
     expect(dialog.locator("#field-place")).to_have_value("London, UK")
+    dialog.get_by_role("tab", name="Details").click()  # house system is on the Details tab (1.48)
     houses = dialog.get_by_label("House system")
     assert houses.locator("option:checked").inner_text() == "Default (Koch)"
     houses.select_option("regiomontanus")
+    dialog.get_by_role("tab", name="Birth data").click()
     dialog.locator("#field-name").fill("Dialog Test")
     dialog.locator("#field-date").fill("1990-01-02")
     dialog.locator("#field-time").fill("08:15")
