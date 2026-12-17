@@ -375,6 +375,9 @@ a.btn--primary { color: var(--ui-on-accent, #fff); }
   .form-grid { grid-template-columns: 1fr; }
   .table th:nth-child(n+3), .table td:nth-child(n+3) { display: none; }
   .table td.table__actions { display: table-cell; }
+  /* The events list is four short columns: all of them fit, and all are needed. */
+  .events-table { display: table; width: 100%; }
+  .events-table td:nth-child(n+3) { display: table-cell; }
 }
 
 /* ---- Scrollbars: slim, rounded, and quiet until you reach for them ------- */
@@ -1501,10 +1504,19 @@ div.zr__row { cursor: default; font-size: 14px; }
 .events-col .events-table { max-width: none; border: 0; border-radius: 0; background: transparent; }
 .events-col .events-table td { height: 30px; padding-top: 0; padding-bottom: 0; vertical-align: middle; }
 .events-col .events-table tr:first-child td { border-top: 0; }
+.events-narrow-only { display: none; }
 @container (max-width: 760px) {
-  .events-grid { grid-template-columns: minmax(0, 1fr); }
+  /* Narrow (a phone): no fixed height; the choices, then one panel of results under them,
+     a set height with its page buttons, and the page scrolls to it. */
+  .events-pane { height: auto !important; }
+  .events-grid { flex: none; grid-template-columns: minmax(0, 1fr); }
+  .events-side { min-height: auto; }
   .events-col--left { display: none; }
-  .events-col--right { min-height: 380px; }
+  .events-narrow-only { display: block; }
+  .events-col--right { min-height: 0; height: 470px; }
+  .events-controls__dates { gap: 8px 12px; }
+  .events-controls__dates .inline-select { flex: 1 1 150px; }
+  .events-controls__dates .inline-select input[type="date"] { flex: 1; min-width: 0; }
 }
 .events-controls { display: flex; flex-direction: column; gap: 8px; }
 .events-controls__dates { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
