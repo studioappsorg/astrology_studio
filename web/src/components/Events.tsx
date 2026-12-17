@@ -227,7 +227,7 @@ export function EventsPane({ chartId, glyphs, onFocus }: {
           </div>
         </div>
         <div class="report__card events-col events-col--right">
-          <div class="events-col__lines" ref={rightBox}>{pages.length ? lines(pages[here]![1]!) : null}</div>
+          <div class="events-col__lines" ref={rightBox}>{pages.length ? lines(pages[here]![1]!) : <div class="events-narrow-only">{empty}</div>}</div>
           {list && list.length > 0 && (
             <div class="events-col__pager">
               {pages.length > 1 ? <Pager page={here} pages={pages.length} total={list.length} onPage={setPage} />

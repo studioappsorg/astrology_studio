@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.49.0
+
+- **The Events tab on a phone.** The list of events no longer covers the dates, the body choices
+  and *List events*: on a narrow screen they come first, then one panel of events under them with
+  its page buttons. Every column shows (the aspect and the natal body were hidden), and the panel
+  says what to do before anything is listed.
+
 ## 1.48.0
 
 - **Edit opens over the chart library.** In the chart library, *Edit* opens the chart's dialog
