@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.48.0
+
+- **Edit opens over the chart library.** In the chart library, *Edit* opens the chart's dialog
+  over the list instead of switching to the chart; *Cancel* leaves you in the library, and *Save*
+  opens the chart. (*Edit details…* on a chart still opens over the chart.)
+- **The chart dialog has two tabs and never scrolls.** *Birth data*: name, date, time, place and
+  the UTC offset if you set it yourself. *Details*: house system, Rodden rating, folder, tags,
+  source and notes, with a dot on the tab when a chart has any. *Save* saves both tabs; a required
+  field left empty on the other tab brings that tab back to show it. The same for *New chart*.
+- Gone from the dialog: the recalculation warning, the "Calculated with UTC…" line and the Share
+  box with the chart's id.
+
 ## 1.47.0
 
 - **My View → Display in four panels:** Text, Symbols, Degrees and dates, Charts and screen, each
