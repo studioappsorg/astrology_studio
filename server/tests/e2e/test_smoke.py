@@ -65,6 +65,14 @@ def test_chart_types_and_the_dial_pointer(page: Page) -> None:
     p.get_by_label("Chart type").select_option("dial")
     dial = p.locator("svg.dial")
     dial.wait_for()
+    # Measure once the screen has settled (the panel fills in after the dial appears).
+    p.wait_for_function(
+        """() => new Promise((done) => {
+            const at = () => JSON.stringify(document.querySelector('svg.dial').getBoundingClientRect());
+            const first = at();
+            setTimeout(() => done(at() === first), 300);
+        })"""
+    )
     box = dial.bounding_box()
     assert box is not None
     # Click at three o'clock: on a dial running anticlockwise from the top, that's 270° round.
