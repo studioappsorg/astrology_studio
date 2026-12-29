@@ -720,6 +720,33 @@ a.btn--primary { color: var(--ui-on-accent, #fff); }
 .wheel__bodies--outer .wheel__glyph { fill: var(--wheel-accent); }
 .wheel__body.is-focus .wheel__glyph { fill: var(--wheel-focus); font-weight: 700; }
 .wheel__body.is-dim { opacity: .45; }
+/* The newer designs (design.ts): the same line weights in each. */
+.wheel--design { --wheel-shade: color-mix(in srgb, var(--wheel-earth) 50%, var(--wheel-bg)); --ring-tint: 7%; }
+:root[data-theme="dark"] .wheel--design { --ring-tint: 12%; }
+.wheel--design .wheel__line, .wheel--design .dial__outer, .wheel--design .dial__base { stroke-width: calc(1.5 * var(--lw)); }
+.wheel--design .wheel__ring-line, .wheel--design .wheel__aspect-bg, .wheel--design .wheel__cusp { stroke: var(--wheel-line); stroke-width: calc(1.7 * var(--lw)); }
+.wheel--design .wheel__axis-line { stroke: var(--wheel-text); stroke-width: calc(2.6 * var(--lw)); stroke-linecap: round; }
+.wheel--instrument .wheel__axis-line { stroke: var(--wheel-accent); stroke-width: calc(2.2 * var(--lw)); }
+.wheel__axis-arrow { fill: var(--wheel-accent); }
+.wheel__angle-name { font-size: 12.5px; font-weight: 700; fill: var(--wheel-accent); font-family: Inter, system-ui, sans-serif; }
+.wheel__angle-name--far { font-size: 11px; font-weight: 600; fill: var(--wheel-muted); }
+.wheel--design .wheel__angle-tag { font-size: 12.5px; font-weight: 700; }
+.wheel--design .wheel__sign { stroke: var(--wheel-faint); stroke-width: calc(1 * var(--lw)); }
+.wheel--bold .wheel__sign { stroke: var(--wheel-inner, var(--wheel-bg)); stroke-width: 2; }
+.dial.wheel--design .wheel__sign { stroke: none; }
+.wheel--design .wheel__tick, .wheel--design .dial__tick { stroke-width: calc(.8 * var(--lw)); }
+.wheel__rule { fill: none; stroke: var(--wheel-scale); stroke-width: calc(.7 * var(--lw)); }
+.wheel__house-shade { fill: var(--wheel-shade); }
+.wheel--design .wheel__body-tick { stroke: var(--body-fill, var(--wheel-text)); stroke-width: calc(1.8 * var(--lw)); }
+.wheel--design .wheel__bodies--ring-1 .wheel__body-tick { stroke: var(--wheel-ring-1); }
+.wheel--design .wheel__leader, .wheel--design .wheel__bodies--ring-0 .dial__leader { stroke: var(--wheel-muted); }
+.wheel--design .wheel__degree { fill: var(--wheel-text); font-weight: 600; }
+.wheel--design .wheel__minutes { fill: var(--wheel-muted); font-weight: 400; }
+.wheel__retro { fill: var(--wheel-hard); }
+.wheel--design .wheel__halo { fill: var(--halo, var(--wheel-bg)); stroke: var(--halo, var(--wheel-bg)); stroke-width: 4; stroke-linejoin: round; pointer-events: none; }
+.wheel__halo--shaded { --halo: var(--wheel-shade); }
+.is-tinted .wheel__halo { --halo: color-mix(in srgb, var(--ui-accent) var(--ring-tint), var(--wheel-bg)); }
+.is-tinted .wheel__halo--shaded { --halo: color-mix(in srgb, var(--ui-accent) var(--ring-tint), var(--wheel-shade)); }
 
 /* Calculation profiles */
 .profiles { margin-top: 20px; }
@@ -769,6 +796,9 @@ a.btn--primary { color: var(--ui-on-accent, #fff); }
 .dial__tick--inner { stroke: var(--wheel-scale); }
 .dial__ring-line { fill: none; stroke: var(--wheel-faint); stroke-width: calc(1 * var(--lw)); }
 .dial__scale-label { font-size: 12px; fill: var(--wheel-sign-text, var(--wheel-text)); font-family: Inter, system-ui, sans-serif; }
+.wheel--design .dial__scale-label { font-size: 11.5px; }
+.wheel--design .dial__scale-label--main { font-size: 14px; font-weight: 700; }
+.wheel--bold .dial__tick { stroke: var(--wheel-sign-text); }
 .dial__leader { stroke: var(--wheel-faint); stroke-width: calc(.8 * var(--lw)); }
 .dial__dot { fill: var(--body-fill, var(--wheel-text)); }
 .dial__body .dial__glyph { fill: var(--body-fill, var(--wheel-text)); }
@@ -832,7 +862,7 @@ a.btn--primary { color: var(--ui-on-accent, #fff); }
 .feature-list--grid .feature-row { padding: 7px 0; }
 .feature-list--grid .feature-row small { display: block; line-height: 1.35; }
 .themes-card .theme-grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
-.themes-card .theme-card .theme-preview { padding: 6px 30px; }
+.themes-card .theme-card .theme-preview { padding: 6px 40px; }
 .display-card .options-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px 28px; }
 .fill-row--charts { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1fr); grid-auto-flow: row; }
 .fill-row--charts.fill-row--two { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }

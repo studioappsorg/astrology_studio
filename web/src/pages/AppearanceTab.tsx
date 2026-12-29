@@ -79,7 +79,7 @@ export function ThemesTab() {
           <div>
             <h2>Themes</h2>
             <p class="muted small">A theme colours what's drawn in charts and dials, on the light or dark background chosen
-              under Colours. The ☀/☾ button switches between light and dark, and picks the theme's light or dark version.
+              under Colours; Refined, Bold band, Open and Instrument also draw them their own way. The ☀/☾ button switches between light and dark, and picks the theme's light or dark version.
               To make your own, choose Duplicate on any theme.</p>
           </div>
           <div class="card-head__actions">
@@ -89,7 +89,8 @@ export function ThemesTab() {
         </div>
         {error && <Notice tone="error">{error}</Notice>}
         {done && <Notice tone="success">{done}</Notice>}
-        <Pages items={themes} row={60} head={0} of={themes.map((t) => t.id).join()}>
+        {/* `row` is a card's height shared between the cards beside it. */}
+        <Pages items={themes} row={38} head={0} of={themes.map((t) => t.id).join()}>
           {(shown) => (
               <div class="theme-grid">
                 {shown.map((t) => {

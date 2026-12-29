@@ -541,7 +541,18 @@ My View → Themes shows each theme on a sample chart, a page at a time (built-i
 then yours). Click one, or *Use*, to switch to it.
 
 - **Built-in themes**: Studio (the standard look), Classic (bright element colours), Monochrome
-  (for printing), High contrast and Parchment. They can't be changed, but you can copy them.
+  (for printing), High contrast and Parchment. Four more also draw the wheel and dial their own way,
+  each with larger symbols, stronger house lines, thicker lines for closer aspects, and AC, MC, DC
+  and IC named outside the wheel:
+  - *Refined*: a thin edge in the element colours, and the sign symbols coloured to match.
+  - *Bold band*: signs on solid element colours, and each body in the colour of its sign.
+  - *Open*: an outlined sign ring, short house marks and the largest symbols. Its Default layout
+    gives degrees without minutes (choose *Teaching* for both), and it leaves the symbols off the
+    aspect lines.
+  - *Instrument*: one accent colour, a ruled degree scale and every other house shaded.
+
+  Built-in themes can't be changed, but you can copy them; a copy is drawn the same way. With your
+  own layout, the degree scale, numbers and labels are always the ones you chose.
 - **Your own themes**: *Duplicate* any theme to make your own copy, then *Edit* it. You can also
   *Delete* your own themes.
 - **Sharing**: *Export* saves a theme as a small `.theme.json` file; *Import theme…* adds one

@@ -32,7 +32,8 @@ export function spread(lons: number[], minGap: number): number[] {
   let cut = 0;
   let widest = -1;
   for (let k = 0; k < n; k++) {
-    const gap = norm(order[(k + 1) % n]![0] - order[k]![0]) || 360;
+    // Two bodies in exactly the same place have no gap between them (not a whole circle).
+    const gap = norm(order[(k + 1) % n]![0] - order[k]![0]);
     if (gap > widest) { widest = gap; cut = (k + 1) % n; }
   }
   const seq = Array.from({ length: n }, (_, k) => order[(cut + k) % n]!);
