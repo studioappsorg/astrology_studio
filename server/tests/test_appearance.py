@@ -25,7 +25,17 @@ P = f"{API}/preferences"
 
 def test_builtin_themes_are_complete() -> None:
     ids = [t["id"] for t in look.BUILTIN_THEMES]
-    assert ids == ["studio", "classic", "mono", "contrast", "parchment"]
+    assert ids == [
+        "studio",
+        "classic",
+        "mono",
+        "contrast",
+        "parchment",
+        "refined",
+        "bold",
+        "open",
+        "instrument",
+    ]
     for theme in look.BUILTIN_THEMES:
         for mode in ("light", "dark"):
             assert set(theme[mode]) == look.TOKEN_KEYS
@@ -48,6 +58,25 @@ def test_clean_theme_fills_and_checks() -> None:
         raise AssertionError("strict should refuse a bad colour")
 
 
+def test_designs_follow_the_theme_they_started_from() -> None:
+    drawn = {t["id"]: t["design"] for t in look.BUILTIN_THEMES}
+    assert drawn == {
+        "studio": "studio",
+        "classic": "studio",
+        "mono": "studio",
+        "contrast": "studio",
+        "parchment": "studio",
+        "refined": "refined",
+        "bold": "bold",
+        "open": "open",
+        "instrument": "instrument",
+    }
+    # A copy keeps its design; one made before 1.50, or asking for something else, gets its base's.
+    assert look.clean_theme({**look.BUILTIN_BY_ID["open"], "name": "Mine"})["design"] == "open"
+    assert look.clean_theme({"base": "bold", "design": "nope"})["design"] == "bold"
+    assert look.clean_theme({"base": "parchment"})["design"] == "studio"
+
+
 def test_dial_sizes() -> None:
     assert all(look.valid_modulus(m) for m in (360, 180, 120, 90, 72, 45, 30, 22.5, 11.25, 5.625))
     assert not any(look.valid_modulus(m) for m in (50, 100, 2.8125, 400, 0))
@@ -57,7 +86,7 @@ def test_appearance_defaults_and_migration(client: TestClient, owner: dict[str, 
     view = client.get(f"{P}/appearance").json()
     assert view["appearance"]["theme"] == "studio"
     assert view["appearance"]["text_size"] == 0  # fit to the screen
-    assert len(view["themes"]) == 5
+    assert len(view["themes"]) == 9
     # Someone who chose Classic colours before 1.3 gets the Classic theme.
     client.patch(f"{P}/view", json={"display": {"colours": "classic"}}, headers=owner)
     assert client.get(f"{P}/appearance").json()["appearance"]["theme"] == "classic"

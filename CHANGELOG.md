@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.50.0
+
+- **Four new built-in themes, each with its own chart design.** *Refined* (a thin coloured edge and
+  coloured sign symbols), *Bold band* (signs on solid element colours, bodies in their sign's
+  colour), *Open* (an outlined sign ring, short house marks, the largest symbols) and *Instrument*
+  (one accent colour, a ruled degree scale, every other house shaded). They're drawn that way on
+  the chart wheel, bi-wheel, Hellenistic chart and dial, light and dark, in saved pictures, and in
+  your own copies of them. Studio is still the standard theme, and the existing themes look as
+  they did.
+- In the new designs the outer rings, house lines and house-number circles have the same weights
+  throughout, house lines break round the symbols and labels on them, and closer aspects have
+  thicker lines.
+- **Fixed:** two bodies at exactly the same place on a dial (the north and south nodes on the 90°
+  dial, say) could draw other bodies' symbols far from their places.
+
 ## 1.49.0
 
 - **The Events tab on a phone.** The list of events no longer covers the dates, the body choices

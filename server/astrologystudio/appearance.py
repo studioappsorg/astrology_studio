@@ -6,8 +6,9 @@ How charts and dials look:
 
 themes, display options and layouts.
 
-A theme colours the canvas, charts and dials (never the app window itself, which the light/dark
-toggle sets). Each theme has a light and a dark version; the toggle picks which one is used.
+A theme colours the canvas, charts and dials, and some draw them their own way (never the app
+window itself, which the light/dark toggle sets). Each theme has a light and a dark version; the
+toggle picks which one is used.
 Built-in themes are defined here; people make their own by copying one, and the owner can
 publish themes for everyone (site themes).
 
@@ -231,6 +232,63 @@ PARCHMENT = _studio_with(
 )  # fmt: skip
 
 
+# The four chart designs (1.50; web/src/design.ts draws them). Their rings and house lines are all
+# "line"; "faint" divides the signs.
+REFINED = _studio_with(
+    {"chart-bg": "#ffffff", "line": "#667485", "faint": "#a3adba", "scale": "#a3adba", "text": "#1f2937",
+     "sign-text": "#1f2937", "muted": "#5b6675", "fire": "#d9604a", "earth": "#6f9a45", "air": "#d3a92c",
+     "water": "#4a8bc9", "ink-fire": "#bf3f2b", "ink-earth": "#4a7424", "ink-air": "#8a6a00",
+     "ink-water": "#2566a8", "hard": "#c4432f", "soft": "#2b6cb0", "neutral": "#7a5aa8",
+     "pointer-axis": "#c08a12"},
+    {"line": "#8492a3", "faint": "#566272", "scale": "#66737f", "text": "#eef2f7", "sign-text": "#eef2f7",
+     "muted": "#a4b0bf", "angle": "#ef8a63", "fire": "#d9604a", "earth": "#6f9a45", "air": "#d3a92c",
+     "water": "#4a8bc9", "ink-fire": "#ff8d78", "ink-earth": "#a3d47c", "ink-air": "#efcd5f",
+     "ink-water": "#7fbcf2", "hard": "#ff8371", "soft": "#74b6f2", "neutral": "#c0a6ec",
+     "pointer-axis": "#f2c230"},
+)  # fmt: skip
+BOLD = _studio_with(
+    {"chart-bg": "#ffffff", "line": "#667485", "faint": "#cfd6de", "scale": "#8894a4", "text": "#1f2937",
+     "sign-text": "#ffffff", "muted": "#566171", "angle": "#1f2937", "focus": "#b4532f",
+     "mark-primary": "#b4532f", "mark-secondary": "#b4532f", "peak": "#b4532f", "fire": "#bd4630",
+     "earth": "#567f31", "air": "#94710a", "water": "#2f6cab", "ink-fire": "#b93a26", "ink-earth": "#47701f",
+     "ink-air": "#856400", "ink-water": "#2262a3", "hard": "#c4362a", "soft": "#1f65b5", "neutral": "#7646a8",
+     "pointer-axis": "#c08a12", "chart-2": "#7646a8"},
+    {"line": "#8492a3", "faint": "#39434f", "scale": "#6b7888", "text": "#f1f4f8", "sign-text": "#ffffff",
+     "muted": "#a9b4c2", "angle": "#f1f4f8", "angle-text": "#1a2028", "focus": "#ef8a63",
+     "mark-primary": "#ef8a63", "mark-secondary": "#ef8a63", "peak": "#ef8a63", "fire": "#a83f2b",
+     "earth": "#4c722b", "air": "#856508", "water": "#2b629c", "ink-fire": "#ff917c", "ink-earth": "#a6d880",
+     "ink-air": "#f0cf62", "ink-water": "#84c0f5", "hard": "#ff7d6b", "soft": "#6fb4f5", "neutral": "#c3a8f0",
+     "pointer-axis": "#f2c230", "chart-2": "#c3a8f0"},
+)  # fmt: skip
+OPEN = _studio_with(
+    {"chart-bg": "#fbfbfc", "line": "#667485", "faint": "#cfd6de", "scale": "#b4bdc8", "text": "#1f2937",
+     "sign-text": "#1f2937", "muted": "#5f6a79", "fire": "#d9604a", "earth": "#6f9a45", "air": "#d3a92c",
+     "water": "#4a8bc9", "ink-fire": "#bf3f2b", "ink-earth": "#4a7424", "ink-air": "#8a6a00",
+     "ink-water": "#2566a8", "hard": "#cf4a35", "soft": "#3a7dc0", "neutral": "#8a6cb8",
+     "pointer-axis": "#c08a12"},
+    {"chart-bg": "#14181e", "line": "#8492a3", "faint": "#566373", "scale": "#74818f", "text": "#eef2f7",
+     "sign-text": "#eef2f7", "muted": "#a4b0bf", "angle": "#ef8a63", "fire": "#d9604a", "earth": "#6f9a45",
+     "air": "#d3a92c", "water": "#4a8bc9", "ink-fire": "#ff8d78", "ink-earth": "#a3d47c",
+     "ink-air": "#efcd5f", "ink-water": "#7fbcf2", "hard": "#ff8371", "soft": "#74b6f2",
+     "neutral": "#c0a6ec", "pointer-axis": "#f2c230"},
+)  # fmt: skip
+INSTRUMENT = _studio_with(
+    {"chart-bg": "#fdfdfe", "line": "#667485", "faint": "#3f4c5c", "scale": "#3f4c5c", "text": "#1d2733",
+     "sign-text": "#1d2733", "muted": "#54606f", "angle": "#a8431f", "fire": "#fdfdfe", "earth": "#e3e8ed",
+     "air": "#fdfdfe", "water": "#e3e8ed", "ink-fire": "#54606f", "ink-earth": "#54606f",
+     "ink-air": "#54606f", "ink-water": "#54606f", "hard": "#a8431f", "soft": "#3b5f86",
+     "neutral": "#6b7786", "pointer-axis": "#a8431f", "chart-2": "#3b5f86"},
+    {"chart-bg": "#161c24", "line": "#8492a3", "faint": "#8996a6", "scale": "#8996a6", "text": "#e9eef4",
+     "sign-text": "#e9eef4", "muted": "#a3afbe", "angle": "#f08a5d", "fire": "#161c24", "earth": "#252f3a",
+     "air": "#161c24", "water": "#252f3a", "ink-fire": "#a3afbe", "ink-earth": "#a3afbe",
+     "ink-air": "#a3afbe", "ink-water": "#a3afbe", "hard": "#f08a5d", "soft": "#86b2dd",
+     "neutral": "#93a0b0", "pointer-axis": "#f08a5d", "chart-2": "#86b2dd"},
+)  # fmt: skip
+
+DESIGNS: Final = ("studio", "refined", "bold", "open", "instrument")
+"""How a theme draws the wheel and dial: these built-in themes have their own, the rest are Studio's."""
+
+
 def _dashes() -> dict[str, str]:
     return {a.key: "solid" if a.major else "dashed" for a in ASPECTS}
 
@@ -241,9 +299,10 @@ def _builtin(theme_id: str, name: str, pair: tuple[dict[str, str], dict[str, str
         "name": name,
         "kind": "builtin",
         "base": theme_id,
+        "design": theme_id if theme_id in DESIGNS else "studio",
         "version": VERSION,
         "signs": "plain" if theme_id == "mono" else "element",
-        "bodies": "single",
+        "bodies": "element" if theme_id == "bold" else "single",
         "dashes": _dashes(),
         "light": pair[0],
         "dark": pair[1],
@@ -256,6 +315,10 @@ BUILTIN_THEMES: Final[tuple[dict[str, Any], ...]] = (
     _builtin("mono", "Monochrome", MONO),
     _builtin("contrast", "High contrast", CONTRAST),
     _builtin("parchment", "Parchment", PARCHMENT),
+    _builtin("refined", "Refined", REFINED),
+    _builtin("bold", "Bold band", BOLD),
+    _builtin("open", "Open", OPEN),
+    _builtin("instrument", "Instrument", INSTRUMENT),
 )
 BUILTIN_BY_ID: Final = {t["id"]: t for t in BUILTIN_THEMES}
 DEFAULT_THEME: Final = "studio"
@@ -277,6 +340,7 @@ def clean_theme(raw: Any, *, strict: bool = False) -> dict[str, Any]:
         "name": name,
         "kind": raw.get("kind") if raw.get("kind") in ("own", "site") else "own",
         "base": base["id"],
+        "design": base["design"],
         "version": VERSION,
         "signs": raw.get("signs") if raw.get("signs") in SIGN_MODES else base["signs"],
         "bodies": raw.get("bodies") if raw.get("bodies") in BODY_MODES else base["bodies"],

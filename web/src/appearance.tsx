@@ -24,6 +24,7 @@ import { createContext, Fragment, type ComponentChildren } from 'preact';
 import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState } from 'preact/hooks';
 import { api } from './api';
 import { element, norm, signIndex } from './astro';
+import { designOf, type Design, type DesignKey } from './design';
 import type { DisplayKey } from './display';
 import { setFormats } from './fmt';
 import { useTheme, type Theme as Mode } from './theme';
@@ -37,6 +38,8 @@ export interface Theme {
   name: string;
   kind: 'builtin' | 'site' | 'own';
   base: string;
+  /** How the wheel and dial are drawn (design.ts), from the built-in theme it started as. */
+  design?: DesignKey;
   version: number;
   signs: SignMode;
   bodies: BodyMode;
@@ -335,15 +338,17 @@ export interface ChartStyle {
   dashes: Record<string, Dash>;
   /** Symbols' size, from My View (small, medium or large). A layout can enlarge them further. */
   glyphScale: number;
+  design: Design;
 }
 
 const GLYPH_SCALE = { small: 0.86, medium: 1, large: 1.16 } as const;
 
 export function chartStyleOf(theme: Theme, a?: Pick<Appearance, 'glyph_size'>): ChartStyle {
-  return { signs: theme.signs, bodies: theme.bodies, dashes: theme.dashes, glyphScale: GLYPH_SCALE[a?.glyph_size ?? 'medium'] };
+  return { signs: theme.signs, bodies: theme.bodies, dashes: theme.dashes, glyphScale: GLYPH_SCALE[a?.glyph_size ?? 'medium'],
+    design: designOf(theme.design) };
 }
 
-export const ChartStyleContext = createContext<ChartStyle>({ signs: 'element', bodies: 'single', dashes: {}, glyphScale: 1 });
+export const ChartStyleContext = createContext<ChartStyle>({ signs: 'element', bodies: 'single', dashes: {}, glyphScale: 1, design: designOf() });
 
 export function useChartStyle(): ChartStyle {
   return useContext(ChartStyleContext);

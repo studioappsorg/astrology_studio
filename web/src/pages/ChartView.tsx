@@ -24,6 +24,7 @@ import { OverviewReport } from './OverviewReport';
 import { SplitHandle, Workspace } from '../components/Workspace';
 import { Wheel, type WheelRing } from '../components/Wheel';
 import { Dial } from '../components/Dial';
+import { drawnOptions } from '../design';
 import { sizeLabel, useLayout, useSchoolStart, type Report } from '../display';
 import { useLayouts, PROFILE_CHANGED } from '../appearance';
 import { newViewId, rememberDefaults, setActiveView, useChartViews, type Centre, type ChartViewsHandle, type View } from '../views';
@@ -433,11 +434,11 @@ function ViewScreen({ id, handle, view }: { id: string; handle: ChartViewsHandle
   const drawing = showDial ? (
     <Dial modulus={modulus} rings={dialRings} colours={[...ringSlot].reverse()}
           pointer={pointerAt} onPointer={setPointer} orb={dialOrb} selected={rings.length - 1 - ring}
-          half={dialHalf} glyphs={glyphs} focus={focus} options={layout.options}
+          half={dialHalf} glyphs={glyphs} focus={focus} options={drawnOptions(layout)}
           onPick={(key) => pointTo(key)} />
   ) : (
     <Wheel rings={rings} houses={base?.houses ?? null} aspects={currentAspects} aspectRing={ring}
-           highlight={rings.length > 1 ? ring : null} glyphs={glyphs} focus={focus} onFocus={setFocus} options={layout.options}
+           highlight={rings.length > 1 ? ring : null} glyphs={glyphs} focus={focus} onFocus={setFocus} options={drawnOptions(layout)}
            marks={hellenistic ? timingMarks : undefined}
            title={`${rings.map((r) => r.label).join(', ')} chart wheel`} />
   );

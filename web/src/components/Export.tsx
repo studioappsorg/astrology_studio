@@ -30,7 +30,7 @@ export interface ExportChart {
   line: string;
 }
 
-const PROPS = ['fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'stroke-opacity', 'fill-opacity', 'opacity',
+const PROPS = ['fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'stroke-opacity', 'stroke-linejoin', 'fill-opacity', 'opacity',
   'font-size', 'font-family', 'font-weight', 'letter-spacing'] as const;
 
 let fontFace: Promise<string> | null = null;

@@ -71,7 +71,10 @@ function useFit(row: number, head: number, foot: number, count: number, shown: n
   /** How tall a row really is (headings and all), or the guess before there are any. */
   const each = (at: HTMLElement) => {
     const list = at.querySelector<HTMLElement>(':scope > :not(.pager)');
-    return showing.current && list ? Math.max(16, (list.offsetHeight - head) / showing.current) : row;
+    if (!showing.current || !list) return row;
+    // Cards side by side share their row's height, a part-filled last row included.
+    const across = getComputedStyle(list).display === 'grid' ? getComputedStyle(list).gridTemplateColumns.split(' ').length : 1;
+    return Math.max(16, (list.offsetHeight - head) / (Math.ceil(showing.current / across) * across));
   };
   /** The bottom of the room the list has, as if its pane weren't scrolled. */
   const floor = (pane: HTMLElement) => onScreen(pane).bottom - (parseFloat(getComputedStyle(pane).paddingBottom) || 0);

@@ -28,6 +28,7 @@ import { useRef, useState } from 'preact/hooks';
 import type { Point } from '../api';
 import { bodyFill, signFill, useChartStyle, type ChartStyle, type LayoutOptions } from '../appearance';
 import { dialDistance, midpoint, norm, textGlyph } from '../astro';
+import type { Design } from '../design';
 import { spread, steps } from '../geometry';
 import { usePlanetTips } from '../display';
 import { useBodyLabels } from '../view';
@@ -36,7 +37,8 @@ import { BodyTip, bodyName, type Tip } from './BodyTip';
 /** What a dial layout can change (see appearance.py DIAL_OPTIONS). */
 export interface DialOptions {
   scale: 'normal' | 'sparse' | 'dense';
-  numbers: 'all' | 'quarters';
+  /** 'spaced': every third one, a design's own choice for the standard layouts. */
+  numbers: 'all' | 'quarters' | 'spaced';
   orbit: 'single' | 'stacked';
   pointer: 'both' | 'line' | 'arrow';
   axis_lines: boolean;
@@ -48,7 +50,9 @@ export const DIAL_DEFAULTS: DialOptions = {
   scale: 'normal', numbers: 'all', orbit: 'single', pointer: 'both', axis_lines: true, trees: 'tree', glyphs: 'normal',
 };
 
-export const dialOptions = (o?: LayoutOptions | null): DialOptions => ({ ...DIAL_DEFAULTS, ...(o ?? {}) } as DialOptions);
+export const dialOptions = (o?: LayoutOptions | null, d?: Design): DialOptions => ({
+  ...DIAL_DEFAULTS, ...(d?.defaults.numbers ? { numbers: d.defaults.numbers } : {}), ...(o ?? {}),
+} as DialOptions);
 
 export interface DialRing {
   points: Record<string, Point>;
@@ -79,16 +83,33 @@ interface DialProps {
 const C = 300;
 // MindForce's proportions (getDialMetrics), for a 600-unit square.
 const R_OUT = 290;
-const R_GRAD = R_OUT * 0.87; // the graduation's base circle: ticks stand out from it, dots sit on it
-const R_PLANET = R_OUT * 0.72;
-const GUTTER = (R_GRAD - R_PLANET) / 2; // base circle to symbol orbit
 const MAJOR = 11.3;
 const MINOR = 6.3;
 const NUMBER_FONT = 12.5;
-const R_LABEL = R_GRAD + MAJOR + NUMBER_FONT * 1.09;
-const GLYPH = 19; // a little under the chart wheel's largest symbols
-const SYMBOL_OFFSET = GLYPH * 0.55; // a symbol's half-size: lines stop short of it
-const DOT = 2.2;
+
+/** What a design changes on the dial. */
+interface DialMetrics {
+  /** The graduation's base circle: ticks stand out from it, dots sit on it. */
+  grad: number;
+  /** Base circle to symbol orbit. */
+  gutter: number;
+  /** Where the numbers go. */
+  label: number;
+  glyph: number;
+  /** A symbol's half-size: lines stop short of it. */
+  offset: number;
+  dot: number;
+  minor: number;
+}
+
+export function dialMetrics(d: Design): DialMetrics {
+  if (d.key === 'studio') {
+    const grad = R_OUT * 0.87;
+    const glyph = 19; // a little under the chart wheel's largest symbols
+    return { grad, gutter: (grad - R_OUT * 0.72) / 2, label: grad + MAJOR + NUMBER_FONT * 1.09, glyph, offset: glyph * 0.55, dot: 2.2, minor: MINOR };
+  }
+  return { grad: 250, gutter: 28, label: d.bandStyle === 'edge' ? 271 : 274, glyph: 24, offset: 13, dot: 2.8, minor: d.defaults.scale ? 4.5 : 6 };
+}
 const HEAD = 15;
 /** Bodies this close on the dial share one end of a gold line (MindForce's cluster orb). */
 const CLUSTER = 1.5;
@@ -96,16 +117,16 @@ const CLUSTER = 1.5;
 interface RingGeometry { gradOuter: number; gradInner: number; symbol: number; scale: number }
 
 /** Ring 0 is the main dial; each next ring sits just inside the previous ring's symbols. */
-export function ringGeometry(index: number): RingGeometry {
+export function ringGeometry(index: number, { grad, gutter, offset }: DialMetrics): RingGeometry {
   let gradOuter = R_OUT;
-  let gradInner = R_GRAD;
-  let symbol = R_GRAD - GUTTER;
+  let gradInner = grad;
+  let symbol = grad - gutter;
   let scale = 1;
   for (let i = 1; i <= index; i++) {
-    gradOuter = symbol - SYMBOL_OFFSET - MAJOR * 0.5;
+    gradOuter = symbol - offset - MAJOR * 0.5;
     scale = gradOuter / R_OUT;
     gradInner = gradOuter - MAJOR * scale;
-    symbol = gradInner - GUTTER;
+    symbol = gradInner - gutter;
   }
   return { gradOuter, gradInner, symbol, scale };
 }
@@ -126,8 +147,12 @@ const label = (d: number) => `${Number(d.toFixed(4))}°`;
 export function Dial({ modulus, rings, pointer: committed, onPointer, half, glyphs, focus, onPick, orb = 1.5, selected = 0, options, colours }: DialProps) {
   const svg = useRef<SVGSVGElement>(null);
   const style = useChartStyle();
-  const o = dialOptions(options);
-  const glyphSize = GLYPH * style.glyphScale * (o.glyphs === 'large' ? 1.2 : 1);
+  const design = style.design;
+  const plain = design.key === 'studio';
+  const m = dialMetrics(design);
+  const { grad: R_GRAD, label: R_LABEL, gutter: GUTTER, offset: SYMBOL_OFFSET } = m;
+  const o = dialOptions(options, design);
+  const glyphSize = m.glyph * style.glyphScale * (o.glyphs === 'large' ? 1.2 : 1);
   const dragging = useRef(false);
   // While the pointer is dragged, only the dial redraws: the screen around it hears where it
   // ended up when you let go. Redrawing the whole chart screen on every move made it flicker.
@@ -164,6 +189,10 @@ export function Dial({ modulus, rings, pointer: committed, onPointer, half, glyp
   };
 
   const [step, long] = steps(modulus, o.scale);
+  // Every third number, where that still leaves at least four round the dial.
+  const spaced = o.numbers === 'spaced' && modulus / (long * 3) >= 4;
+  const third = (v: number) => Math.abs(v / (long * 3) - Math.round(v / (long * 3))) < 1e-9;
+  const numberClass = (v: number) => `dial__scale-label${!plain && third(v) ? ' dial__scale-label--main' : ''}`;
   const scale = [];
   const count = Math.round(modulus / step);
   if (o.numbers === 'quarters') {
@@ -182,38 +211,40 @@ export function Dial({ modulus, rings, pointer: committed, onPointer, half, glyp
     const quarter = Math.abs((d / modulus) * 4 - Math.round((d / modulus) * 4)) < 1e-9;
     const isLong = Math.abs(d / long - Math.round(d / long)) < 1e-9 || (o.numbers === 'quarters' && quarter);
     const [x1, y1] = at(d, R_GRAD);
-    const [x2, y2] = at(d, R_GRAD + (isLong ? MAJOR : MINOR));
+    const [x2, y2] = at(d, R_GRAD + (isLong ? MAJOR : m.minor));
     scale.push(<line key={`t${i}`} x1={x1} y1={y1} x2={x2} y2={y2} class={`dial__tick${isLong ? ' dial__tick--long' : ''}`} />);
-    if (isLong && (o.numbers === 'all' || quarter)) {
+    if (isLong && (o.numbers === 'quarters' ? quarter : !spaced || third(d))) {
       const [lx, ly] = at(d, R_LABEL);
-      scale.push(<text key={`l${i}`} x={lx} y={ly} class="dial__scale-label" dominant-baseline="central" text-anchor="middle">{label(d)}</text>);
+      scale.push(<text key={`l${i}`} x={lx} y={ly} class={numberClass(d)} dominant-baseline="central" text-anchor="middle">{label(d)}</text>);
     }
   }
 
   // Where each ring's symbols are drawn, so the gold lines can meet them.
-  const layouts = rings.map((ring, i) => layoutRing(ring, ringGeometry(i).symbol, modulus, o.orbit === 'stacked'));
+  const layouts = rings.map((ring, i) => layoutRing(ring, ringGeometry(i, m).symbol, m, plain ? 9 : 9.8, modulus, o.orbit === 'stacked'));
   const sel = Math.min(Math.max(selected, 0), rings.length - 1);
   const lines = o.axis_lines && sel >= 0 && rings[sel] ? midpointLines(rings[sel]!, layouts[sel]!, pointer, orb, modulus, half) : [];
-  const selGeo = ringGeometry(sel);
+  const selGeo = ringGeometry(sel, m);
 
   const [tipX, tipY] = at(pointer, R_GRAD);
   const [tailX, tailY] = at(pointer + modulus / 2, R_GRAD);
 
   return (
-    <svg ref={svg} class="dial wheel" viewBox="0 0 600 600" role="img" aria-label={`${modulus}° dial`}
+    <svg ref={svg} class={plain ? 'dial wheel' : `dial wheel wheel--design wheel--${design.key}`} viewBox="0 0 600 600" role="img" aria-label={`${modulus}° dial`}
          onPointerDown={(e) => { dragging.current = true; (e.currentTarget as Element).setPointerCapture(e.pointerId); fromEvent(e); }}
          onPointerMove={(e) => dragging.current && fromEvent(e)}
          onPointerUp={endDrag} onPointerCancel={endDrag} onLostPointerCapture={endDrag}>
       <circle cx={C} cy={C} r={R_OUT} class="wheel__bg" />
-      {bands(modulus).map(({ from, to, tint, sign }) => {
+      {design.bandStyle !== 'outline' && bands(modulus).map(({ from, to, tint, sign }) => {
+        // A design with a coloured edge tints only that much of the band.
+        const inner = design.bandStyle === 'edge' ? R_OUT - 6 : R_GRAD;
         const [ox1, oy1] = at(from, R_OUT);
         const [ox2, oy2] = at(to, R_OUT);
-        const [ix1, iy1] = at(from, R_GRAD);
-        const [ix2, iy2] = at(to, R_GRAD);
+        const [ix1, iy1] = at(from, inner);
+        const [ix2, iy2] = at(to, inner);
         const big = ((to - from) / modulus) * 360 > 180 ? 1 : 0;
         return (
           <path key={from} class={`wheel__sign wheel__sign--${tint}`} style={{ fill: signFill(style, sign) }}
-                d={`M${ox1} ${oy1} A${R_OUT} ${R_OUT} 0 ${big} 0 ${ox2} ${oy2} L${ix2} ${iy2} A${R_GRAD} ${R_GRAD} 0 ${big} 1 ${ix1} ${iy1} Z`} />
+                d={`M${ox1} ${oy1} A${R_OUT} ${R_OUT} 0 ${big} 0 ${ox2} ${oy2} L${ix2} ${iy2} A${inner} ${inner} 0 ${big} 1 ${ix1} ${iy1} Z`} />
         );
       })}
       <circle cx={C} cy={C} r={R_OUT} class="dial__outer" />
@@ -223,7 +254,7 @@ export function Dial({ modulus, rings, pointer: committed, onPointer, half, glyp
       )}
       <circle cx={C} cy={C} r={R_GRAD} class="dial__base" />
       {scale}
-      {rings.map((_, i) => i > 0 && <RingScale key={i} geo={ringGeometry(i)} modulus={modulus} at={at} />)}
+      {rings.map((_, i) => i > 0 && <RingScale key={i} geo={ringGeometry(i, m)} modulus={modulus} at={at} />)}
       <g class="dial__midpoint-lines">
         {lines.map(([a, b], i) => {
           const [ax, ay] = at(a, selGeo.symbol);
@@ -236,7 +267,7 @@ export function Dial({ modulus, rings, pointer: committed, onPointer, half, glyp
         })}
       </g>
       {rings.map((_, i) => (
-        <DialBodies key={i} index={colours?.[i] ?? i} layout={layouts[i]!} geo={ringGeometry(i)} at={at}
+        <DialBodies key={i} index={colours?.[i] ?? i} layout={layouts[i]!} geo={ringGeometry(i, m)} metrics={m} at={at}
                     glyphs={glyphs} focus={focus ?? null} onPick={onPick} glyphSize={glyphSize} style={style}
                     points={rings[i]!.points} sun={rings[i]!.points.sun?.lon} onTip={setTip} />
       ))}
@@ -291,12 +322,12 @@ interface RingLayout { keys: string[]; exact: number[]; shown: number[]; level: 
 
 /** Each body's exact place on the dial and where its symbol goes, spread so none overlap. With
  * `stacked`, crowded symbols take turns on a second, inner orbit instead of spreading as far. */
-function layoutRing(ring: DialRing, symbolR: number, modulus: number, stacked = false): RingLayout {
+function layoutRing(ring: DialRing, symbolR: number, m: DialMetrics, gap: number, modulus: number, stacked = false): RingLayout {
   const keys = ring.keys.filter((k) => ring.points[k]);
   const exact = keys.map((k) => norm(ring.points[k]!.lon) % modulus);
   // Spread in screen degrees: 9° apart on the main ring (as MindForce), the same distance
   // along the orbit on the smaller inner rings.
-  const fullGap = Math.min(9 * ((R_GRAD - GUTTER) / symbolR), (360 / Math.max(keys.length, 1)) * 0.9);
+  const fullGap = Math.min(gap * ((m.grad - m.gutter) / symbolR), (360 / Math.max(keys.length, 1)) * 0.9);
   const minGap = stacked ? fullGap * 0.5 : fullGap;
   const screen = spread(exact.map((v) => (v / modulus) * 360), minGap);
   const level = new Array<number>(keys.length).fill(0);
@@ -362,8 +393,8 @@ function circularMean(values: number[], modulus: number): number {
   return ((mean % modulus) + modulus) % modulus;
 }
 
-function DialBodies({ index, layout, geo, at, glyphs, focus, onPick, glyphSize, style, points, sun, onTip }: {
-  index: number; layout: RingLayout; geo: RingGeometry; at: (v: number, r: number) => [number, number];
+function DialBodies({ index, layout, geo, metrics: { offset: SYMBOL_OFFSET, dot: DOT }, at, glyphs, focus, onPick, glyphSize, style, points, sun, onTip }: {
+  index: number; layout: RingLayout; geo: RingGeometry; metrics: DialMetrics; at: (v: number, r: number) => [number, number];
   glyphs: Record<string, string>; focus: string | null; onPick?: (key: string) => void; glyphSize: number;
   style: ChartStyle; points: Record<string, Point>; sun?: number; onTip?: (tip: Tip | null) => void;
 }) {

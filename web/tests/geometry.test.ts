@@ -50,4 +50,9 @@ test('spread keeps symbols apart and near where they belong', () => {
   const gaps = across.map((a, i) => Math.abs(((a - across[(i + 1) % 3]! + 540) % 360) - 180));
   assert.ok(gaps.every((g) => g >= 4 - 1e-6), `gaps ${gaps}`);
   assert.deepEqual(spread([5], 9), [5]);
+  // Two in exactly the same place (the nodes on a 90° dial) don't pull the others away.
+  const same = [337.1, 335.6, 335.6, 221.5, 296.4, 173.4, 156.2, 146.1, 141.7];
+  spread(same, 9).forEach((s, i) => assert.ok(Math.abs(((s - same[i]! + 540) % 360) - 180) < 15, `${same[i]} drawn at ${s}`));
+  const all = spread([10, 10, 10], 4).map((v) => Math.round(v)).sort((a, b) => a - b);
+  assert.deepEqual(all, [6, 10, 14]);
 });
