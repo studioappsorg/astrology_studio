@@ -17,6 +17,7 @@ import { AppBar } from '../nav';
 import { TabBar } from '../frame/Tabs';
 import { StatusBar } from '../frame/StatusBar';
 import { useStatusBar } from '../frame/layout';
+import { useSchoolStart } from '../display';
 import { requestViewChange } from '../views';
 import { dropMissingCharts, refreshCharts, tabKey, useCharts, visit } from '../frame/store';
 import { match, navigate, usePath } from '../router';
@@ -90,6 +91,7 @@ function Redirect({ to }: { to: string }) {
 }
 
 export function Shell() {
+  useSchoolStart();
   const rawPath = usePath();
   const [statusBarOn] = useStatusBar();
   const phone = usePhone();

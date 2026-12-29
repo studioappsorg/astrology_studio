@@ -17,6 +17,8 @@ import { useEffect } from 'preact/hooks';
 import type { School } from './api';
 import { useLayouts, type Layout } from './appearance';
 import { getPref, isBoolean, oneOf, usePref } from './prefs';
+import { useView } from './view';
+import { schoolApplied } from './views';
 
 export type DisplayKey = 'wheel' | 'hellenistic' | 'dial';
 export { DIAL_MODULI, isModulus, MIN_DIAL, sizeLabel, type DialModulus } from './geometry';
@@ -35,15 +37,19 @@ let started = false;
 /**
  * Once per visit: with Modern Western, Hellenistic or Cosmobiology as the default school, charts
  * open on that school's chart type. With Self-selected (the default) they open where they were
- * left, so nothing changes for anyone who hasn't chosen a school.
+ * left, so nothing changes for anyone who hasn't chosen a school. Used by the app's frame, not the
+ * chart screen: a chart's first view is made from this, so it has to be settled before then.
  */
-export function useSchoolStart(school: School | undefined, ready: boolean): void {
+export function useSchoolStart(): void {
+  const { display: { school }, switches } = useView();
+  const ready = switches.display !== undefined;
   const [, setDisplay] = useDisplay();
   useEffect(() => {
     if (started || !ready || !school) return;
     started = true;
     const opens = SCHOOL_DISPLAY[school];
     if (opens) setDisplay(opens);
+    schoolApplied();
   }, [school, ready]);
 }
 
@@ -76,14 +82,30 @@ export function useDialModulus(): [DialModulus, (m: DialModulus) => void] {
 /** The chart screen's address: /charts/{id} and nothing after it. */
 export const isChartScreen = (path: string) => /^\/charts\/[^/]+$/.test(path) && path !== '/charts/new';
 
+/** The layout a chart type starts with until someone picks one: Default, except the dial for
+ * people whose default school is Cosmobiology, which starts as Ebertin. */
+export const startingLayout = (display: DisplayKey, school?: School): string =>
+  display === 'dial' && school === 'cosmobiology' ? 'dial:ebertin' : `${display}:default`;
+
+const isLayoutId = (v: unknown): v is string | null => v === null || typeof v === 'string';
+
+/** The layout id in use for a chart type: the one last picked, else the starting one. */
+export function layoutIdFor(display: DisplayKey, school: School | undefined, picked: string | null): string {
+  // Before 1.3 the only choice was stored as 'default'.
+  return picked === 'default' ? `${display}:default` : picked ?? startingLayout(display, school);
+}
+
+/** The same, read from what's remembered (outside a component). */
+export const rememberedLayout = (display: DisplayKey, school?: School): string =>
+  layoutIdFor(display, school, getPref<string | null>(`canvas-layout-${display}`, null, isLayoutId));
+
 /** The layout chosen for a chart type (each remembers its own): built-in or your own. */
 export function useLayout(display: DisplayKey): [Layout, (id: string) => void] {
   const layouts = useLayouts(display);
-  const [chosen, setChosen] = usePref<string>(`canvas-layout-${display}`, `${display}:default`, (v): v is string => typeof v === 'string');
-  // Before 1.3 the only choice was stored as 'default'.
-  const id = chosen === 'default' ? `${display}:default` : chosen;
+  const [picked, setPicked] = usePref<string | null>(`canvas-layout-${display}`, null, isLayoutId);
+  const id = layoutIdFor(display, useView().display.school, picked);
   const layout = layouts.find((l) => l.id === id) ?? layouts.find((l) => l.id === `${display}:default`) ?? layouts[0]!;
-  return [layout, setChosen];
+  return [layout, setPicked];
 }
 export { isReport, reportOf, type Report } from './report';
 

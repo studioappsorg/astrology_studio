@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.52.0
+
+- **Cosmobiology starts with the Ebertin dial.** With Cosmobiology as your default school (My View →
+  Features), the dial is drawn in the Ebertin layout until you pick another from the Layout
+  picker. If you've already picked a dial layout, yours stays.
+- Fixed: with a default school chosen, the first chart opened on each visit could still come up on
+  the chart type used last time. It now opens on the school's.
+
 ## 1.51.0
 
 - **A new dial layout: Ebertin.** The dial as in the cosmobiology books, black on light or white on

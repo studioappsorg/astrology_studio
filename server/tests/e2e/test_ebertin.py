@@ -56,3 +56,27 @@ def test_the_ebertin_dial(page: Page) -> None:
         )
 
     assert max(reach(0)) < min(reach(1))
+
+
+def test_cosmobiology_starts_with_ebertin(page: Page) -> None:
+    """Until a dial layout is picked; then the picked one stays, whatever the school."""
+    p = page.page
+    page.api("PATCH", "/preferences/remembered", {"values": {"canvas-layout-dial": None}})
+    page.api("PATCH", "/preferences/view", {"display": {"school": "cosmobiology"}})
+    chart = f"/charts/{page.chart_id()}"
+    page.go(chart)
+    p.locator("svg.dial--ebertin").wait_for()
+    layout = p.get_by_label("Layout for the dial")
+    expect(layout).to_have_value("dial:ebertin")
+    layout.select_option("dial:default")
+    p.locator("svg.dial:not(.dial--ebertin)").wait_for()
+    p.wait_for_timeout(1500)  # choices are saved a moment later
+    page.go(chart)
+    p.locator("svg.dial:not(.dial--ebertin)").wait_for()
+    # Other schools start with the standard dial.
+    page.api("DELETE", f"/preferences/chart-views/{page.chart_id()}")
+    page.api("PATCH", "/preferences/remembered", {"values": {"canvas-layout-dial": None}})
+    page.api("PATCH", "/preferences/view", {"display": {"school": "self"}})
+    page.go(chart)
+    p.get_by_label("Chart type").select_option("dial")
+    expect(layout).to_have_value("dial:default")
