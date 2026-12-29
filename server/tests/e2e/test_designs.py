@@ -25,7 +25,6 @@ expect = pytest.importorskip("playwright.sync_api").expect
 def test_each_design_draws_every_chart_type(page: Page, design: str) -> None:
     p = page.page
     page.api("PATCH", "/preferences/appearance", {"theme": design})
-    page.api("PATCH", "/preferences/remembered", {"values": {"canvas-layout-wheel": "wheel:default"}})
     page.go(f"/charts/{page.chart_id()}")
     wheel = p.locator(f"svg.wheel--{design}:not(.dial)")
     wheel.wait_for()
@@ -47,7 +46,6 @@ def test_each_design_draws_every_chart_type(page: Page, design: str) -> None:
     wheel.wait_for()
     p.get_by_label("Chart type").select_option("dial")
     p.locator(f"svg.dial.wheel--{design} .dial__body").first.wait_for()
-    page.api("PATCH", "/preferences/remembered", {"values": {"canvas-layout-wheel": "wheel:default"}})
 
 
 def test_the_gallery_shows_every_built_in_theme(page: Page) -> None:

@@ -404,6 +404,7 @@ WHEEL_OPTIONS: Final[dict[str, tuple[Any, ...]]] = {
     "glyphs": ("normal", "large"),
 }
 DIAL_OPTIONS: Final[dict[str, tuple[Any, ...]]] = {
+    "style": ("standard", "ebertin"),
     "scale": ("normal", "sparse", "dense"),
     "numbers": ("all", "quarters"),
     "orbit": ("single", "stacked"),
@@ -446,6 +447,7 @@ BUILTIN_LAYOUTS: Final[tuple[dict[str, Any], ...]] = (
     _layout("dial", "default", "Default layout"),
     _layout("dial", "minimal", "Minimal", scale="sparse", numbers="quarters", pointer="line"),
     _layout("dial", "clear", "Clear", glyphs="large", orbit="stacked", trees="list"),
+    _layout("dial", "ebertin", "Ebertin", style="ebertin"),
 )
 
 

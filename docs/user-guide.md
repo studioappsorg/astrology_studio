@@ -610,12 +610,18 @@ Charts & dials.
   - Chart wheel and Hellenistic chart: *Default*, *Clean* (no degree scale or labels, no house
     numbers) and *Teaching* (large symbols, degrees and minutes, roomy rings).
   - Dial: *Default* (Ebertin's layout, as in MindForce), *Minimal* (numbers at the quarters, a plain
-    pointer) and *Clear* (large symbols, stacked when crowded, midpoints listed one per line).
+    pointer) and *Clear* (large symbols, stacked when crowded, midpoints listed one per line)
+    and *Ebertin* (black and white, as in the cosmobiology books, whatever the theme). In Ebertin the
+    bodies sit between a fixed scale and an inner dial that turns with the pointer and counts both
+    ways from its arrow, so bodies the same distance either side stand out. Wedges mark a
+    quarter of the dial and a bar the far end; dashed lines join bodies whose midpoint is on the
+    pointer. With two charts, chart 1 is beside the turning dial and chart 2, in grey, beside the
+    fixed scale; the selected chart's band is lightly shaded.
 - **Your own**: *Duplicate* any layout, then *Edit* it with a live preview.
   - Chart wheel options: the zodiac band, the degree scale, houses and house numbers, the angles as
     badges or lines, the position under each body (degree, sign and minutes; degree and sign; or none), the retrograde mark, which aspect lines to draw
     (all, hard only, only for the body under the pointer, or none), room for bodies, and symbol size.
-  - Dial options: the scale (normal, fine, or numbers only), numbers at every mark or just the
+  - Dial options: the drawing (standard or Ebertin), the scale (normal, fine, or numbers only), numbers at every mark or just the
     quarters, crowded symbols spread or stacked, the pointer's shape, the lines joining midpoints,
     midpoint trees or a list, and symbol size.
 

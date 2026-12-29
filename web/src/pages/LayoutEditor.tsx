@@ -32,6 +32,7 @@ const LABELS: Record<string, [string, Record<string, string>]> = {
   rings: ['Room for bodies', { compact: 'Compact', roomy: 'Roomy (smaller aspect circle)' }],
   glyphs: ['Symbols', { normal: 'Normal', large: 'Large' }],
   // Dial
+  style: ['Drawing', { standard: 'Standard', ebertin: 'Ebertin (black and white, with a turning dial)' }],
   numbers: ['Numbers on the scale', { all: 'All', quarters: 'Quarters only' }],
   orbit: ['Crowded symbols', { single: 'Spread along one ring', stacked: 'Stacked on two rings' }],
   pointer: ['Pointer', { both: 'Full line with arrowhead', line: 'Full line', arrow: 'Arrow from the centre' }],
@@ -41,7 +42,7 @@ const LABELS: Record<string, [string, Record<string, string>]> = {
 
 const ORDER: Record<string, string[]> = {
   wheel: ['sign_band', 'scale', 'houses', 'house_numbers', 'angles', 'labels', 'retro', 'aspects', 'rings', 'glyphs'],
-  dial: ['scale', 'numbers', 'orbit', 'pointer', 'axis_lines', 'trees', 'glyphs'],
+  dial: ['style', 'scale', 'numbers', 'orbit', 'pointer', 'axis_lines', 'trees', 'glyphs'],
 };
 
 export function LayoutEditor({ id }: { id: string }) {
@@ -83,7 +84,7 @@ export function LayoutEditor({ id }: { id: string }) {
         <div class="editor__controls">
           <section class="card form-card">
             <Field label="Name" value={name} onValue={setName} />
-            {ORDER[kind]!.filter((k) => choices[k]).map((key) => {
+            {ORDER[kind]!.filter((k) => choices[k] && !(k === 'orbit' && options.style === 'ebertin')).map((key) => {
               const [title, names] = LABELS[key] ?? [key, {}];
               const values = choices[key]!;
               return (
