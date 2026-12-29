@@ -11,7 +11,8 @@ a sign-up (address confirmed and password chosen in one step, through /register/
 /auth/set-password a reset. Without a site key, or with an ephemeralREST that can't do it, the
 portal flow carries on as before.
 
-What ephemeralREST can do is read from its /health (`registration`), kept for a few minutes.
+What ephemeralREST can do is read from its /features (`registration`) with the site key, kept for
+a few minutes. Before 1.4.3 it was in its /health, which now says only that it's online.
 
 A **hosted** install (ASTROLOGYSTUDIO_HOSTED) never sends anyone to ephemeralREST: people can sign
 up only once everything runs through this site (`branded_ready`): the site key for this address,
@@ -64,8 +65,9 @@ LOCAL_HOSTS = ("localhost", "127.0.0.1")
 
 
 def features(request: Request, conn: sqlite3.Connection) -> dict[str, Any]:
-    """`registration` flags and ayanamsas from ephemeralREST's /health, kept for five minutes.
-    Empty when there's no address or it doesn't answer (an older ephemeralREST has no flags)."""
+    """`registration` flags and ayanamsas from ephemeralREST's /features, kept for five minutes.
+    That needs the site key; an ephemeralREST from before /features gives them in /health. Empty
+    when there's no address or it doesn't answer (an older one still has no flags)."""
     settings: Settings = request.app.state.settings
     url = configured_url(conn, settings)
     if not url:
@@ -77,13 +79,19 @@ def features(request: Request, conn: sqlite3.Connection) -> dict[str, Any]:
     from .deps import transport
 
     try:
-        with Ephemeral(url, None, transport(request)) as client:
-            health = client.get("/health")
+        with Ephemeral(url, site_key(conn, settings), transport(request)) as eph:
+            try:
+                answer = eph.get("/features")
+            except ProblemError as problem:
+                # 404: from before /features. 424: no site key, or not one it knows.
+                if problem.status not in (404, 424):
+                    raise
+                answer = eph.get("/health")
     except ProblemError:
         return {}
     data = {
-        "registration": (health.get("registration") or {}) if isinstance(health, dict) else {},
-        "ayanamsas": (health.get("ayanamsas") or []) if isinstance(health, dict) else [],
+        "registration": (answer.get("registration") or {}) if isinstance(answer, dict) else {},
+        "ayanamsas": (answer.get("ayanamsas") or []) if isinstance(answer, dict) else [],
     }
     kept[url] = (time.monotonic() + FEATURES_TTL, data)
     return data
@@ -163,7 +171,7 @@ def links_ready(request: Request, conn: sqlite3.Connection) -> bool:
 
 def delivery_on(request: Request, conn: sqlite3.Connection) -> bool:
     """Whether ephemeralREST hands this site's sign-up emails back for it to send (the site key's
-    email delivery is "self"), kept for five minutes like the /health flags."""
+    email delivery is "self"), kept for five minutes like the other flags."""
     settings: Settings = request.app.state.settings
     url = configured_url(conn, settings)
     if not url or site_key(conn, settings) is None:
@@ -188,6 +196,12 @@ def branded_ready(request: Request, conn: sqlite3.Connection) -> bool:
     """Whether signing up happens entirely on this site: its links, its email server and its
     designs, with nothing from ephemeralREST."""
     return links_ready(request, conn) and mail.configured(conn) and delivery_on(request, conn)
+
+
+def taken(request: Request, conn: sqlite3.Connection) -> bool:
+    """Whether ephemeralREST takes sign-ups from here. True unless it says it doesn't: its owner
+    can close them altogether, which doesn't stop password resets or anyone logging in."""
+    return features(request, conn).get("registration", {}).get("open") is not False
 
 
 def hosted(request: Request) -> bool:

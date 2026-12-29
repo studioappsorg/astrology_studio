@@ -92,6 +92,9 @@ class FakeEphemeral:
         }
         self.domain_keys: dict[str, dict[str, Any]] = {SITE_KEY: {"domain": "example.com", "origins": []}}
         self.app_links = True
+        self.old_health = False
+        """True: like an ephemeralREST before 1.4.3, with no /features and the flags in /health."""
+        self.takes_signups = True
         """False: like an ephemeralREST from before app links (no registration flags, no links)."""
         self.outbox: list[dict[str, Any]] = []
         """What this ephemeralREST emailed: {"to", "kind", "link" or "code" or "key"}."""
@@ -169,13 +172,19 @@ class FakeEphemeral:
         self.bodies.append(body)
         if path == "/ping":
             return httpx.Response(200, json={"status": "ok"})
-        if self.rate_limited and path != "/health":
+        if self.rate_limited and path not in ("/health", "/features"):
             return self.error(429, "Rate limit exceeded: 10 per minute")
-        if path == "/health":
-            health: dict[str, Any] = {"status": "healthy"}
+        if path == "/health" and not self.old_health:
+            return httpx.Response(200, json={"status": "healthy"})
+        if path == "/features" and self.old_health:
+            return self.error(404, "Not found")
+        if path == "/features" and not request.headers.get("X-API-Key"):
+            return self.error(401, "Unauthorized")
+        if path in ("/health", "/features"):
+            health: dict[str, Any] = {}
             if self.app_links:
                 health["registration"] = {
-                    "open": True,
+                    "open": self.takes_signups,
                     "app_links": True,
                     "complete": True,
                     "email_delivery": True,
