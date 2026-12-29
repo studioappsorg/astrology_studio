@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.51.0
+
+- **A new dial layout: Ebertin.** The dial as in the cosmobiology books, black on light or white on
+  dark whatever the theme. The bodies sit between a fixed scale and an inner dial that turns with
+  the pointer and counts both ways from its arrow, with marks at the quarter and at the far end of
+  the axis. The centre is open, with dashed lines joining the bodies whose midpoint is on the
+  pointer. With two charts, both sit side by side on the track: chart 1 beside the turning dial,
+  chart 2 in grey beside the fixed scale. Choose it from the Layout picker with a dial on screen, or
+  in My View → Charts & dials; it works for every dial size.
+- Your own dial layouts have a **Drawing** choice: Standard or Ebertin.
+
 ## 1.50.0
 
 - **Four new built-in themes, each with its own chart design.** *Refined* (a thin coloured edge and

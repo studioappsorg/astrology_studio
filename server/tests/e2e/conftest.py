@@ -164,6 +164,8 @@ def page(server: str, browser: Any, request: pytest.FixtureRequest) -> Iterator[
         {
             "values": {
                 "canvas-display": "wheel",
+                "canvas-layout-wheel": "wheel:default",
+                "canvas-layout-dial": "dial:default",
                 "wheel-count": 1,
                 "wheel-slots": [None, None, None],
                 "preset": "",
