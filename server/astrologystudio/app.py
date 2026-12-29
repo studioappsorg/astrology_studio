@@ -95,7 +95,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.reauth_throttle = LoginThrottle(limit=5)
     app.state.ephemeral_transport = None
     app.state.ephemeral_cache = ephemeral.Cache()
-    app.state.ephemeral_features = {}  # ephemeralREST's /health flags, by address (see signup.py)
+    app.state.ephemeral_features = {}  # ephemeralREST's /features flags, by address (see signup.py)
     errors.install(app)
 
     @app.middleware("http")

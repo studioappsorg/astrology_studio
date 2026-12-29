@@ -369,3 +369,35 @@ def test_organisation_comes_across_from_an_export(client: TestClient, ready: dic
     assert [f["name"] for f in folders] == ["Clients"] and mine["folder_id"] == folders[0]["id"], (
         "made once, by name"
     )
+
+
+# ---------------------------------------------------------------------------
+# What ephemeralREST says it can do
+
+
+def test_the_flags_come_from_features_or_an_older_health(
+    client: TestClient, owner: dict[str, str], fake: FakeEphemeral
+) -> None:
+    fake.old_health = True
+    assert _site_key(client, owner)["links_here"] is True, "before 1.4.3, from /health"
+    fake.old_health = False
+    fake.calls.clear()
+    assert _site_key(client, owner)["links_here"] is True
+    assert ("GET", "/features") in fake.calls and ("GET", "/health") not in fake.calls
+
+
+def test_sign_ups_closed_in_ephemeralrest_are_not_offered(
+    client: TestClient, owner: dict[str, str], fake: FakeEphemeral
+) -> None:
+    _open(client, owner)
+    fake.takes_signups = False
+    _site_key(client, owner)
+    state = client.get("/api/v1/auth/status").json()
+    assert state["registration_open"] is True and state["signup_available"] is False
+    assert state["password_reset"] is True, "resets still link back here"
+    refused = client.post("/api/v1/auth/register", json={"name": "New", "email": NEW})
+    assert refused.status_code == 503 and refused.json()["type"].endswith("/signup-unavailable")
+    assert ("POST", "/register") not in fake.calls
+    fake.takes_signups = True
+    _site_key(client, owner)
+    assert client.get("/api/v1/auth/status").json()["signup_available"] is True

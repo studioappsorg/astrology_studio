@@ -101,6 +101,8 @@ def status(conn: Db, request: Request, as_session: SessionCookie = None) -> dict
     else:
         here = open_ and signup.links_ready(request, conn)
         available = open_
+    # ephemeralREST's own owner may have closed sign-ups: then there's nothing to offer.
+    available = available and signup.taken(request, conn)
     return {
         "setup_required": accounts.user_count(conn) == 0,
         # The owner's setting; `signup_available` is whether the login page offers sign-up.
@@ -270,6 +272,8 @@ def register(body: Register, request: Request, conn: Db) -> dict[str, Any]:
     if not accounts.registration_open(conn):
         raise ProblemError(403, "registration-closed", "This install isn't taking new accounts", None)
     if request.app.state.settings.hosted and not signup.branded_ready(request, conn):
+        raise signup.unavailable()
+    if not signup.taken(request, conn):
         raise signup.unavailable()
     _count_registration(request)
     email = normalise_email(body.email)

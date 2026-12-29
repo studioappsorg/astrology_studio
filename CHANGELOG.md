@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.52.1
+
+- **Ready for ephemeralREST 1.4.3**, whose public `/health` page no longer gives out anything but
+  whether it's online. Update AstrologyStudio before ephemeralREST: an earlier AstrologyStudio
+  can't tell that a newer ephemeralREST takes its sign-ups, and stops offering them.
+- If sign-ups are closed in ephemeralREST, "Create an account" is no longer offered here.
+
 ## 1.52.0
 
 - **Cosmobiology starts with the Ebertin dial.** With Cosmobiology as your default school (My View →
