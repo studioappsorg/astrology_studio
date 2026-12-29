@@ -490,7 +490,8 @@ solar arc directions or progressions round the natal chart.
     Features and Bodies & points. Charts open where you left them. *Back to the most common
     techniques* resets the switches to that starting set (it asks first).
   - With **Modern Western**, **Hellenistic** or **Cosmobiology**, charts open on that school's chart
-    type (the chart wheel, the Hellenistic chart or the dial) each visit. *Show only what … uses*
+    type (the chart wheel, the Hellenistic chart or the dial) each visit. With Cosmobiology the dial
+    starts in the *Ebertin* layout; pick another and it's remembered. *Show only what … uses*
     switches off the features and bodies that school doesn't use (it asks first, and you can
     switch anything back on).
 - **Defaults** (Settings): your **default house system**, for calculation profiles set to *My

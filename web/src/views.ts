@@ -145,6 +145,11 @@ let newChartViews: ((chartId: string) => Promise<ChartViews | null>) | null = nu
 let markKnown: () => void = () => undefined;
 const known = new Promise<void>((resolve) => { markKnown = resolve; });
 
+/** Settled once your default school has set the chart type to open on (see useSchoolStart). */
+let markSchool: () => void = () => undefined;
+const schoolKnown = new Promise<void>((resolve) => { markSchool = resolve; });
+export const schoolApplied = (): void => markSchool();
+
 export function setNewChartViews(make: ((chartId: string) => Promise<ChartViews | null>) | null): void {
   newChartViews = make;
   markKnown();
@@ -157,8 +162,8 @@ function load(chartId: string): void {
     .catch(() => null)
     .then(async (stored) => {
       const fresh = !stored || !stored.views?.length;
-      // Wait (briefly) to know about the default preset before making a new chart's first view.
-      if (fresh) await Promise.race([known, new Promise((resolve) => setTimeout(resolve, 3000))]);
+      // Wait (briefly) to know about the default preset and school before making a new chart's first view.
+      if (fresh) await Promise.race([Promise.all([known, schoolKnown]), new Promise((resolve) => setTimeout(resolve, 3000))]);
       const made = fresh && newChartViews ? await newChartViews(chartId).catch(() => null) : null;
       let data: ChartViews = made ?? (fresh ? (() => { const v = defaultView(); return { views: [v], active: v.id, preset: null }; })()
         : { views: stored!.views.map((v) => ({ ...defaultView(), ...v })), active: stored!.active, preset: stored!.preset ?? null });
