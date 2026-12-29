@@ -113,7 +113,12 @@ def test_theme_editor(page: Page) -> None:
     p.get_by_label("Lines (hex)", exact=True).fill("#2d3b2f")
     p.get_by_role("button", name="Save").click()
     p.wait_for_url("**/view")
-    p.locator(".theme-card", has_text="Parchment copy").get_by_role("button", name="Use").click()
+    # Your own themes come last: on the next page where the fonts leave room for fewer cards.
+    p.locator(".theme-card", has_text="Studio").wait_for()
+    copy = p.locator(".theme-card", has_text="Parchment copy")
+    if not copy.count():
+        p.get_by_role("button", name="Next").click()
+    copy.get_by_role("button", name="Use").click()
     p.locator(".theme-card.is-active", has_text="Parchment copy").wait_for()
     page.go(f"/charts/{page.chart_id()}")
     stage = p.locator(".workspace__stage")

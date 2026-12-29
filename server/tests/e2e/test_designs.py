@@ -54,9 +54,16 @@ def test_the_gallery_shows_every_built_in_theme(page: Page) -> None:
     page.go("/view")
     p = page.page
     p.get_by_role("tab", name="Themes").click()
-    for name in ("Studio", "Parchment", "Refined", "Bold band", "Open", "Instrument"):
-        p.locator(".theme-card", has=p.get_by_text(name, exact=True)).wait_for()
+    p.locator(".theme-card", has_text="Studio").wait_for()
+    names = p.locator(".theme-card__name strong").all_text_contents()
+    if "Instrument" not in names:  # wider fonts leave room for fewer cards on a page
+        p.get_by_role("button", name="Next").click()
+        p.locator(".theme-card", has_text="Instrument").wait_for()
+        names += p.locator(".theme-card__name strong").all_text_contents()
+    assert {"Studio", "Parchment", "Refined", "Bold band", "Open", "Instrument"} <= set(names)
     # A copy of a design is drawn like it.
+    if not p.locator(".theme-card", has_text="Bold band").count():
+        p.get_by_role("button", name="Back").click()
     p.locator(".theme-card", has_text="Bold band").get_by_role("button", name="Duplicate").click()
     p.wait_for_url("**/view/themes/**")
     p.locator(".editor__preview svg.wheel--bold").first.wait_for()
