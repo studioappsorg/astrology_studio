@@ -146,7 +146,6 @@ export function NewChartPresets() {
 /** The preset picker, in the chart screen's title bar. */
 export function PresetPicker() {
   const { view, appearance, profiles, patchPreset } = useAppearance();
-  const { display } = useView();
   const onScreen = useActiveView();
   const apply = useApplyPreset();
   const [modePref] = usePref<Mode | ''>(APPLY_MODE, '', isMode);
@@ -156,7 +155,7 @@ export function PresetPicker() {
   const handle = onScreen.handle;
   const presets = view.presets;
   const active = presets.find((p) => p.id === handle.preset) ?? null;
-  const resolve = layoutResolver(view.layouts, display.school);
+  const resolve = layoutResolver(view.layouts);
   const now = handle.views.map((v) => templateOf(v, resolve));
   const changed = active ? viewsDiffer(active, now, resolve) : false;
   const use = (preset: Preset, mode?: Mode) => void apply(preset, mode).catch((e: unknown) => notify(String(e)));
@@ -251,14 +250,13 @@ function ApplyModeModal({ preset, count, onChoose, onClose }: {
 /** Save this chart's views as a preset: choose which, and what each chart 2 should be. */
 function SavePresetModal({ handle, onClose }: { handle: ChartViewsHandle; onClose: () => void }) {
   const { view, appearance, profiles, addPreset } = useAppearance();
-  const { display } = useView();
   const [name, setName] = useState('');
   const [included, setIncluded] = useState<boolean[]>(() => handle.views.map(() => true));
   const [exact, setExact] = useState<boolean[]>(() => handle.views.map(() => false));
   const [asDefault, setAsDefault] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const resolve = layoutResolver(view.layouts, display.school);
+  const resolve = layoutResolver(view.layouts);
   const save = async (e: Event) => {
     e.preventDefault();
     const label = name.trim();

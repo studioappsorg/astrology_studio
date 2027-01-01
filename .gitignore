@@ -8,4 +8,4 @@ data/
 dist/
 node_modules/
 build/
-e2e-failures/
+e2e-failures/.DS_Store

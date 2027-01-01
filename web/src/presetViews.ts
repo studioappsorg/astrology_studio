@@ -14,17 +14,16 @@
 
 import type { Layout, Preset, ViewTemplate } from './appearance';
 import { derivedNow, ROLE_KIND } from './derivedNow';
-import type { School } from './api';
 import { rememberedLayout } from './display';
 import type { LayoutResolver } from './presetDiff';
 import { getPref } from './prefs';
 import { defaultView, newViewId, type NowRole, type View } from './views';
 
 /** The layout a view uses: its own if it still exists, else your default for that chart type. */
-export function layoutResolver(layouts: Layout[], school?: School): LayoutResolver {
+export function layoutResolver(layouts: Layout[]): LayoutResolver {
   return (display, id) => {
     if (id && layouts.some((l) => l.id === id && l.display === display)) return id;
-    const fallback = rememberedLayout(display, school);
+    const fallback = rememberedLayout(display);
     return layouts.some((l) => l.id === fallback) ? fallback : `${display}:default`;
   };
 }

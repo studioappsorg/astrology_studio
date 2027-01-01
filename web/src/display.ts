@@ -82,28 +82,22 @@ export function useDialModulus(): [DialModulus, (m: DialModulus) => void] {
 /** The chart screen's address: /charts/{id} and nothing after it. */
 export const isChartScreen = (path: string) => /^\/charts\/[^/]+$/.test(path) && path !== '/charts/new';
 
-/** The layout a chart type starts with until someone picks one: Default, except the dial for
- * people whose default school is Cosmobiology, which starts as Ebertin. */
-export const startingLayout = (display: DisplayKey, school?: School): string =>
-  display === 'dial' && school === 'cosmobiology' ? 'dial:ebertin' : `${display}:default`;
-
 const isLayoutId = (v: unknown): v is string | null => v === null || typeof v === 'string';
 
-/** The layout id in use for a chart type: the one last picked, else the starting one. */
-export function layoutIdFor(display: DisplayKey, school: School | undefined, picked: string | null): string {
+/** The layout id in use for a chart type: the one last picked, else its Default. */
+const layoutIdFor = (display: DisplayKey, picked: string | null): string =>
   // Before 1.3 the only choice was stored as 'default'.
-  return picked === 'default' ? `${display}:default` : picked ?? startingLayout(display, school);
-}
+  picked === null || picked === 'default' ? `${display}:default` : picked;
 
 /** The same, read from what's remembered (outside a component). */
-export const rememberedLayout = (display: DisplayKey, school?: School): string =>
-  layoutIdFor(display, school, getPref<string | null>(`canvas-layout-${display}`, null, isLayoutId));
+export const rememberedLayout = (display: DisplayKey): string =>
+  layoutIdFor(display, getPref<string | null>(`canvas-layout-${display}`, null, isLayoutId));
 
 /** The layout chosen for a chart type (each remembers its own): built-in or your own. */
 export function useLayout(display: DisplayKey): [Layout, (id: string) => void] {
   const layouts = useLayouts(display);
   const [picked, setPicked] = usePref<string | null>(`canvas-layout-${display}`, null, isLayoutId);
-  const id = layoutIdFor(display, useView().display.school, picked);
+  const id = layoutIdFor(display, picked);
   const layout = layouts.find((l) => l.id === id) ?? layouts.find((l) => l.id === `${display}:default`) ?? layouts[0]!;
   return [layout, setPicked];
 }

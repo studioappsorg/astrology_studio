@@ -23,8 +23,9 @@ export const DIAL_MODULI: DialModulus[] = [360, 180, 120, 90, 45, 30, 22.5, 11.2
 /** How a size is written: 22.5°, 90°. */
 export const sizeLabel = (m: number) => `${Number(m.toFixed(4))}°`;
 
-/** Spread glyphs so they don't overlap, keeping each as near its true longitude as possible. */
-export function spread(lons: number[], minGap: number): number[] {
+/** Spread glyphs so they don't overlap, keeping each as near its true longitude as possible.
+ * `extra` is more room one of them needs on either side (a symbol with a retrograde mark). */
+export function spread(lons: number[], minGap: number, extra?: number[]): number[] {
   const n = lons.length;
   if (n < 2) return [...lons];
   const order = lons.map((l, i) => [norm(l), i] as const).sort((x, y) => x[0] - y[0]);
@@ -33,23 +34,25 @@ export function spread(lons: number[], minGap: number): number[] {
   let widest = -1;
   for (let k = 0; k < n; k++) {
     // Two bodies in exactly the same place have no gap between them (not a whole circle).
-    const gap = norm(order[(k + 1) % n]![0] - order[k]![0]);
-    if (gap > widest) { widest = gap; cut = (k + 1) % n; }
+    const empty = norm(order[(k + 1) % n]![0] - order[k]![0]);
+    if (empty > widest) { widest = empty; cut = (k + 1) % n; }
   }
   const seq = Array.from({ length: n }, (_, k) => order[(cut + k) % n]!);
   const base = seq[0]![0];
   const want = seq.map(([l]) => norm(l - base));
   const pos = [...want];
+  /** How far apart each one must be from the one before it. */
+  const gap = seq.map(([, i], k) => minGap + (k > 0 && extra ? Math.max(extra[i]!, extra[seq[k - 1]![1]]!) : 0));
   for (let iter = 0; iter < 60; iter++) {
     let moved = false;
     for (let k = 1; k < n; k++) {
-      const overlap = minGap - (pos[k]! - pos[k - 1]!);
+      const overlap = gap[k]! - (pos[k]! - pos[k - 1]!);
       if (overlap > 0.001) { pos[k - 1]! -= overlap / 2; pos[k]! += overlap / 2; moved = true; }
     }
     // Pull back towards the true positions where there's room.
     for (let k = 0; k < n; k++) {
-      const lo = k > 0 ? pos[k - 1]! + minGap : -Infinity;
-      const hi = k < n - 1 ? pos[k + 1]! - minGap : Infinity;
+      const lo = k > 0 ? pos[k - 1]! + gap[k]! : -Infinity;
+      const hi = k < n - 1 ? pos[k + 1]! - gap[k + 1]! : Infinity;
       pos[k] = Math.min(Math.max(want[k]!, lo), hi);
     }
     if (!moved) break;
@@ -58,14 +61,14 @@ export function spread(lons: number[], minGap: number): number[] {
   // shifted to one side. Move the run as a whole, as far as its neighbours allow.
   for (let start = 0; start < n;) {
     let end = start;
-    while (end + 1 < n && pos[end + 1]! - pos[end]! <= minGap + 1e-6) end++;
+    while (end + 1 < n && pos[end + 1]! - pos[end]! <= gap[end + 1]! + 1e-6) end++;
     if (end > start) {
       let shift = 0;
       for (let k = start; k <= end; k++) shift += want[k]! - pos[k]!;
       shift /= end - start + 1;
       const room = shift > 0
-        ? (end + 1 < n ? pos[end + 1]! - minGap - pos[end]! : Infinity)
-        : (start > 0 ? pos[start]! - (pos[start - 1]! + minGap) : Infinity);
+        ? (end + 1 < n ? pos[end + 1]! - gap[end + 1]! - pos[end]! : Infinity)
+        : (start > 0 ? pos[start]! - (pos[start - 1]! + gap[start]!) : Infinity);
       const move = Math.sign(shift) * Math.min(Math.abs(shift), Math.max(0, room));
       for (let k = start; k <= end; k++) pos[k]! += move;
     }

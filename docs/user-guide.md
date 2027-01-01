@@ -490,8 +490,7 @@ solar arc directions or progressions round the natal chart.
     Features and Bodies & points. Charts open where you left them. *Back to the most common
     techniques* resets the switches to that starting set (it asks first).
   - With **Modern Western**, **Hellenistic** or **Cosmobiology**, charts open on that school's chart
-    type (the chart wheel, the Hellenistic chart or the dial) each visit. With Cosmobiology the dial
-    starts in the *Ebertin* layout; pick another and it's remembered. *Show only what … uses*
+    type (the chart wheel, the Hellenistic chart or the dial) each visit. *Show only what … uses*
     switches off the features and bodies that school doesn't use (it asks first, and you can
     switch anything back on).
 - **Defaults** (Settings): your **default house system**, for calculation profiles set to *My
@@ -541,17 +540,17 @@ version, and the same button picks which one you see.
 My View → Themes shows each theme on a sample chart, a page at a time (built-in first, then shared,
 then yours). Click one, or *Use*, to switch to it.
 
-- **Built-in themes**: Studio (the standard look), Classic (bright element colours), Monochrome
-  (for printing), High contrast and Parchment. Four more also draw the wheel and dial their own way,
-  each with larger symbols, stronger house lines, thicker lines for closer aspects, and AC, MC, DC
-  and IC named outside the wheel:
-  - *Refined*: a thin edge in the element colours, and the sign symbols coloured to match.
+- **Built-in themes**: Classic (bright element colours), Monochrome (for printing) and High
+  contrast. Four more also draw the wheel and dial their own way, each with stronger house lines,
+  thicker lines for closer aspects, and AC, MC, DC and IC named outside the wheel:
+  - *Refined* (the standard look): a thin edge in the element colours, and the sign symbols coloured to match.
   - *Bold band*: signs on solid element colours, and each body in the colour of its sign.
-  - *Open*: an outlined sign ring, short house marks and the largest symbols. Its Default layout
+  - *Open*: an outlined sign ring, and short house marks. Its Default layout
     gives degrees without minutes (choose *Teaching* for both), and it leaves the symbols off the
     aspect lines.
   - *Instrument*: one accent colour, a ruled degree scale and every other house shaded.
 
+  Symbols are the same size in every theme: the one you choose under Display options.
   Built-in themes can't be changed, but you can copy them; a copy is drawn the same way. With your
   own layout, the degree scale, numbers and labels are always the ones you chose.
 - **Your own themes**: *Duplicate* any theme to make your own copy, then *Edit* it. You can also
@@ -592,12 +591,13 @@ In My View → Display:
 - **Text size**: *Fit to screen* (the default) scales the whole app to your window, from 80% on a
   small laptop to 140% on a big screen, so every screen shows in full; it follows the window as
   you resize it, and printing is always at 100%. Or choose a set size: 90%, 100%, 115% or 130%.
-- **Symbol size** on charts and dials: small, medium or large.
+- **Symbol size** on charts and dials: small, medium or large, for the signs as well as the bodies,
+  in every theme.
 - **Line weight**: fine, normal or bold. Bold suits projectors and printing.
 - **Degrees**: 21°14', 21°14'32" or 21.24°. Degrees are always rounded down, so a body at
   29°59'59" is never shown at 30°.
 - **Dates**: 1985-06-12, 12/06/1985 or 06/12/1985. **Times**: 24-hour or 12-hour.
-- **Retrograde**: ℞ or R.
+- **Retrograde**: ℞ or R, in tables and beside the body's symbol on the chart wheel.
 - **Background of saved PNG and SVG**: the canvas as you see it, white, or transparent.
 - **Reduce motion**: no animated transitions.
 
@@ -610,19 +610,13 @@ Charts & dials.
 - **Built-in**:
   - Chart wheel and Hellenistic chart: *Default*, *Clean* (no degree scale or labels, no house
     numbers) and *Teaching* (large symbols, degrees and minutes, roomy rings).
-  - Dial: *Default* (Ebertin's layout, as in MindForce), *Minimal* (numbers at the quarters, a plain
-    pointer) and *Clear* (large symbols, stacked when crowded, midpoints listed one per line)
-    and *Ebertin* (black and white, as in the cosmobiology books, whatever the theme). In Ebertin the
-    bodies sit between a fixed scale and an inner dial that turns with the pointer and counts both
-    ways from its arrow, so bodies the same distance either side stand out. Wedges mark a
-    quarter of the dial and a bar the far end; dashed lines join bodies whose midpoint is on the
-    pointer. With two charts, chart 1 is beside the turning dial and chart 2, in grey, beside the
-    fixed scale; the selected chart's band is lightly shaded.
+  - Dial: *Default*, *Minimal* (numbers at the quarters, a plain
+    pointer) and *Clear* (large symbols, stacked when crowded, midpoints listed one per line).
 - **Your own**: *Duplicate* any layout, then *Edit* it with a live preview.
   - Chart wheel options: the zodiac band, the degree scale, houses and house numbers, the angles as
     badges or lines, the position under each body (degree, sign and minutes; degree and sign; or none), the retrograde mark, which aspect lines to draw
     (all, hard only, only for the body under the pointer, or none), room for bodies, and symbol size.
-  - Dial options: the drawing (standard or Ebertin), the scale (normal, fine, or numbers only), numbers at every mark or just the
+  - Dial options: the scale (normal, fine, or numbers only), numbers at every mark or just the
     quarters, crowded symbols spread or stacked, the pointer's shape, the lines joining midpoints,
     midpoint trees or a list, and symbol size.
 

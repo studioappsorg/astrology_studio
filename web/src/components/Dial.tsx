@@ -28,17 +28,14 @@ import { useRef, useState } from 'preact/hooks';
 import type { Point } from '../api';
 import { bodyFill, signFill, useChartStyle, type ChartStyle, type LayoutOptions } from '../appearance';
 import { dialDistance, midpoint, norm, textGlyph } from '../astro';
-import type { Design } from '../design';
+import { SYMBOLS, type Design } from '../design';
 import { spread, steps } from '../geometry';
 import { usePlanetTips } from '../display';
 import { useBodyLabels } from '../view';
 import { BodyTip, bodyName, type Tip } from './BodyTip';
-import { EbertinDial } from './EbertinDial';
 
 /** What a dial layout can change (see appearance.py DIAL_OPTIONS). */
 export interface DialOptions {
-  /** Standard, or the plain black and white of the cosmobiology books (EbertinDial.tsx). */
-  style: 'standard' | 'ebertin';
   scale: 'normal' | 'sparse' | 'dense';
   /** 'spaced': every third one, a design's own choice for the standard layouts. */
   numbers: 'all' | 'quarters' | 'spaced';
@@ -50,7 +47,7 @@ export interface DialOptions {
 }
 
 export const DIAL_DEFAULTS: DialOptions = {
-  style: 'standard', scale: 'normal', numbers: 'all', orbit: 'single', pointer: 'both', axis_lines: true, trees: 'tree', glyphs: 'normal',
+  scale: 'normal', numbers: 'all', orbit: 'single', pointer: 'both', axis_lines: true, trees: 'tree', glyphs: 'normal',
 };
 
 export const dialOptions = (o?: LayoutOptions | null, d?: Design): DialOptions => ({
@@ -98,7 +95,6 @@ interface DialMetrics {
   gutter: number;
   /** Where the numbers go. */
   label: number;
-  glyph: number;
   /** A symbol's half-size: lines stop short of it. */
   offset: number;
   dot: number;
@@ -106,12 +102,12 @@ interface DialMetrics {
 }
 
 export function dialMetrics(d: Design): DialMetrics {
+  const offset = SYMBOLS.dial * 0.55;
   if (d.key === 'studio') {
     const grad = R_OUT * 0.87;
-    const glyph = 19; // a little under the chart wheel's largest symbols
-    return { grad, gutter: (grad - R_OUT * 0.72) / 2, label: grad + MAJOR + NUMBER_FONT * 1.09, glyph, offset: glyph * 0.55, dot: 2.2, minor: MINOR };
+    return { grad, gutter: (grad - R_OUT * 0.72) / 2, label: grad + MAJOR + NUMBER_FONT * 1.09, offset, dot: 2.2, minor: MINOR };
   }
-  return { grad: 250, gutter: 28, label: d.bandStyle === 'edge' ? 271 : 274, glyph: 24, offset: 13, dot: 2.8, minor: d.defaults.scale ? 4.5 : 6 };
+  return { grad: 250, gutter: 23, label: d.bandStyle === 'edge' ? 271 : 274, offset, dot: 2.5, minor: d.defaults.scale ? 4.5 : 6 };
 }
 const HEAD = 15;
 /** Bodies this close on the dial share one end of a gold line (MindForce's cluster orb). */
@@ -155,7 +151,7 @@ export function Dial({ modulus, rings, pointer: committed, onPointer, half, glyp
   const m = dialMetrics(design);
   const { grad: R_GRAD, label: R_LABEL, gutter: GUTTER, offset: SYMBOL_OFFSET } = m;
   const o = dialOptions(options, design);
-  const glyphSize = m.glyph * style.glyphScale * (o.glyphs === 'large' ? 1.2 : 1);
+  const glyphSize = SYMBOLS.dial * style.glyphScale * (o.glyphs === 'large' ? SYMBOLS.large : 1);
   const dragging = useRef(false);
   // While the pointer is dragged, only the dial redraws: the screen around it hears where it
   // ended up when you let go. Redrawing the whole chart screen on every move made it flicker.
@@ -223,26 +219,19 @@ export function Dial({ modulus, rings, pointer: committed, onPointer, half, glyp
   }
 
   // Where each ring's symbols are drawn, so the gold lines can meet them.
-  const layouts = rings.map((ring, i) => layoutRing(ring, ringGeometry(i, m).symbol, m, plain ? 9 : 9.8, modulus, o.orbit === 'stacked'));
+  const layouts = rings.map((ring, i) => layoutRing(ring, ringGeometry(i, m).symbol, m, 9, modulus, o.orbit === 'stacked'));
   const sel = Math.min(Math.max(selected, 0), rings.length - 1);
-  const ebertin = o.style === 'ebertin';
-  // Ebertin's lines run between the bodies' exact places, the standard dial's between their symbols.
-  const ends = ebertin && layouts[sel] ? { ...layouts[sel]!, shown: layouts[sel]!.exact } : layouts[sel];
-  const lines = o.axis_lines && sel >= 0 && rings[sel] ? midpointLines(rings[sel]!, ends!, pointer, orb, modulus, half) : [];
+  const lines = o.axis_lines && sel >= 0 && rings[sel] ? midpointLines(rings[sel]!, layouts[sel]!, pointer, orb, modulus, half) : [];
   const selGeo = ringGeometry(sel, m);
 
   const [tipX, tipY] = at(pointer, R_GRAD);
   const [tailX, tailY] = at(pointer + modulus / 2, R_GRAD);
 
   return (
-    <svg ref={svg} class={ebertin ? 'dial wheel dial--ebertin' : plain ? 'dial wheel' : `dial wheel wheel--design wheel--${design.key}`} viewBox="0 0 600 600" role="img" aria-label={`${modulus}° dial`}
+    <svg ref={svg} class={plain ? 'dial wheel' : `dial wheel wheel--design wheel--${design.key}`} viewBox="0 0 600 600" role="img" aria-label={`${modulus}° dial`}
          onPointerDown={(e) => { dragging.current = true; (e.currentTarget as Element).setPointerCapture(e.pointerId); fromEvent(e); }}
          onPointerMove={(e) => dragging.current && fromEvent(e)}
          onPointerUp={endDrag} onPointerCancel={endDrag} onLostPointerCapture={endDrag}>
-      {ebertin ? (
-        <EbertinDial modulus={modulus} rings={rings} pointer={pointer} selected={sel} lines={lines} options={o} at={at} glyphs={glyphs}
-                     glyphScale={style.glyphScale * (o.glyphs === 'large' ? 1.2 : 1)} focus={focus ?? null} onPick={onPick} onTip={setTip} />
-      ) : <>
       <circle cx={C} cy={C} r={R_OUT} class="wheel__bg" />
       {design.bandStyle !== 'outline' && bands(modulus).map(({ from, to, tint, sign }) => {
         // A design with a coloured edge tints only that much of the band.
@@ -286,7 +275,6 @@ export function Dial({ modulus, rings, pointer: committed, onPointer, half, glyp
         {o.pointer !== 'line' && <path d={arrowHead(tipX, tipY, theta(pointer))} />}
         <circle cx={C} cy={C} r={3.2} />
       </g>
-      </>}
       {tip && <BodyTip tip={tip} name={bodyName(tip.key, labels(tip.key))} kind={tips} />}
     </svg>
   );

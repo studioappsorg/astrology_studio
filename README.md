@@ -1,7 +1,7 @@
 # AstrologyStudio
 
 Astrology charts and basic cosmobiology, with everything that's needed and nothing
-that isn't. Self-hosted, MIT licensed, part of [Studio Apps](https://getstudioapps.com).
+that isn't. Free and MIT licensed, to run on your own server.
 
 Every calculation and every chart lives in [ephemeralREST](https://github.com/gmelh/ephemeralREST)
 (Swiss Ephemeris). AstrologyStudio is the screens and working tools around it: each
@@ -52,23 +52,9 @@ cd web && npm test                               # web app: geometry, formats, c
 cd web && npm run build && cd ../server && ../.venv/bin/pytest -m e2e -q
 ```
 
-## Status
+## What's new
 
-- [x] 0.1 Foundation: installer, accounts, ephemeralREST connection, per-person keys, My View switches
-- [x] 0.2 Charts in: list, search, folders, tags, new and corrected charts, shared charts
-- [x] 0.3 Natal wheel: wheel, positions, aspects, houses, profiles, heliocentric
-- [x] 0.4 Transits and directions: transits, progressions, solar arc, bi- and tri-wheels, time stepping
-- [x] 0.5 Cosmobiology: 90°, 120° and 360° dials, pointer, outer ring, midpoint trees, sort and search
-- [x] 0.6 Relationships and returns: synastry, composite, Davison, solar and lunar returns
-- [x] 0.7 Time tools and harmonics: event lists, ephemeris page, harmonic charts
-- [x] 0.8 Output and your view: PNG and SVG export, client sheet, glyph and colour choices, My View page
-- [x] 0.9 Beta: user guide, release workflow, phone layout, long lists
-- [x] 1.0 Release
-- [x] 1.2 Three schools: Hellenistic chart, lots, timing; dials in Ebertin's layout
-- [x] 1.3 Appearance: themes, display options, layouts, any dial size
-- [x] 1.4 Presets; harmonic charts on the chart screen
-- [x] 1.5 Hardening: caching, web and browser tests, phone layout, your data, hosted first run
-- [x] 1.6 Composite and Davison charts, midpoint sort and search, on the chart screen
+See the [changelog](CHANGELOG.md).
 
 ## Credits
 

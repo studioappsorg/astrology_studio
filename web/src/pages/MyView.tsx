@@ -60,7 +60,7 @@ const BODY_PANELS_BASE: Array<{ title: string; groups: string[] }> = [
   { title: 'Lots', groups: ['Lots'] },
 ];
 
-const OPENS_ON: Record<string, string> = { wheel: 'opens on the chart wheel', hellenistic: 'opens on the Hellenistic chart', dial: 'opens on the dial, in the Ebertin layout until you pick another' };
+const OPENS_ON: Record<string, string> = { wheel: 'opens on the chart wheel', hellenistic: 'opens on the Hellenistic chart', dial: 'opens on the dial' };
 
 export function MyView() {
   const { catalog, feature, body, display, update, limitToSchool } = useView();

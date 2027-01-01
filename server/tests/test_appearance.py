@@ -16,6 +16,9 @@ from __future__ import annotations
 from fastapi.testclient import TestClient
 
 from astrologystudio import appearance as look
+from astrologystudio import preferences as prefs
+from astrologystudio.config import Settings
+from astrologystudio.db import connect
 
 from .conftest import PASSWORD
 
@@ -25,18 +28,8 @@ P = f"{API}/preferences"
 
 def test_builtin_themes_are_complete() -> None:
     ids = [t["id"] for t in look.BUILTIN_THEMES]
-    assert ids == [
-        "studio",
-        "classic",
-        "mono",
-        "contrast",
-        "parchment",
-        "refined",
-        "bold",
-        "open",
-        "instrument",
-    ]
-    for theme in look.BUILTIN_THEMES:
+    assert ids == ["refined", "bold", "open", "instrument", "classic", "mono", "contrast"]
+    for theme in (*look.BUILTIN_THEMES, *look.RETIRED_THEMES.values()):
         for mode in ("light", "dark"):
             assert set(theme[mode]) == look.TOKEN_KEYS
             assert all(look.COLOUR.match(v) for v in theme[mode].values())
@@ -61,11 +54,9 @@ def test_clean_theme_fills_and_checks() -> None:
 def test_designs_follow_the_theme_they_started_from() -> None:
     drawn = {t["id"]: t["design"] for t in look.BUILTIN_THEMES}
     assert drawn == {
-        "studio": "studio",
         "classic": "studio",
         "mono": "studio",
         "contrast": "studio",
-        "parchment": "studio",
         "refined": "refined",
         "bold": "bold",
         "open": "open",
@@ -77,6 +68,29 @@ def test_designs_follow_the_theme_they_started_from() -> None:
     assert look.clean_theme({"base": "parchment"})["design"] == "studio"
 
 
+def test_retired_themes_and_layouts(client: TestClient, owner: dict[str, str], settings: Settings) -> None:
+    """Studio, Parchment and the Ebertin dial went in 1.53. Whoever used one gets the standard look,
+    and a theme copied from one is still drawn as it was."""
+    for theme in ("studio", "parchment"):
+        refused = client.patch(f"{P}/appearance", json={"theme": theme}, headers=owner)
+        assert refused.status_code == 404
+        copy = look.clean_theme({"name": "Mine", "base": theme})
+        assert copy["light"] == look.RETIRED_THEMES[theme]["light"] and copy["design"] == "studio"
+    conn = connect(settings.database_path)
+    person = conn.execute("SELECT id FROM users").fetchone()["id"]
+    prefs.put(conn, person, "appearance", {"theme": "parchment", "text_size": 115})
+    look.put_setting(conn, look.SITE_DEFAULT, "studio")
+    conn.close()
+    view = client.get(f"{P}/appearance").json()
+    assert view["appearance"]["theme"] == view["site_default"] == "refined"
+    assert view["appearance"]["text_size"] == 115
+    assert "dial:ebertin" not in {x["id"] for x in view["layouts"]}
+    mine = look.clean_layout({"display": "dial", "options": {"style": "ebertin", "scale": "dense"}})
+    assert "style" not in mine["options"] and mine["options"]["scale"] == "dense"
+    preset = look.clean_preset({"display": "dial", "layout": "dial:ebertin", "theme": "studio"})
+    assert preset["layout"] == "dial:default" and preset["theme"] is None
+
+
 def test_dial_sizes() -> None:
     assert all(look.valid_modulus(m) for m in (360, 180, 120, 90, 72, 45, 30, 22.5, 11.25, 5.625))
     assert not any(look.valid_modulus(m) for m in (50, 100, 2.8125, 400, 0))
@@ -84,16 +98,16 @@ def test_dial_sizes() -> None:
 
 def test_appearance_defaults_and_migration(client: TestClient, owner: dict[str, str]) -> None:
     view = client.get(f"{P}/appearance").json()
-    assert view["appearance"]["theme"] == "studio"
+    assert view["appearance"]["theme"] == "refined"
     assert view["appearance"]["text_size"] == 0  # fit to the screen
-    assert len(view["themes"]) == 9
+    assert len(view["themes"]) == 7
     # Someone who chose Classic colours before 1.3 gets the Classic theme.
     client.patch(f"{P}/view", json={"display": {"colours": "classic"}}, headers=owner)
     assert client.get(f"{P}/appearance").json()["appearance"]["theme"] == "classic"
     changed = client.patch(
-        f"{P}/appearance", json={"theme": "parchment", "text_size": 115}, headers=owner
+        f"{P}/appearance", json={"theme": "contrast", "text_size": 115}, headers=owner
     ).json()
-    assert changed["appearance"]["theme"] == "parchment" and changed["appearance"]["text_size"] == 115
+    assert changed["appearance"]["theme"] == "contrast" and changed["appearance"]["text_size"] == 115
     for change, status in (({"theme": "nope"}, 404), ({"text_size": 101}, 422)):
         assert client.patch(f"{P}/appearance", json=change, headers=owner).status_code == status
 
@@ -114,8 +128,8 @@ def test_own_themes(client: TestClient, owner: dict[str, str]) -> None:
     assert bad.status_code == 422
     client.patch(f"{P}/appearance", json={"theme": theme_id}, headers=owner)
     gone = client.delete(f"{P}/themes/{theme_id}", headers=owner).json()
-    assert gone["appearance"]["theme"] == "studio"
-    assert client.patch(f"{P}/themes/studio", json={"name": "x"}, headers=owner).status_code == 404
+    assert gone["appearance"]["theme"] == "refined"
+    assert client.patch(f"{P}/themes/refined", json={"name": "x"}, headers=owner).status_code == 404
 
 
 def test_import(client: TestClient, owner: dict[str, str]) -> None:
@@ -131,7 +145,7 @@ def test_import(client: TestClient, owner: dict[str, str]) -> None:
 
 
 def test_site_themes(client: TestClient, owner: dict[str, str]) -> None:
-    made = client.post(f"{P}/themes", json={"name": "House", "copy_from": "studio"}, headers=owner)
+    made = client.post(f"{P}/themes", json={"name": "House", "copy_from": "classic"}, headers=owner)
     own_id = made.json()["created"]
     published = client.post(f"{API}/site/themes", json={"theme_id": own_id}, headers=owner).json()
     site = [t for t in published["themes"] if t["kind"] == "site"]
@@ -216,9 +230,9 @@ def test_site_default_follows_people_who_never_chose(client: TestClient, owner: 
     view = client.get(f"{P}/appearance").json()["appearance"]
     assert view["theme"] == house and view["text_size"] == 115
     # Someone who did choose keeps their choice.
-    client.patch(f"{P}/appearance", json={"theme": "parchment"}, headers=owner)
+    client.patch(f"{P}/appearance", json={"theme": "contrast"}, headers=owner)
     client.put(f"{API}/site/default-theme", json={"theme_id": "mono"}, headers=owner)
-    assert client.get(f"{P}/appearance").json()["appearance"]["theme"] == "parchment"
+    assert client.get(f"{P}/appearance").json()["appearance"]["theme"] == "contrast"
 
 
 def test_fallback_colours_match_studio() -> None:

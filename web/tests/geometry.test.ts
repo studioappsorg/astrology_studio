@@ -56,3 +56,10 @@ test('spread keeps symbols apart and near where they belong', () => {
   const all = spread([10, 10, 10], 4).map((v) => Math.round(v)).sort((a, b) => a - b);
   assert.deepEqual(all, [6, 10, 14]);
 });
+
+test('a symbol that needs extra room gets it on both sides, and the others keep their gap', () => {
+  const shown = spread([10, 11, 12, 13], 5, [0, 0, 4, 0]).map(norm);
+  assert.ok(shown[1]! - shown[0]! >= 5 - 1e-6 && shown[1]! - shown[0]! < 6);
+  assert.ok(shown[2]! - shown[1]! >= 9 - 1e-6);
+  assert.ok(shown[3]! - shown[2]! >= 9 - 1e-6);
+});
