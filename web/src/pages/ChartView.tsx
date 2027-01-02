@@ -77,6 +77,8 @@ interface SlotChart {
   /** For its card: when ("12 Jun 1985 - 02:30 pm", or what it is), and where. */
   when: string;
   where: string;
+  /** Its zodiac, when it isn't tropical. */
+  zodiac: string;
 }
 
 /** The zodiac and house system a chart is worked out in, for under its name in the panel. */
@@ -106,6 +108,7 @@ function loadSlot(ref: SlotRef | null, hellenistic: boolean): Promise<SlotChart 
       points: d.points, helio: d.helio ?? {}, houses: d.houses, aspects: d.aspects, hellenistic: d.hellenistic ?? null, timeUnknown: false,
       system: systemLine(d, hellenistic),
       ...derivedCard(d),
+      zodiac: zodiacText(d.zodiac, d.sidereal_pending),
     }));
   }
   return api<ChartDetail>(`/charts/${ref.id}${query}`).then((c) => ({
@@ -115,6 +118,7 @@ function loadSlot(ref: SlotRef | null, hellenistic: boolean): Promise<SlotChart 
     system: systemLine(c, hellenistic),
     when: cardWhen(c.date, c.time, !!c.note?.time_unknown) || birthLine(c),
     where: c.place ?? c.location?.name ?? '',
+    zodiac: zodiacText(c.zodiac, c.sidereal_pending),
   }));
 }
 
@@ -629,10 +633,18 @@ function SlotHouses({ houses }: { houses: number[] }) {
   );
 }
 
-/** When and where, for a chart worked out here (a return, composite or Davison chart). */
-export function dataLine(data: ChartData): string {
+/** A chart worked out here (a return, or one of a pair), named in a saved picture as a card would. */
+export function dataCard(name: string, data: ChartData): ExportChart {
   const local = data.datetime_local || data.datetime_utc;
-  return [fmtDate(local.slice(0, 10)), local.slice(11, 16), data.location?.name, zodiacText(data.zodiac)].filter(Boolean).join(' · ');
+  return { name, when: cardWhen(local.slice(0, 10), local.slice(11, 16)), where: data.location?.name ?? '', zodiac: zodiacText(data.zodiac) };
+}
+
+/** The same for a saved chart. */
+export function birthCard(name: string, chart: ChartDetail): ExportChart {
+  return {
+    name, when: cardWhen(chart.date, chart.time, !!chart.note?.time_unknown), where: chart.place ?? chart.location?.name ?? '',
+    zodiac: zodiacText(chart.zodiac, chart.sidereal_pending),
+  };
 }
 
 export function birthLine(chart: ChartDetail): string {
@@ -752,7 +764,7 @@ const aspectKind = (key: string) => ASPECT_INFO[key]?.kind ?? 'neutral';
 export function SimpleChart({ data, aspects, outer, title, top, charts }: {
   data: ChartData & { aspects?: FoundAspect[] }; aspects?: FoundAspect[]; outer?: { points: Record<string, Point>; label: string } | null;
   title: string;
-  /** Named across the top of a saved picture; by default this chart. */
+  /** Named in a saved picture's top corners; by default this chart. */
   charts?: Array<ExportChart | null>;
   /** What sits above the tables in the panel: the page's own controls. */
   top?: preact.ComponentChildren;
@@ -784,7 +796,7 @@ export function SimpleChart({ data, aspects, outer, title, top, charts }: {
     } stageFooter={
       <div class="wheel-actions">
         {outer && <span class="muted small"><span class="layer-key layer-key--1" />Outer ring: {outer.label}</span>}
-        <ExportButtons target={box} name={title} charts={charts ?? [{ name: data.name || title, line: dataLine(data) }]} />
+        <ExportButtons target={box} name={title} charts={charts ?? [dataCard(data.name || title, data)]} />
       </div>
     }>
       <div class="stage-chart" ref={box}>

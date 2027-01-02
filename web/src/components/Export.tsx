@@ -3,9 +3,10 @@
  * web/src/components/Export.tsx
  *
  * Saving a wheel or dial as an SVG or PNG file. The drawing takes its colours from the
- * page's styles, so they're copied onto each element before it leaves the page. The saved
- * picture has the chart details across the top (chart 1 on the left, chart 2 on the right)
- * and the company logo, when there is one, in the bottom right.
+ * page's styles, so they're copied onto each element before it leaves the page: it's the wheel or
+ * dial as it's drawn at that moment. The saved picture has the chart cards' details in the top
+ * corners (chart 1 on the left, chart 2 on the right), without the cards' frames, and the
+ * branding in the bottom right corner: the owner's logo, or AstrologyStudio's name without one.
  *
  * Copyright (c) 2026 Gavin Melhuish
  * MIT License; see LICENSE in the project root.
@@ -13,7 +14,7 @@
  */
 
 import type { RefObject } from 'preact';
-import { useAppearance } from '../appearance';
+import { tokenVars, useAppearance, type Theme } from '../appearance';
 import { currentLogo } from '../branding';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -23,11 +24,17 @@ const MARGIN = 18;
 const NAME_PX = 16;
 const LINE_PX = 11.5;
 const LOGO = { width: 170, height: 40 };
+const BRAND_PX = 15;
+const WHITE = 'rgb(255, 255, 255)';
 
-/** A chart named across the top of a saved picture. */
+/** A chart named in a top corner of a saved picture, as on its card. */
 export interface ExportChart {
   name: string;
-  line: string;
+  /** "12 Jun 1985 - 02:30 pm", or what it is. */
+  when: string;
+  where: string;
+  /** Its zodiac, when it isn't the usual tropical one. */
+  zodiac?: string;
 }
 
 const PROPS = ['fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'stroke-opacity', 'stroke-linejoin', 'fill-opacity', 'opacity',
@@ -98,6 +105,31 @@ function styledCopy(svg: SVGSVGElement): SVGSVGElement {
   return copy;
 }
 
+/**
+ * Draw the theme's light version on white, for a saved picture with a white background: a dark
+ * canvas's colours can't be read on white. It's measured on a copy that's never seen.
+ */
+function onWhite<T>(svg: SVGSVGElement, theme: Theme, use: (copy: SVGSVGElement) => T): T {
+  const root = document.documentElement;
+  const mode = root.dataset.theme;
+  const box = document.createElement('div');
+  box.className = 'themed';
+  box.style.cssText = 'position:absolute;left:-9999px;top:0;width:600px;';
+  for (const [k, v] of Object.entries(tokenVars(theme, 'light'))) box.style.setProperty(k, v);
+  box.style.setProperty('--ui-bg', WHITE);
+  const copy = svg.cloneNode(true) as SVGSVGElement;
+  box.appendChild(copy);
+  document.body.appendChild(box);
+  root.dataset.theme = 'light';
+  try {
+    return use(copy);
+  } finally {
+    if (mode === undefined) delete root.dataset.theme;
+    else root.dataset.theme = mode;
+    box.remove();
+  }
+}
+
 const el = <K extends keyof SVGElementTagNameMap>(name: K, attrs: Record<string, string | number> = {}) => {
   const node = document.createElementNS(SVG_NS, name);
   for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
@@ -137,10 +169,8 @@ function wrap(text: string, width: number, most: number, px: number, weight: num
 }
 
 /** Dark text on a light background and light text on a dark one. */
-function inkFor(background: string | null, fallback: string): { strong: string; soft: string } {
-  const rgb = (background ?? '').match(/\d+/g)?.map(Number);
-  if (!rgb || rgb.length < 3) return { strong: fallback, soft: fallback };
-  const [r, g, b] = rgb as [number, number, number];
+function inkFor(background: string): { strong: string; soft: string } {
+  const [r = 255, g = 255, b = 255] = (background.match(/\d+/g) ?? []).map(Number);
   const light = (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.55;
   return light ? { strong: '#1f2733', soft: '#55606e' } : { strong: '#f1f4f8', soft: '#b9c2ce' };
 }
@@ -153,26 +183,26 @@ export interface Layout {
 }
 
 /**
- * A standalone SVG of the drawing: the chart details above it, the logo below on the right,
- * and the background and symbol font built in. `leaveLogoOut` keeps the room for the
+ * A standalone SVG of the drawing: the chart details above it, the branding in the bottom right
+ * corner, and the background and symbol font built in. `canvas` is the colour it was drawn on, for
+ * the text when there's no background. `leaveLogoOut` keeps the room for the
  * logo without drawing it (the PNG draws it itself, which every browser allows).
  */
 export function standaloneSvg(svg: SVGSVGElement, background: string | null, fontCss = '', options: {
-  charts?: Array<ExportChart | null>; logo?: string | null; leaveLogoOut?: boolean;
+  charts?: Array<ExportChart | null>; logo?: string | null; leaveLogoOut?: boolean; canvas?: string;
 } = {}): { text: string; layout: Layout } {
   const family = getComputedStyle(document.body).fontFamily || 'system-ui, sans-serif';
-  const sample = svg.querySelector('text');
-  const ink = inkFor(background, (sample && getComputedStyle(sample).fill) || '#26303d');
+  const ink = inkFor(background ?? options.canvas ?? WHITE);
   const half = SIZE / 2 - MARGIN * 1.5;
   const sides = (options.charts ?? []).slice(0, 2).map((c, i) => c && {
     anchor: i === 0 ? 'start' : 'end',
     x: i === 0 ? MARGIN : SIZE - MARGIN,
     name: wrap(c.name, half, 2, NAME_PX, 600, family),
-    line: wrap(c.line, half, 2, LINE_PX, 400, family),
+    line: [c.when, c.where, c.zodiac ?? ''].filter(Boolean).flatMap((t) => wrap(t, half, 2, LINE_PX, 400, family)),
   });
   const rows = Math.max(0, ...sides.map((s) => (s ? s.name.length * NAME_PX * 1.25 + s.line.length * LINE_PX * 1.35 : 0)));
   const top = rows ? Math.ceil(rows + MARGIN * 1.6) : 0;
-  const bottom = options.logo ? LOGO.height + MARGIN * 1.5 : 0;
+  const bottom = (options.logo ? LOGO.height : BRAND_PX) + MARGIN * 1.5;
   const height = top + SIZE + bottom;
 
   const out = el('svg', { xmlns: SVG_NS, viewBox: `0 0 ${SIZE} ${height}`, width: SIZE * 2, height: height * 2 });
@@ -221,6 +251,13 @@ export function standaloneSvg(svg: SVGSVGElement, background: string | null, fon
       preserveAspectRatio: 'xMaxYMid meet',
     }));
   }
+  if (!options.logo) {
+    const name = el('text', {
+      x: SIZE - MARGIN, y: height - MARGIN, 'text-anchor': 'end', 'font-family': family, 'font-size': BRAND_PX, 'font-weight': 700, fill: ink.soft,
+    });
+    name.textContent = 'AstrologyStudio';
+    out.appendChild(name);
+  }
   return { text: new XMLSerializer().serializeToString(out), layout: { width: SIZE, height, logoBox } };
 }
 
@@ -258,33 +295,37 @@ const safeName = (name: string) => name.replace(/[^\w\- ]+/g, '').trim().replace
 
 export function ExportButtons({ target, name, charts }: {
   target: RefObject<HTMLElement>; name: string;
-  /** Named across the top of the picture: chart 1 on the left, chart 2 (if shown) on the right. */
+  /** Named in the picture's top corners: chart 1 on the left, chart 2 (if shown) on the right. */
   charts?: Array<ExportChart | null>;
 }) {
-  const svg = () => target.current?.querySelector('svg') ?? null;
-  const { appearance } = useAppearance();
-  // The chart area's own background, so a lightened or darkened canvas is saved as seen,
-  // unless My View asks for white or a transparent background.
-  const background = (): string | null => {
-    if (appearance.export_bg === 'white') return '#ffffff';
-    if (appearance.export_bg === 'transparent') return null;
+  const svg = () => target.current?.querySelector<SVGSVGElement>('svg.wheel, svg.dial') ?? null;
+  const { appearance, theme } = useAppearance();
+  /** The chart area's own background. */
+  const canvasColour = (): string => {
     const stage = target.current?.closest('.workspace__stage');
-    const stageBg = stage ? plainColour(getComputedStyle(stage).backgroundColor) : null;
-    if (stageBg) return stageBg;
-    return plainColour(getComputedStyle(document.documentElement).getPropertyValue('--canvas-bg').trim()) ?? '#ffffff';
+    return (stage && plainColour(getComputedStyle(stage).backgroundColor))
+      ?? plainColour(getComputedStyle(document.documentElement).getPropertyValue('--ui-bg').trim()) ?? WHITE;
+  };
+  /** The picture, on the background chosen in My View: as it's seen, white, or none. */
+  const picture = async (leaveLogoOut: boolean) => {
+    const [font, logo] = await Promise.all([symbolFontFace(), currentLogo()]);
+    const drawing = svg();
+    if (!drawing) return null;
+    const canvas = canvasColour();
+    const options = { charts, logo, leaveLogoOut, canvas };
+    const made = appearance.export_bg === 'white'
+      ? onWhite(drawing, theme, (copy) => standaloneSvg(copy, WHITE, font, options))
+      : standaloneSvg(drawing, appearance.export_bg === 'transparent' ? null : canvas, font, options);
+    return { ...made, logo };
   };
   const asSvg = async () => {
-    const drawing = svg();
-    if (!drawing) return;
-    const [font, logo] = await Promise.all([symbolFontFace(), currentLogo()]);
-    const { text } = standaloneSvg(drawing, background(), font, { charts, logo });
-    download(new Blob([text], { type: 'image/svg+xml' }), `${safeName(name)}.svg`);
+    const made = await picture(false);
+    if (made) download(new Blob([made.text], { type: 'image/svg+xml' }), `${safeName(name)}.svg`);
   };
   const asPng = async () => {
-    const drawing = svg();
-    if (!drawing) return;
-    const [font, logo] = await Promise.all([symbolFontFace(), currentLogo()]);
-    const { text, layout } = standaloneSvg(drawing, background(), font, { charts, logo, leaveLogoOut: true });
+    const made = await picture(true);
+    if (!made) return;
+    const { text, layout, logo } = made;
     const scale = 1600 / layout.width;
     const canvas = document.createElement('canvas');
     canvas.width = 1600;
@@ -293,15 +334,15 @@ export function ExportButtons({ target, name, charts }: {
     if (!ctx) return;
     ctx.drawImage(await loadImage(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(text)}`), 0, 0, canvas.width, canvas.height);
     if (logo && layout.logoBox) {
-      const picture = await loadImage(logo).catch(() => null);
-      if (picture) {
+      const mark = await loadImage(logo).catch(() => null);
+      if (mark) {
         const box = layout.logoBox;
-        const w = picture.naturalWidth || box.width;
-        const h = picture.naturalHeight || box.height;
+        const w = mark.naturalWidth || box.width;
+        const h = mark.naturalHeight || box.height;
         const fit = Math.min(box.width / w, box.height / h);
         const [dw, dh] = [w * fit, h * fit];
         // Right-aligned in its box and centred up and down, as in the SVG.
-        ctx.drawImage(picture, (box.x + box.width - dw) * scale, (box.y + (box.height - dh) / 2) * scale, dw * scale, dh * scale);
+        ctx.drawImage(mark, (box.x + box.width - dw) * scale, (box.y + (box.height - dh) / 2) * scale, dw * scale, dh * scale);
       }
     }
     canvas.toBlob((blob) => blob && download(blob, `${safeName(name)}.png`), 'image/png');

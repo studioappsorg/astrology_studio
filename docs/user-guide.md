@@ -694,10 +694,13 @@ the full width of page 1 with the business box, and the aspectarian and tables o
 Monochrome unless you choose your own theme's light version with *Colours* at the top. Saved PNG
 and SVG files use the background chosen under My View → Display.
 
-A saved PNG or SVG has the chart details across the top: chart 1's name, date, time and place on
-the left and, when there is a chart 2, its details on the right (synastry and returns with the
-natal chart work the same way). The owner's logo, if there is one, sits in the bottom right, and
-the client sheet shows it, with the business details, in a box at the bottom right (without either,
+A saved PNG or SVG is the wheel or dial exactly as it's drawn on the canvas at that moment: the same
+theme, layout, symbols, sizes and pointer. The details on the chart cards (name, date and time, place)
+are in the top corners, chart 1 on the left and, when there is one, chart 2 on the right; synastry and
+returns with the natal chart work the same way. The owner's logo is in the bottom right corner, or the
+AstrologyStudio name when there isn't one. With a white background, the theme's light version is used
+even if your screen is dark, so it prints well. The client sheet shows the
+logo too, with the business details, in a box at the bottom right (without either,
 the sheet shows the AstrologyStudio name at the top). Saved SVGs use
 plain colours, so they look the same in Inkscape, Illustrator and other drawing programs.
 

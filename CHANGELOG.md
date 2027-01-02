@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.53.1
+
+- **Saved PNG and SVG pictures match the canvas.** The chart details in the top corners are the
+  ones on the chart cards, written the same way, without the cards' frames.
+- **Branding is always in the bottom right corner** of a saved picture: the owner's logo, or the
+  AstrologyStudio name when there isn't one.
+- Fixed: with *White* chosen for saved pictures, a dark screen saved a dark chart on a white page,
+  with the names in orange. White now uses the theme's light version, all on white. With
+  *Transparent*, the names are in a colour that suits the chart.
+
 ## 1.53.0
 
 - **Symbols are the same size in every theme.** Refined, Bold band, Open and Instrument drew the
