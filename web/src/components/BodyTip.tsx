@@ -17,7 +17,7 @@
 import type { Point } from '../api';
 import { degrees, dm, norm, SIGN_GLYPHS, SIGNS, textGlyph } from '../astro';
 import type { PlanetTips } from '../display';
-import { retroMark } from '../fmt';
+import { angleParts, retroMark } from '../fmt';
 
 const SIZE = 600;
 
@@ -29,19 +29,17 @@ export interface Tip {
   y: number;
 }
 
-/** Degree, sign and minutes within the sign: 24° ♎ 16'. */
+/** Degree, sign and minutes within the sign, as My View has degrees: 24° ♎ 16'. */
 function Position({ lon, retro }: { lon: number; retro: boolean }) {
   const l = norm(lon);
   const sign = Math.floor(l / 30) % 12;
   const within = l - sign * 30;
-  let deg = Math.floor(within);
-  let min = Math.round((within - deg) * 60);
-  if (min === 60) { deg += 1; min = 0; }
+  const [whole, rest] = angleParts(within);
   return (
     <>
-      {`${String(deg).padStart(2, '0')}° `}
+      {`${whole} `}
       <tspan class="glyph body-tip__sign">{textGlyph(SIGN_GLYPHS[sign]!)}</tspan>
-      {` ${String(min).padStart(2, '0')}'${retro ? ` ${retroMark()}` : ''}`}
+      {`${rest ? ` ${rest}` : ''}${retro ? ` ${retroMark()}` : ''}`}
     </>
   );
 }

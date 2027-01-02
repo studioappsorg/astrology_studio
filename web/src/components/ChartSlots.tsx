@@ -25,7 +25,7 @@ import { Button, Checkbox, Field, Notice, useSubmit } from '../ui';
 import { useView } from '../view';
 import { Modal, ModalBody, ModalFooter } from './Modal';
 import { Pages } from './Pages';
-import { date as fmtDate, time as fmtTime } from '../fmt';
+import { date as fmtDate, datesIn, moment, time as fmtTime } from '../fmt';
 import { plainWording } from '../hosted';
 
 /** What a slot holds. A derived chart remembers its parent, which the page's address names. */
@@ -68,20 +68,11 @@ export function useDerivedKinds(): DerivedKind[] {
   return (Object.keys(DERIVED_LABELS) as DerivedKind[]).filter((k) => feature(DERIVED_FEATURE[k]));
 }
 
-/** One line under a derived chart's name: what it is and when. */
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-/** A chart card's date line: "12 Jun 1985 - 02:30 pm". `date` is YYYY-MM-DD, `time` HH:MM (or
- * null when it isn't known); "" when there's no date. */
+/** A chart card's date line, as My View has dates and times: "1985-06-12 · 14:30". `date` is
+ * YYYY-MM-DD, `time` HH:MM (or null when it isn't known); "" when there's no date. */
 export function cardWhen(date: string | null | undefined, time: string | null | undefined, timeUnknown = false): string {
-  const m = /^(-?\d+)-(\d\d)-(\d\d)/.exec(date ?? '');
-  if (!m) return '';
-  const day = `${Number(m[3])} ${MONTHS[Number(m[2]) - 1]} ${m[1]}`;
-  if (timeUnknown) return `${day} - time unknown`;
-  const t = /^(\d\d):(\d\d)/.exec(time ?? '');
-  if (!t) return day;
-  const h = Number(t[1]);
-  return `${day} - ${String(h % 12 || 12).padStart(2, '0')}:${t[2]} ${h < 12 ? 'am' : 'pm'}`;
+  if (!date) return '';
+  return [fmtDate(date), timeUnknown ? 'time unknown' : fmtTime(time)].filter(Boolean).join(' · ');
 }
 
 /** A derived chart's card: what it is and when, then where. */
@@ -95,15 +86,16 @@ export function derivedCard(d: DerivedDetail): { when: string; where: string } {
   return { when: `${label}${to} ${at}`.trim(), where: d.location.name };
 }
 
+/** One line under a derived chart's name: what it is and when. */
 export function derivedLine(d: DerivedDetail): string {
   if (d.kind === 'harmonic') return `Harmonic ${d.harmonic ?? ''} · every position × ${d.harmonic ?? 'n'}`;
   if (d.kind === 'composite') return 'Composite · the midpoints of the two charts';
   if (d.kind === 'davison') {
-    const when = d.moment_utc ? `${d.moment_utc.replace('T', ' ').slice(0, 16)} UT` : '';
+    const when = d.moment_utc ? `${moment(d.moment_utc)} UT` : '';
     return ['Davison', when, d.location.name].filter(Boolean).join(' · ');
   }
   const label = DERIVED_LABELS[d.kind as DerivedKind] ?? 'Derived chart';
-  const when = d.moment_utc ? `${d.moment_utc.replace('T', ' ').slice(0, 16)} UT` : d.reference_date ?? '';
+  const when = d.moment_utc ? `${moment(d.moment_utc)} UT` : fmtDate(d.reference_date);
   const to = d.kind === 'progressed' || d.kind === 'solar_arc' ? ' to' : '';
   return [`${label}${to} ${when}`.trim(), d.location.name].filter(Boolean).join(' · ');
 }
@@ -258,7 +250,7 @@ function SavedList({ tabs, charts, onPicked, onCancel, onListChanged, onDeleted 
                 {expanded && (
                   <ul class="slot-list__derived">
                     {derived.map((d) => {
-                      const label = d.name.startsWith(`${c.name} — `) ? d.name.slice(c.name.length + 3) : d.name;
+                      const label = datesIn(d.name.startsWith(`${c.name} — `) ? d.name.slice(c.name.length + 3) : d.name);
                       return (
                       <li key={d.id} class="slot-list__row">
                         {asking === d.id ? (

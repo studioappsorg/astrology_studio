@@ -12,6 +12,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 import pytest
@@ -216,3 +217,20 @@ def test_saved_pictures_are_the_canvas(page: Page) -> None:
     light = _saved_svg(p)
     assert white == light
     page.api("PATCH", "/preferences/appearance", {k: before[k] for k in ("theme", "retro", "export_bg")})
+
+
+def test_degrees_and_dates_follow_my_view_on_the_canvas(page: Page) -> None:
+    """The chart cards and the wheel's positions, which used to have formats of their own."""
+    p = page.page
+    look = {"date_format": "text", "time_format": "12", "degrees": "decimal"}
+    page.api("PATCH", "/preferences/appearance", look)
+    page.go(f"/charts/{page.chart_id()}")
+    p.get_by_label("Chart type").select_option("wheel")
+    p.locator("svg.wheel:not(.dial) .wheel__degree").first.wait_for()
+    expect(p.locator(".slot").first).to_contain_text("12 Jun 1985 · 2:30 pm")
+    degrees = p.locator("svg.wheel:not(.dial) .wheel__body .wheel__degree").all_text_contents()
+    assert degrees and all(re.fullmatch(r"\d\d\.\d\d°", d) for d in degrees), degrees
+    svg = _saved_svg(p)
+    assert ">12 Jun 1985 · 2:30 pm</tspan>" in svg and f">{degrees[0]}</text>" in svg
+    default = {"date_format": "ymd", "time_format": "24", "degrees": "dm"}
+    page.api("PATCH", "/preferences/appearance", default)

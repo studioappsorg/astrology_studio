@@ -67,7 +67,7 @@ class AppearanceChange(Strict):
     glyph_size: Literal["small", "medium", "large"] | None = None
     line_weight: Literal["fine", "normal", "bold"] | None = None
     degrees: Literal["dm", "dms", "decimal"] | None = None
-    date_format: Literal["ymd", "dmy", "mdy"] | None = None
+    date_format: Literal["ymd", "dmy", "mdy", "text"] | None = None
     time_format: Literal["24", "12"] | None = None
     retro: Literal["symbol", "letter"] | None = None
     reduce_motion: bool | None = None

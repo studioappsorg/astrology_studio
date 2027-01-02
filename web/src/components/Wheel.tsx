@@ -26,7 +26,7 @@ import { SYMBOLS, type Design } from '../design';
 import { spread } from '../geometry';
 
 export { spread };
-import { retroMark } from '../fmt';
+import { angleParts, retroMark } from '../fmt';
 import { useLeaderLines, useLineGlyphs, usePlanetTips } from '../display';
 import { useBodyLabels } from '../view';
 import { BodyTip, bodyName, type Tip } from './BodyTip';
@@ -445,25 +445,42 @@ function BodyRing({ ring, top, bottom, at, glyphs, focus, onFocus, ringIndex, o,
   const lons = keys.map((k) => ring.points[k]!.lon);
   // The stack, from the top of the ring inwards: tick, symbol, degree, sign, minutes.
   const tick = 7;
-  const small = fontSize * SYMBOLS.label;
+  const seconds = angleParts(0)[1].length > 3;
+  /** Degrees with seconds or decimals are wider than degrees and minutes, so they're spaced by
+   * their own width, and a little smaller in a narrow ring. */
+  const wide = o.labels === 'degmin' && (seconds || !angleParts(0)[1]);
+  const small = fontSize * SYMBOLS.label * (wide && top - bottom < 100 ? 0.87 : 1);
   const glyphR = top - tick - 2 - fontSize * 0.55;
-  const lines = o.labels === 'none' ? 0 : o.labels === 'deg' ? 2 : 3;
+  const lines = o.labels === 'none' ? 0 : o.labels === 'deg' || (wide && !seconds) ? 2 : 3;
   /** Where the labels go: `across` is 1 where the stack runs across the page (3 and 9 o'clock),
    * so each label needs its width rather than its height, and 0 where it runs up and down. */
   const stack = (across: number) => {
     const degR = glyphR - fontSize * (0.55 + 0.15 * across) - small * (0.75 + 0.4 * across);
     const step = small * (1.1 + 0.7 * across);
-    const wanted = [degR, degR - step, degR - 2 * step] as const;
+    const wanted = [degR, degR - step, degR - 2 * step];
+    let half = small * 0.6;
+    if (wide) {
+      // Side by side: half the symbol, then each label's width, a hair apart.
+      const first = small * (seconds ? 1.7 : 2.95);
+      const sign = small * 1.25;
+      const last = seconds ? small * 2.45 : 0;
+      const one = fontSize * 0.5 + 1.5 + first / 2;
+      const two = one + first / 2 + 1 + sign / 2;
+      const flat = [one, two, two + sign / 2 + 1 + last / 2];
+      const upright = [0, 1, 2].map((i) => fontSize * 0.55 + small * (0.75 + 1.1 * i));
+      flat.forEach((f, i) => { wanted[i] = glyphR - upright[i]! - (f - upright[i]!) * across; });
+      half = (seconds ? last : sign) / 2 - small * 0.6;
+    }
     // Kept inside the ring: a stack that would run past its inner edge is closed up.
     const last = wanted[Math.max(0, lines - 1)]!;
-    const floor = bottom + small * (0.6 + 0.6 * across);
+    const floor = bottom + small * 0.6 + half * across;
     if (!lines || last >= floor) return wanted;
     const k = Math.max(0.5, (glyphR - floor) / (glyphR - last));
     return wanted.map((r) => glyphR - (glyphR - r) * k) as unknown as typeof wanted;
   };
-  const lowest = [glyphR, ...stack(1)][lines]!;
+  const lowest = [glyphR, ...stack(wide ? 0 : 1)][wide && !seconds ? 1 : lines]!;
   // Far enough apart that neither the symbols nor the labels (about three characters) touch.
-  const apart = Math.max(fontSize * 1.05 / glyphR, small * 1.9 / Math.max(lowest, bottom + 4)) * (180 / Math.PI);
+  const apart = Math.max(fontSize * 1.05 / glyphR, small * (!wide ? 1.9 : seconds ? 2.6 : 3.1) / Math.max(lowest, bottom + 4)) * (180 / Math.PI);
   const minGap = Math.min(apart, (360 / Math.max(keys.length, 1)) * 0.92);
   // A retrograde body needs room for its mark as well, as far as the circle allows.
   const mark = retroMark();
@@ -496,9 +513,8 @@ function BodyRing({ ring, top, bottom, at, glyphs, focus, onFocus, ringIndex, o,
         const lon = norm(p.lon);
         const sign = Math.floor(lon / 30) % 12;
         const within = lon - sign * 30;
-        let deg = Math.floor(within);
-        let min = Math.round((within - deg) * 60);
-        if (min === 60) { deg += 1; min = 0; }
+        // As My View has degrees; a layout that labels the degree alone has just that.
+        const [whole, rest] = o.labels === 'degmin' ? angleParts(within) : [`${String(Math.floor(within)).padStart(2, '0')}°`, ''];
         const active = focus === key;
         const fill = ringIndex > 0 ? undefined : { '--body-fill': bodyFill(style, key, p.lon, sun) };
         const label = (r: number, text: string, cls: string, size: number, extra?: Record<string, string>) => {
@@ -530,9 +546,9 @@ function BodyRing({ ring, top, bottom, at, glyphs, focus, onFocus, ringIndex, o,
                   dominant-baseline="central" text-anchor="middle">{glyph}</text>
             {retro && <text x={markX} y={markY} class={markClass} style={{ fontSize: `${markSize}px` }}
                             dominant-baseline="central" text-anchor="middle">{mark}</text>}
-            {lines >= 1 && label(degR, `${String(deg).padStart(2, '0')}°`, 'wheel__degree', small)}
+            {lines >= 1 && label(degR, whole, 'wheel__degree', whole.length > 3 ? small * 0.9 : small)}
             {lines >= 2 && label(signR, textGlyph(SIGN_GLYPHS[sign]!), 'wheel__body-sign glyph', small * 1.15, { fill: `var(--t-ink-${element(sign)}, var(--wheel-text))` })}
-            {lines >= 3 && label(minR, `${String(min).padStart(2, '0')}'`, 'wheel__degree wheel__minutes', small * 0.92)}
+            {rest && label(minR, rest, 'wheel__degree wheel__minutes', small * (rest.length > 3 ? 0.78 : 0.92))}
           </g>
         );
       });

@@ -33,7 +33,7 @@ import { Link, navigate } from '../router';
 import { Checkbox, Notice, useLoad } from '../ui';
 import { AddView, ViewsRow } from '../components/ViewsRow';
 import { useView } from '../view';
-import { date as fmtDate, retroMark, time as fmtTime } from '../fmt';
+import { date as fmtDate, datesIn, retroMark, time as fmtTime } from '../fmt';
 import { MidpointPanel } from '../components/Midpoints';
 import { aspectsBetween, type AspectSettings } from '../aspects';
 import { EventsPane } from '../components/Events';
@@ -74,7 +74,7 @@ interface SlotChart {
   timeUnknown: boolean;
   /** Its zodiac and house system, e.g. "Tropical · Placidus houses". */
   system: string;
-  /** For its card: when ("12 Jun 1985 - 02:30 pm", or what it is), and where. */
+  /** For its card: when ("1985-06-12 · 14:30", or what it is), and where. */
   when: string;
   where: string;
   /** Its zodiac, when it isn't tropical. */
@@ -103,7 +103,7 @@ function loadSlot(ref: SlotRef | null, hellenistic: boolean): Promise<SlotChart 
   const query = hellenistic ? '?mode=hellenistic' : '';
   if (ref.derived) {
     return api<DerivedDetail>(`/charts/derived/${ref.id}${query}`).then((d) => ({
-      id: d.id, name: d.name, line: [derivedLine(d), zodiacText(d.zodiac, d.sidereal_pending)].filter(Boolean).join(' · '),
+      id: d.id, name: datesIn(d.name), line: [derivedLine(d), zodiacText(d.zodiac, d.sidereal_pending)].filter(Boolean).join(' · '),
       home: d.parent_id ?? ref.parent ?? d.id,
       points: d.points, helio: d.helio ?? {}, houses: d.houses, aspects: d.aspects, hellenistic: d.hellenistic ?? null, timeUnknown: false,
       system: systemLine(d, hellenistic),

@@ -30,7 +30,7 @@ const WHITE = 'rgb(255, 255, 255)';
 /** A chart named in a top corner of a saved picture, as on its card. */
 export interface ExportChart {
   name: string;
-  /** "12 Jun 1985 - 02:30 pm", or what it is. */
+  /** "1985-06-12 · 14:30", or what it is. */
   when: string;
   where: string;
   /** Its zodiac, when it isn't the usual tropical one. */

@@ -14,6 +14,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+import { date as fmtDate } from '../fmt';
 import { useRef, useState } from 'preact/hooks';
 import { api } from '../api';
 import { textGlyph } from '../astro';
@@ -277,11 +278,11 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 
 /** A period's dates, as short as its level allows: years, then months, then days. */
 function span(p: ZrPeriod): string {
-  const [ys, ms, ds] = p.start.slice(0, 10).split('-').map(Number) as [number, number, number];
-  const [ye, me, de] = p.end.slice(0, 10).split('-').map(Number) as [number, number, number];
+  const [ys, ms] = p.start.slice(0, 10).split('-').map(Number) as [number, number];
+  const [ye, me] = p.end.slice(0, 10).split('-').map(Number) as [number, number];
   if (p.level === 1) return `${ys} – ${ye}`;
   if (p.level === 2) return `${MONTHS[ms - 1]} ${ys} – ${MONTHS[me - 1]} ${ye}`;
-  return ys === ye ? `${ds} ${MONTHS[ms - 1]} – ${de} ${MONTHS[me - 1]} ${ye}` : `${ds} ${MONTHS[ms - 1]} ${ys} – ${de} ${MONTHS[me - 1]} ${ye}`;
+  return `${fmtDate(p.start.slice(0, 10))} – ${fmtDate(p.end.slice(0, 10))}`;
 }
 
 function ZrLabel({ p, sg }: { p: ZrPeriod; sg: (s: string) => preact.JSX.Element }) {
@@ -289,7 +290,7 @@ function ZrLabel({ p, sg }: { p: ZrPeriod; sg: (s: string) => preact.JSX.Element
   return (
     <>
       <span class="zr__sign">{sg(p.sign)} {cap(p.sign)}</span>
-      <span class="zr__dates" title={`${p.start.slice(0, 10)} to ${p.end.slice(0, 10)}`}>{span(p)}</span>
+      <span class="zr__dates" title={`${fmtDate(p.start.slice(0, 10))} to ${fmtDate(p.end.slice(0, 10))}`}>{span(p)}</span>
       {peak && <span class={`zr__peak${peak === 10 ? ' zr__peak--top' : ''}`} title={`${ordinal(peak)} sign from Fortune`}>{peak === 10 ? 'peak' : ordinal(peak)}</span>}
       {p.loosing && <span class="zr__loosing" title="Loosing of the bond">loosing</span>}
     </>

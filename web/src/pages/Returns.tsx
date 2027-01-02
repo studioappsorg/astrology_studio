@@ -9,6 +9,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+import { moment } from '../fmt';
 import { useState } from 'preact/hooks';
 import { api, type ChartData, type ChartDetail, type FoundAspect } from '../api';
 import { oneOf, usePref } from '../prefs';
@@ -69,7 +70,7 @@ function ReturnsScreen({ chart }: { chart: ChartDetail }) {
       {error && <Notice tone="error">{error}</Notice>}
       {result && (
         <div class="panel-result">
-          <p><strong>{result.kind === 'solar' ? 'Solar' : 'Lunar'} return</strong> {result.return_utc?.replace('T', ' ').slice(0, 16)} UT · {result.location.name}</p>
+          <p><strong>{result.kind === 'solar' ? 'Solar' : 'Lunar'} return</strong> {moment(result.return_utc)} UT · {result.location.name}</p>
           <Checkbox label="Show the natal chart around it" checked={withNatal} onChecked={setWithNatal} />
         </div>
       )}

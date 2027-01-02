@@ -596,7 +596,8 @@ In My View → Display:
 - **Line weight**: fine, normal or bold. Bold suits projectors and printing.
 - **Degrees**: 21°14', 21°14'32" or 21.24°. Degrees are always rounded down, so a body at
   29°59'59" is never shown at 30°.
-- **Dates**: 1985-06-12, 12/06/1985 or 06/12/1985. **Times**: 24-hour or 12-hour.
+- **Dates**: 1985-06-12, 12/06/1985, 06/12/1985 or 12 Jun 1985. **Times**: 24-hour or 12-hour. Chart
+  cards, the wheel's degrees, saved pictures and client sheets all follow these choices.
 - **Retrograde**: ℞ or R, in tables and beside the body's symbol on the chart wheel.
 - **Background of saved PNG and SVG**: the canvas as you see it, white, or transparent.
 - **Reduce motion**: no animated transitions.

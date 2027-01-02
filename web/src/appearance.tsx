@@ -55,7 +55,7 @@ export interface Appearance {
   glyph_size: 'small' | 'medium' | 'large';
   line_weight: 'fine' | 'normal' | 'bold';
   degrees: 'dm' | 'dms' | 'decimal';
-  date_format: 'ymd' | 'dmy' | 'mdy';
+  date_format: 'ymd' | 'dmy' | 'mdy' | 'text';
   time_format: '24' | '12';
   retro: 'symbol' | 'letter';
   reduce_motion: boolean;

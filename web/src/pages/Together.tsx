@@ -11,6 +11,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+import { moment } from '../fmt';
 import { useRef, useState } from 'preact/hooks';
 import { api, type ChartData, type ChartDetail, type ChartSummary, type FoundAspect } from '../api';
 import { AspectGrid } from '../components/AspectGrid';
@@ -123,7 +124,7 @@ function Combined({ id, other, mode, top }: { id: string; other: string; mode: '
           <>
             {top}
             <p class="muted small">{mode === 'davison'
-              ? `Midpoint in time and space: ${data.data.datetime_utc.replace('T', ' ').slice(0, 16)} UT at ${data.data.location.name}.`
+              ? `Midpoint in time and space: ${moment(data.data.datetime_utc)} UT at ${data.data.location.name}.`
               : 'Each body and house cusp at the nearer midpoint of the two charts.'}</p>
           </>
         } />
