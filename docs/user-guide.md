@@ -596,7 +596,8 @@ In My View → Display:
 - **Line weight**: fine, normal or bold. Bold suits projectors and printing.
 - **Degrees**: 21°14', 21°14'32" or 21.24°. Degrees are always rounded down, so a body at
   29°59'59" is never shown at 30°.
-- **Dates**: 1985-06-12, 12/06/1985 or 06/12/1985. **Times**: 24-hour or 12-hour.
+- **Dates**: 1985-06-12, 12/06/1985, 06/12/1985 or 12 Jun 1985. **Times**: 24-hour or 12-hour. Chart
+  cards, the wheel's degrees, saved pictures and client sheets all follow these choices.
 - **Retrograde**: ℞ or R, in tables and beside the body's symbol on the chart wheel.
 - **Background of saved PNG and SVG**: the canvas as you see it, white, or transparent.
 - **Reduce motion**: no animated transitions.
@@ -694,10 +695,13 @@ the full width of page 1 with the business box, and the aspectarian and tables o
 Monochrome unless you choose your own theme's light version with *Colours* at the top. Saved PNG
 and SVG files use the background chosen under My View → Display.
 
-A saved PNG or SVG has the chart details across the top: chart 1's name, date, time and place on
-the left and, when there is a chart 2, its details on the right (synastry and returns with the
-natal chart work the same way). The owner's logo, if there is one, sits in the bottom right, and
-the client sheet shows it, with the business details, in a box at the bottom right (without either,
+A saved PNG or SVG is the wheel or dial exactly as it's drawn on the canvas at that moment: the same
+theme, layout, symbols, sizes and pointer. The details on the chart cards (name, date and time, place)
+are in the top corners, chart 1 on the left and, when there is one, chart 2 on the right; synastry and
+returns with the natal chart work the same way. The owner's logo is in the bottom right corner, or the
+AstrologyStudio name when there isn't one. With a white background, the theme's light version is used
+even if your screen is dark, so it prints well. The client sheet shows the
+logo too, with the business details, in a box at the bottom right (without either,
 the sheet shows the AstrologyStudio name at the top). Saved SVGs use
 plain colours, so they look the same in Inkscape, Illustrator and other drawing programs.
 

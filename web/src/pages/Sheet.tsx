@@ -28,7 +28,7 @@ import { Link } from '../router';
 import { Loading, useLoad } from '../ui';
 import { useView } from '../view';
 import { birthLine, useGlyphs, useShownKeys } from './ChartView';
-import { retroMark } from '../fmt';
+import { moment, retroMark } from '../fmt';
 import { ChartStyleContext, chartStyleOf, tokenVars, useAppearance } from '../appearance';
 import { oneOf, usePref } from '../prefs';
 import { useBranding } from '../branding';
@@ -136,7 +136,7 @@ function SheetBody({ chart }: { chart: ChartDetail }) {
 
   const technical = (
     <p class="muted">
-      {chart.datetime_utc.replace('T', ' ').slice(0, 16)} UT · {offsetText(chart.location.utc_offset_seconds)}
+      {moment(chart.datetime_utc)} UT · {offsetText(chart.location.utc_offset_seconds)}
       {chart.location.latitude !== null && chart.location.longitude !== null && ` · ${signed(chart.location.latitude)}, ${signed(chart.location.longitude, 'E', 'W')}`}
       {' · '}{HOUSE_SYSTEM_NAMES[chart.house_system ?? ''] ?? 'no'} houses · {zodiacText(chart.zodiac, chart.sidereal_pending) || 'Tropical'}
     </p>

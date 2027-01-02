@@ -386,7 +386,7 @@ APPEARANCE_CHOICES: Final[dict[str, tuple[Any, ...]]] = {
     "glyph_size": ("medium", "small", "large"),
     "line_weight": ("normal", "fine", "bold"),
     "degrees": ("dm", "dms", "decimal"),
-    "date_format": ("ymd", "dmy", "mdy"),
+    "date_format": ("ymd", "dmy", "mdy", "text"),
     "time_format": ("24", "12"),
     "retro": ("symbol", "letter"),
     "reduce_motion": (False, True),

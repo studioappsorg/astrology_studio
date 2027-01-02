@@ -11,6 +11,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+import { moment } from '../fmt';
 import { useRef, useState } from 'preact/hooks';
 import { api, type ChartData, type ChartDetail, type ChartSummary, type FoundAspect } from '../api';
 import { AspectGrid } from '../components/AspectGrid';
@@ -21,7 +22,7 @@ import { Wheel } from '../components/Wheel';
 import { oneOf, usePref } from '../prefs';
 import { Loading, useLoad } from '../ui';
 import { useView } from '../view';
-import { AspectList, birthLine, dataLine, EmptyWorkspace, SimpleChart, useGlyphs, useShownKeys } from './ChartView';
+import { AspectList, birthLine, dataCard, EmptyWorkspace, SimpleChart, useGlyphs, useShownKeys } from './ChartView';
 
 type Mode = 'synastry' | 'composite' | 'davison';
 const MODES: Array<[Mode, string]> = [['synastry', 'Synastry'], ['composite', 'Composite'], ['davison', 'Davison']];
@@ -98,7 +99,7 @@ function SynastryView({ id, other, top }: { id: string; other: string; top: prea
             <div class="wheel-actions">
               <span class="muted small">Inside: {a.name}. <span class="layer-key layer-key--1" />Outside: {b.name}.</span>
               <ExportButtons target={box} name={`${a.name} and ${b.name}`}
-                             charts={[{ name: a.name, line: dataLine(a) }, { name: b.name, line: dataLine(b) }]} />
+                             charts={[dataCard(a.name, a), dataCard(b.name, b)]} />
             </div>
           }>
             <div class="stage-chart" ref={box}>
@@ -123,7 +124,7 @@ function Combined({ id, other, mode, top }: { id: string; other: string; mode: '
           <>
             {top}
             <p class="muted small">{mode === 'davison'
-              ? `Midpoint in time and space: ${data.data.datetime_utc.replace('T', ' ').slice(0, 16)} UT at ${data.data.location.name}.`
+              ? `Midpoint in time and space: ${moment(data.data.datetime_utc)} UT at ${data.data.location.name}.`
               : 'Each body and house cusp at the nearer midpoint of the two charts.'}</p>
           </>
         } />

@@ -12,6 +12,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 import pytest
@@ -174,3 +175,62 @@ def test_the_title_bar_fits_a_tablet(page: Page, width: int) -> None:
     )
     assert past == 0
     expect(p.locator(".title-bar__account button").first).to_be_in_viewport()
+
+
+def _saved_svg(p: Any) -> str:
+    with p.expect_download() as download:
+        p.get_by_role("button", name="SVG", exact=True).click()
+    return open(download.value.path(), encoding="utf-8").read()
+
+
+def test_saved_pictures_are_the_canvas(page: Page) -> None:
+    """A saved picture is the wheel or dial on the canvas, drawn as My View has it, with the chart
+    cards' details in the top corners and the branding in the bottom right."""
+    p = page.page
+    p.route("**/api/v1/charts**", _turn_retrograde)
+    before = page.api("GET", "/preferences/appearance")["appearance"]
+    page.api("PATCH", "/preferences/appearance", {"theme": "instrument", "retro": "letter"})
+    page.go(f"/charts/{page.chart_id()}")
+    p.get_by_label("Chart type").select_option("wheel")
+    p.locator("svg.wheel:not(.dial) .wheel__retro").first.wait_for()
+    svg = _saved_svg(p)
+    card = p.locator(".slot").first
+    for line in (".slot__name", ".slot__line >> nth=0", ".slot__place"):
+        assert f">{card.locator(line).inner_text()}</tspan>" in svg
+    assert ">R</text>" in svg and "℞" not in svg
+    assert ">AstrologyStudio</text>" in svg  # no logo: the name stands in for it
+
+    p.get_by_label("Chart type").select_option("dial")
+    p.locator("svg.dial").wait_for()
+    dial = _saved_svg(p)
+    assert ">45°</text>" in dial and ">R</text>" not in dial
+
+    # On white, the theme's light version, even from a dark screen.
+    page.api("PATCH", "/preferences/appearance", {"export_bg": "white"})
+    p.reload()
+    p.locator("svg.dial").wait_for()
+    p.evaluate("document.documentElement.dataset.theme = 'dark'")
+    white = _saved_svg(p)
+    assert p.evaluate("document.documentElement.dataset.theme") == "dark"
+    assert 'fill="rgb(255, 255, 255)"' in white and 'fill="#1f2733"' in white
+    p.evaluate("document.documentElement.dataset.theme = 'light'")
+    light = _saved_svg(p)
+    assert white == light
+    page.api("PATCH", "/preferences/appearance", {k: before[k] for k in ("theme", "retro", "export_bg")})
+
+
+def test_degrees_and_dates_follow_my_view_on_the_canvas(page: Page) -> None:
+    """The chart cards and the wheel's positions, which used to have formats of their own."""
+    p = page.page
+    look = {"date_format": "text", "time_format": "12", "degrees": "decimal"}
+    page.api("PATCH", "/preferences/appearance", look)
+    page.go(f"/charts/{page.chart_id()}")
+    p.get_by_label("Chart type").select_option("wheel")
+    p.locator("svg.wheel:not(.dial) .wheel__degree").first.wait_for()
+    expect(p.locator(".slot").first).to_contain_text("12 Jun 1985 · 2:30 pm")
+    degrees = p.locator("svg.wheel:not(.dial) .wheel__body .wheel__degree").all_text_contents()
+    assert degrees and all(re.fullmatch(r"\d\d\.\d\d°", d) for d in degrees), degrees
+    svg = _saved_svg(p)
+    assert ">12 Jun 1985 · 2:30 pm</tspan>" in svg and f">{degrees[0]}</text>" in svg
+    default = {"date_format": "ymd", "time_format": "24", "degrees": "dm"}
+    page.api("PATCH", "/preferences/appearance", default)

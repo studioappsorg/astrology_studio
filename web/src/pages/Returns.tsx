@@ -9,6 +9,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+import { moment } from '../fmt';
 import { useState } from 'preact/hooks';
 import { api, type ChartData, type ChartDetail, type FoundAspect } from '../api';
 import { oneOf, usePref } from '../prefs';
@@ -16,7 +17,7 @@ import { ChartPicker, ChartTools } from '../components/ChartPicker';
 import { Button, Checkbox, Field, Loading, Notice, useLoad, useSubmit } from '../ui';
 import { useView } from '../view';
 import { useDefaults } from '../defaults';
-import { birthLine, dataLine, EmptyWorkspace, SimpleChart } from './ChartView';
+import { birthCard, birthLine, dataCard, EmptyWorkspace, SimpleChart } from './ChartView';
 
 type Kind = 'solar' | 'lunar';
 type ReturnChart = ChartData & { aspects: FoundAspect[]; kind: Kind; return_utc: string | null };
@@ -69,15 +70,15 @@ function ReturnsScreen({ chart }: { chart: ChartDetail }) {
       {error && <Notice tone="error">{error}</Notice>}
       {result && (
         <div class="panel-result">
-          <p><strong>{result.kind === 'solar' ? 'Solar' : 'Lunar'} return</strong> {result.return_utc?.replace('T', ' ').slice(0, 16)} UT · {result.location.name}</p>
+          <p><strong>{result.kind === 'solar' ? 'Solar' : 'Lunar'} return</strong> {moment(result.return_utc)} UT · {result.location.name}</p>
           <Checkbox label="Show the natal chart around it" checked={withNatal} onChecked={setWithNatal} />
         </div>
       )}
     </>
   );
   if (!result) return <EmptyWorkspace top={top} message="Choose a year and press Calculate." />;
-  const returnChart = { name: result.name || `${chart.name}, ${result.kind} return`, line: dataLine(result) };
+  const returnChart = dataCard(result.name || `${chart.name}, ${result.kind} return`, result);
   return <SimpleChart data={result} title={`${result.kind} return`} top={top}
-                      charts={[returnChart, withNatal ? { name: `${chart.name}, natal`, line: birthLine(chart) } : null]}
+                      charts={[returnChart, withNatal ? birthCard(`${chart.name}, natal`, chart) : null]}
                       outer={withNatal ? { points: chart.points, label: `${chart.name}, natal` } : null} />;
 }

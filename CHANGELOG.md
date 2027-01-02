@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.53.1
+
+- **Saved PNG and SVG pictures match the canvas.** The chart details in the top corners are the
+  ones on the chart cards, written the same way, without the cards' frames.
+- **Branding is always in the bottom right corner** of a saved picture: the owner's logo, or the
+  AstrologyStudio name when there isn't one.
+- **Degrees, dates and times follow My View everywhere.** The chart cards, saved pictures, derived
+  charts' names, returns, Davison charts, zodiacal releasing and the client sheet all write dates
+  and times the way you chose. The wheel and its hover details follow *Degrees* too: minutes,
+  seconds or decimals.
+- **Another way to write dates**: My View → Display has *12 Jun 1985*.
+- Fixed: the wheel rounded minutes up where the tables round them down, so the same planet could
+  differ by a minute.
+- Fixed: with *White* chosen for saved pictures, a dark screen saved a dark chart on a white page,
+  with the names in orange. White now uses the theme's light version, all on white. With
+  *Transparent*, the names are in a colour that suits the chart.
+
 ## 1.53.0
 
 - **Symbols are the same size in every theme.** Refined, Bold band, Open and Instrument drew the
