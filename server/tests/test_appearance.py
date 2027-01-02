@@ -28,7 +28,7 @@ P = f"{API}/preferences"
 
 def test_builtin_themes_are_complete() -> None:
     ids = [t["id"] for t in look.BUILTIN_THEMES]
-    assert ids == ["refined", "bold", "open", "instrument", "classic", "mono", "contrast"]
+    assert ids == ["classic", "refined", "bold", "open", "instrument", "mono", "contrast"]
     for theme in (*look.BUILTIN_THEMES, *look.RETIRED_THEMES.values()):
         for mode in ("light", "dark"):
             assert set(theme[mode]) == look.TOKEN_KEYS
@@ -82,7 +82,7 @@ def test_retired_themes_and_layouts(client: TestClient, owner: dict[str, str], s
     look.put_setting(conn, look.SITE_DEFAULT, "studio")
     conn.close()
     view = client.get(f"{P}/appearance").json()
-    assert view["appearance"]["theme"] == view["site_default"] == "refined"
+    assert view["appearance"]["theme"] == view["site_default"] == "classic"
     assert view["appearance"]["text_size"] == 115
     assert "dial:ebertin" not in {x["id"] for x in view["layouts"]}
     mine = look.clean_layout({"display": "dial", "options": {"style": "ebertin", "scale": "dense"}})
@@ -98,7 +98,7 @@ def test_dial_sizes() -> None:
 
 def test_appearance_defaults_and_migration(client: TestClient, owner: dict[str, str]) -> None:
     view = client.get(f"{P}/appearance").json()
-    assert view["appearance"]["theme"] == "refined"
+    assert view["appearance"]["theme"] == "classic"
     assert view["appearance"]["text_size"] == 0  # fit to the screen
     assert len(view["themes"]) == 7
     # Someone who chose Classic colours before 1.3 gets the Classic theme.
@@ -128,7 +128,7 @@ def test_own_themes(client: TestClient, owner: dict[str, str]) -> None:
     assert bad.status_code == 422
     client.patch(f"{P}/appearance", json={"theme": theme_id}, headers=owner)
     gone = client.delete(f"{P}/themes/{theme_id}", headers=owner).json()
-    assert gone["appearance"]["theme"] == "refined"
+    assert gone["appearance"]["theme"] == "classic"
     assert client.patch(f"{P}/themes/refined", json={"name": "x"}, headers=owner).status_code == 404
 
 

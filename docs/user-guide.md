@@ -540,10 +540,10 @@ version, and the same button picks which one you see.
 My View → Themes shows each theme on a sample chart, a page at a time (built-in first, then shared,
 then yours). Click one, or *Use*, to switch to it.
 
-- **Built-in themes**: Classic (bright element colours), Monochrome (for printing) and High
+- **Built-in themes**: Classic (the standard look, with bright element colours), Monochrome (for printing) and High
   contrast. Four more also draw the wheel and dial their own way, each with stronger house lines,
   thicker lines for closer aspects, and AC, MC, DC and IC named outside the wheel:
-  - *Refined* (the standard look): a thin edge in the element colours, and the sign symbols coloured to match.
+  - *Refined*: a thin edge in the element colours, and the sign symbols coloured to match.
   - *Bold band*: signs on solid element colours, and each body in the colour of its sign.
   - *Open*: an outlined sign ring, and short house marks. Its Default layout
     gives degrees without minutes (choose *Teaching* for both), and it leaves the symbols off the

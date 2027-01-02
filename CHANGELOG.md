@@ -10,7 +10,7 @@
   the next planet. It's drawn the same way in every theme.
 - Fixed: choosing ℞ or R (and how degrees, dates and times are written) in My View took effect one
   change late.
-- **Studio and Parchment are gone from the built-in themes**, and Refined is now the standard look.
+- **Studio and Parchment are gone from the built-in themes**, and Classic is now the standard look.
   Anyone who was using either moves to the site's default theme. Themes copied from them keep their
   colours.
 - **The Ebertin dial layout is gone.** The dial's Default layout takes its place, with Cosmobiology

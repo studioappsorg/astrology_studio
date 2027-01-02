@@ -311,11 +311,11 @@ def _builtin(theme_id: str, name: str, pair: tuple[dict[str, str], dict[str, str
 
 
 BUILTIN_THEMES: Final[tuple[dict[str, Any], ...]] = (
+    _builtin("classic", "Classic", CLASSIC),
     _builtin("refined", "Refined", REFINED),
     _builtin("bold", "Bold band", BOLD),
     _builtin("open", "Open", OPEN),
     _builtin("instrument", "Instrument", INSTRUMENT),
-    _builtin("classic", "Classic", CLASSIC),
     _builtin("mono", "Monochrome", MONO),
     _builtin("contrast", "High contrast", CONTRAST),
 )
@@ -330,7 +330,7 @@ RETIRED_THEMES: Final = {
 """Built-in until 1.53. No longer offered, but a theme copied from one is still drawn as it was."""
 RETIRED_LAYOUTS: Final = {"dial:ebertin": "dial:default"}
 """Built-in layouts that have gone, and what a preset that used one gets."""
-DEFAULT_THEME: Final = "refined"
+DEFAULT_THEME: Final = "classic"
 
 
 class Invalid(ValueError):
