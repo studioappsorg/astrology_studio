@@ -286,7 +286,8 @@ INSTRUMENT = _studio_with(
 )  # fmt: skip
 
 DESIGNS: Final = ("studio", "refined", "bold", "open", "instrument")
-"""How a theme draws the wheel and dial: these built-in themes have their own, the rest are Studio's."""
+"""How a theme draws the wheel and dial: these built-in themes have their own, the rest use the
+original drawing ("studio")."""
 
 
 def _dashes() -> dict[str, str]:
@@ -310,18 +311,26 @@ def _builtin(theme_id: str, name: str, pair: tuple[dict[str, str], dict[str, str
 
 
 BUILTIN_THEMES: Final[tuple[dict[str, Any], ...]] = (
-    _builtin("studio", "Studio", (STUDIO_LIGHT, STUDIO_DARK)),
     _builtin("classic", "Classic", CLASSIC),
-    _builtin("mono", "Monochrome", MONO),
-    _builtin("contrast", "High contrast", CONTRAST),
-    _builtin("parchment", "Parchment", PARCHMENT),
     _builtin("refined", "Refined", REFINED),
     _builtin("bold", "Bold band", BOLD),
     _builtin("open", "Open", OPEN),
     _builtin("instrument", "Instrument", INSTRUMENT),
+    _builtin("mono", "Monochrome", MONO),
+    _builtin("contrast", "High contrast", CONTRAST),
 )
 BUILTIN_BY_ID: Final = {t["id"]: t for t in BUILTIN_THEMES}
-DEFAULT_THEME: Final = "studio"
+RETIRED_THEMES: Final = {
+    t["id"]: t
+    for t in (
+        _builtin("studio", "Studio", (STUDIO_LIGHT, STUDIO_DARK)),
+        _builtin("parchment", "Parchment", PARCHMENT),
+    )
+}
+"""Built-in until 1.53. No longer offered, but a theme copied from one is still drawn as it was."""
+RETIRED_LAYOUTS: Final = {"dial:ebertin": "dial:default"}
+"""Built-in layouts that have gone, and what a preset that used one gets."""
+DEFAULT_THEME: Final = "classic"
 
 
 class Invalid(ValueError):
@@ -333,7 +342,9 @@ def clean_theme(raw: Any, *, strict: bool = False) -> dict[str, Any]:
     With `strict`, a colour that isn't #rrggbb (or #rrggbbaa) is refused rather than replaced."""
     if not isinstance(raw, dict):
         raise Invalid("A theme must be a JSON object")
-    base = BUILTIN_BY_ID.get(str(raw.get("base") or ""), BUILTIN_BY_ID[DEFAULT_THEME])
+    # Themes from before 1.50 that don't say what they were copied from were Studio's.
+    wanted = str(raw.get("base") or "studio")
+    base = BUILTIN_BY_ID.get(wanted) or RETIRED_THEMES.get(wanted) or BUILTIN_BY_ID[DEFAULT_THEME]
     name = str(raw.get("name") or "").strip()[:NAME_MAX] or "Untitled theme"
     theme: dict[str, Any] = {
         "id": str(raw.get("id") or ""),
@@ -404,7 +415,6 @@ WHEEL_OPTIONS: Final[dict[str, tuple[Any, ...]]] = {
     "glyphs": ("normal", "large"),
 }
 DIAL_OPTIONS: Final[dict[str, tuple[Any, ...]]] = {
-    "style": ("standard", "ebertin"),
     "scale": ("normal", "sparse", "dense"),
     "numbers": ("all", "quarters"),
     "orbit": ("single", "stacked"),
@@ -447,7 +457,6 @@ BUILTIN_LAYOUTS: Final[tuple[dict[str, Any], ...]] = (
     _layout("dial", "default", "Default layout"),
     _layout("dial", "minimal", "Minimal", scale="sparse", numbers="quarters", pointer="line"),
     _layout("dial", "clear", "Clear", glyphs="large", orbit="stacked", trees="list"),
-    _layout("dial", "ebertin", "Ebertin", style="ebertin"),
 )
 
 
@@ -652,11 +661,12 @@ def clean_view_template(raw: Any) -> dict[str, Any]:
     if display != "dial" or dial_size is None or not valid_modulus(dial_size):
         dial_size = 90.0 if display == "dial" else None
     name = str(raw.get("name") or "").strip()[:60] or None
+    layout = str(raw.get("layout") or "")[:80]
     return {
         "name": name,
         "display": display,
         "dial_size": dial_size,
-        "layout": str(raw.get("layout") or "")[:80] or None,
+        "layout": RETIRED_LAYOUTS.get(layout, layout) or None,
         "report": raw.get("report") if raw.get("report") in REPORTS else "chart",
         "between": bool(raw.get("between", False)),
         "partner": _clean_role(raw.get("partner")),
@@ -696,7 +706,7 @@ def clean_preset(raw: Any) -> dict[str, Any]:
     return {
         "id": str(raw.get("id") or ""),
         "name": str(raw.get("name") or "").strip()[:NAME_MAX] or "Untitled preset",
-        "theme": ref("theme"),
+        "theme": None if ref("theme") in RETIRED_THEMES else ref("theme"),
         "profile": ref("profile"),
         "views": views,
         "display": first["display"],

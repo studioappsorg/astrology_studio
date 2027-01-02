@@ -105,7 +105,7 @@ def test_theme_editor(page: Page) -> None:
     page.go("/view")
     p = page.page
     p.get_by_role("tab", name="Themes").click()
-    p.locator(".theme-card", has_text="Parchment").get_by_role("button", name="Duplicate").click()
+    p.locator(".theme-card", has_text="Monochrome").get_by_role("button", name="Duplicate").click()
     p.wait_for_url(re.compile(r"/view/themes/"))
     # The chart area, wheel and dial follow the light or dark background: no colours of their own.
     expect(p.get_by_label("Canvas background (hex)")).to_have_count(0)
@@ -114,12 +114,12 @@ def test_theme_editor(page: Page) -> None:
     p.get_by_role("button", name="Save").click()
     p.wait_for_url("**/view")
     # Your own themes come last: on the next page where the fonts leave room for fewer cards.
-    p.locator(".theme-card", has_text="Studio").wait_for()
-    copy = p.locator(".theme-card", has_text="Parchment copy")
+    p.locator(".theme-card", has_text="Refined").wait_for()
+    copy = p.locator(".theme-card", has_text="Monochrome copy")
     if not copy.count():
         p.get_by_role("button", name="Next").click()
     copy.get_by_role("button", name="Use").click()
-    p.locator(".theme-card.is-active", has_text="Parchment copy").wait_for()
+    p.locator(".theme-card.is-active", has_text="Monochrome copy").wait_for()
     page.go(f"/charts/{page.chart_id()}")
     stage = p.locator(".workspace__stage")
     stage.wait_for()

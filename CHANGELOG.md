@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.53.0
+
+- **Symbols are the same size in every theme.** Refined, Bold band, Open and Instrument drew the
+  planets and signs larger than the other themes. They now match, and the size chosen in
+  My View → Display applies to the signs as well as the planets, on every chart.
+- **The retrograde mark is tidier.** It sits beside its own planet, with room kept for it on a
+  crowded chart or with two charts, instead of being squeezed in after the degree or landing nearer
+  the next planet. It's drawn the same way in every theme.
+- Fixed: choosing ℞ or R (and how degrees, dates and times are written) in My View took effect one
+  change late.
+- **Studio and Parchment are gone from the built-in themes**, and Classic is now the standard look.
+  Anyone who was using either moves to the site's default theme. Themes copied from them keep their
+  colours.
+- **The Ebertin dial layout is gone.** The dial's Default layout takes its place, with Cosmobiology
+  as your default school too.
+- Fixed: on a tablet held upright, the chart screen's title bar ran off the right-hand edge and took
+  the account menu with it.
+
 ## 1.52.1
 
 - **Ready for ephemeralREST 1.4.3**, whose public `/health` page no longer gives out anything but

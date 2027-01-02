@@ -22,7 +22,7 @@ import { useState } from 'preact/hooks';
 import type { FoundAspect, Point } from '../api';
 import { aspectStroke, bodyFill, signFill, useChartStyle, type ChartStyle, type LayoutOptions } from '../appearance';
 import { ASPECT_INFO, element, norm, SIGN_GLYPHS, textGlyph } from '../astro';
-import type { Design } from '../design';
+import { SYMBOLS, type Design } from '../design';
 import { spread } from '../geometry';
 
 export { spread };
@@ -102,9 +102,9 @@ function bandFor(ringCount: number, o: WheelOptions, d: Design): { inner: number
 /** The size of the bodies' symbols, in the wheel's own units (it is 600 across). */
 function wheelGlyphSize(ringCount: number, o: WheelOptions, style: ChartStyle): number {
   const d = style.design;
-  // A bi-wheel's rings are narrower; one chart always has room for the design's own size.
-  const base = d.key !== 'studio' && ringCount === 1 ? d.glyph : Math.max(13, Math.min(d.glyph, bandFor(ringCount, o, d).width * 0.27));
-  return base * (o.glyphs === 'large' ? d.large : 1) * style.glyphScale;
+  // The same in every design, unless the rings are too narrow for it.
+  const base = Math.max(13, Math.min(SYMBOLS.wheel, bandFor(ringCount, o, d).width * 0.27));
+  return base * (o.glyphs === 'large' ? SYMBOLS.large : 1) * style.glyphScale;
 }
 
 export function Wheel({ rings, houses: allHouses, aspects: allAspects, cross, glyphs, size, focus, onFocus, title, aspectRing = 0, highlight = null, marks, options }: WheelProps) {
@@ -211,7 +211,7 @@ function ZodiacBand({ at, marks, o, style, signInner: R_SIGN_IN }: { at: At; mar
               d={`M${x1} ${y1} A${R_OUT} ${R_OUT} 0 0 0 ${x2} ${y2} L${x3} ${y3} A${R_SIGN_IN} ${R_SIGN_IN} 0 0 1 ${x4} ${y4} Z`} />
         {o.sign_band && edge > 0 && <path class="wheel__sign-edge" style={{ fill: signFill(style, s) }} d={sector(at, start + 0.35, start + 29.65, R_OUT - edge, R_OUT)} />}
         {o.sign_band && <text x={gx} y={gy} class="wheel__sign-glyph"
-                              style={d.key === 'studio' ? undefined : { fontSize: `${d.signSize}px`,
+                              style={{ fontSize: `${SYMBOLS.sign * style.glyphScale}px`,
                                 ...(d.bandStyle !== 'fill' && style.signs === 'element' ? { fill: `var(--t-ink-${element(s)})` } : {}) }} dominant-baseline="central" text-anchor="middle">{SIGN_GLYPHS[s]}</text>}
       </g>,
     );
@@ -382,7 +382,7 @@ function AspectLines({ aspects, points, from, keys, fromKeys, at, focus, r, styl
   });
   // Each aspect's symbol sits in the middle of its line. Where that's taken (every opposition
   // crosses the centre), it slides along the line to the nearest free place.
-  const size = (plain ? 12 : 13) * style.glyphScale;
+  const size = SYMBOLS.aspect * style.glyphScale;
   /** In the newer designs, the closer the aspect, the heavier and stronger its line. */
   const weight = (a: FoundAspect) => {
     if (!ASPECT_INFO[a.aspect]?.major) return { strokeWidth: 'calc(.9px * var(--lw))', strokeOpacity: 0.6 };
@@ -445,7 +445,7 @@ function BodyRing({ ring, top, bottom, at, glyphs, focus, onFocus, ringIndex, o,
   const lons = keys.map((k) => ring.points[k]!.lon);
   // The stack, from the top of the ring inwards: tick, symbol, degree, sign, minutes.
   const tick = 7;
-  const small = fontSize * design.label;
+  const small = fontSize * SYMBOLS.label;
   const glyphR = top - tick - 2 - fontSize * 0.55;
   const lines = o.labels === 'none' ? 0 : o.labels === 'deg' ? 2 : 3;
   /** Where the labels go: `across` is 1 where the stack runs across the page (3 and 9 o'clock),
@@ -465,7 +465,13 @@ function BodyRing({ ring, top, bottom, at, glyphs, focus, onFocus, ringIndex, o,
   // Far enough apart that neither the symbols nor the labels (about three characters) touch.
   const apart = Math.max(fontSize * 1.05 / glyphR, small * 1.9 / Math.max(lowest, bottom + 4)) * (180 / Math.PI);
   const minGap = Math.min(apart, (360 / Math.max(keys.length, 1)) * 0.92);
-  const shown = spread(lons, minGap);
+  // A retrograde body needs room for its mark as well, as far as the circle allows.
+  const mark = retroMark();
+  const markSize = fontSize * (mark === 'R' ? 0.5 : 0.95);
+  const isRetro = (k: string) => o.retro && ring.points[k]!.retro;
+  const room = Math.max(0, 345 / Math.max(keys.length, 1) - minGap);
+  const beside = Math.min(room, (fontSize * 0.5 / glyphR) * (180 / Math.PI));
+  const shown = spread(lons, minGap, keys.map((k) => (isRetro(k) ? beside : 0)));
   // The tick always marks each body's place; the line from a symbol that's been moved aside back
   // to it only when switched on in My View → Charts & dials.
   const [leaders] = useLeaderLines();
@@ -473,9 +479,9 @@ function BodyRing({ ring, top, bottom, at, glyphs, focus, onFocus, ringIndex, o,
   // one: each text is first drawn, thickened, in the background's colour. (Two texts rather than
   // paint-order, which some programs that open a saved SVG ignore.)
   const halos: Array<{ x: number; y: number; text: string; cls: string; size: number; shaded: boolean }> = [];
-  const halo = (lon: number, r: number, text: string, cls: string, size: number) => {
+  const halo = (lon: number, r: number, text: string, cls: string, size: number) => haloAt(...at(lon, r), lon, text, cls, size);
+  const haloAt = (x: number, y: number, lon: number, text: string, cls: string, size: number) => {
     if (plain) return;
-    const [x, y] = at(lon, r);
     const house = houses?.findIndex((c, i) => norm(lon - c) < norm(houses[(i + 1) % 12]! - c)) ?? -1;
     halos.push({ x, y, text, cls, size, shaded: design.shadedHouses && house >= 0 && house % 2 === 0 });
   };
@@ -504,13 +510,14 @@ function BodyRing({ ring, top, bottom, at, glyphs, focus, onFocus, ringIndex, o,
         const glyphClass = `wheel__glyph${isAngle ? ' wheel__glyph--angle' : ''}`;
         const glyphSize = isAngle ? fontSize * 0.62 : fontSize;
         halo(shown[i]!, glyphR, glyph, glyphClass, glyphSize);
-        // Beside the symbol in the newer designs, rather than after the degree.
-        const retro = o.retro && p.retro;
-        const mark = retroMark();
-        const markSize = small * (mark === 'R' ? 0.9 : 1.25);
-        const markAt = [shown[i]! + (fontSize * 0.8 * 180) / Math.PI / glyphR, glyphR - fontSize * 0.35] as const;
-        const markPlace = at(...markAt);
-        if (retro) halo(...markAt, mark, 'wheel__retro', markSize);
+        // The retrograde mark is always on the symbol's right: its lower right, or its upper right in
+        // the two quarters of the wheel where the degree or the scale is at the lower right.
+        const retro = isRetro(key);
+        const raised = (C - gx) * (C - gy) > 0;
+        const markX = gx + fontSize * 0.7;
+        const markY = gy + fontSize * (raised ? -0.36 : 0.36);
+        const markClass = `wheel__retro${mark === 'R' ? ' wheel__retro--letter' : ''}`;
+        if (retro) haloAt(markX, markY, shown[i]!, mark, markClass, markSize);
         return (
           <g key={key} class={`wheel__body${active ? ' is-focus' : ''}${focus && !active ? ' is-dim' : ''}`} style={fill}
              onMouseEnter={() => { onFocus?.(key); onTip?.({ key, point: p, x: gx, y: gy }); }}
@@ -521,9 +528,9 @@ function BodyRing({ ring, top, bottom, at, glyphs, focus, onFocus, ringIndex, o,
             )}
             <text x={gx} y={gy} class={glyphClass} style={{ fontSize: `${glyphSize}px` }}
                   dominant-baseline="central" text-anchor="middle">{glyph}</text>
-            {retro && !plain && <text x={markPlace[0]} y={markPlace[1]} class="wheel__retro" style={{ fontSize: `${markSize}px` }}
-                                      dominant-baseline="central" text-anchor="middle">{mark}</text>}
-            {lines >= 1 && label(degR, `${String(deg).padStart(2, '0')}°${retro && plain ? mark : ''}`, 'wheel__degree', small)}
+            {retro && <text x={markX} y={markY} class={markClass} style={{ fontSize: `${markSize}px` }}
+                            dominant-baseline="central" text-anchor="middle">{mark}</text>}
+            {lines >= 1 && label(degR, `${String(deg).padStart(2, '0')}°`, 'wheel__degree', small)}
             {lines >= 2 && label(signR, textGlyph(SIGN_GLYPHS[sign]!), 'wheel__body-sign glyph', small * 1.15, { fill: `var(--t-ink-${element(sign)}, var(--wheel-text))` })}
             {lines >= 3 && label(minR, `${String(min).padStart(2, '0')}'`, 'wheel__degree wheel__minutes', small * 0.92)}
           </g>

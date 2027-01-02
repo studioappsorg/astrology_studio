@@ -18,7 +18,7 @@ import { differs, sameLook, templateOf, viewsDiffer, type LayoutResolver } from 
 
 const view = {
   layouts: [{ id: 'wheel:default', display: 'wheel' }, { id: 'lay_1', display: 'wheel' }, { id: 'dial:default', display: 'dial' }],
-  themes: [{ id: 'studio' }, { id: 'classic' }],
+  themes: [{ id: 'refined' }, { id: 'classic' }],
 } as unknown as AppearanceView;
 const profiles = { active: 'standard', profiles: [{ id: 'standard', name: 'Standard' }, { id: 'ws', name: 'Whole sign' }] };
 const preset: Preset = {
@@ -33,7 +33,7 @@ test('a preset matches the screen it saved', () => {
 });
 
 test('changing what the preset sets marks it changed', () => {
-  assert.equal(differs(preset, { ...now, theme: 'studio' }, view, profiles), true);
+  assert.equal(differs(preset, { ...now, theme: 'refined' }, view, profiles), true);
   assert.equal(differs(preset, { ...now, panel: { ...now.panel, aspectarian: false } }, view, profiles), true);
   assert.equal(differs(preset, { ...now, display: 'dial', dial_size: 90 }, view, profiles), true);
 });
@@ -44,7 +44,7 @@ test('what a chart type doesn’t use doesn’t count', () => {
 
 test('a deleted layout, theme or profile counts as its fallback, not as a change', () => {
   const gone = { ...preset, layout: 'lay_deleted', theme: 'thm_deleted', profile: 'prf_deleted' };
-  assert.equal(differs(gone, { ...now, layout: 'wheel:default', theme: 'studio', profile: 'standard' }, view, profiles), false);
+  assert.equal(differs(gone, { ...now, layout: 'wheel:default', theme: 'refined', profile: 'standard' }, view, profiles), false);
 });
 
 test('the report tab in use counts, one report at a time', () => {

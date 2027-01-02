@@ -12,6 +12,8 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+from typing import Any
+
 import pytest
 
 from .conftest import Page
@@ -52,13 +54,16 @@ def test_the_gallery_shows_every_built_in_theme(page: Page) -> None:
     page.go("/view")
     p = page.page
     p.get_by_role("tab", name="Themes").click()
-    p.locator(".theme-card", has_text="Studio").wait_for()
+    p.locator(".theme-card", has_text="Refined").wait_for()
     names = p.locator(".theme-card__name strong").all_text_contents()
-    if "Instrument" not in names:  # wider fonts leave room for fewer cards on a page
+    if "High contrast" not in names:  # wider fonts leave room for fewer cards on a page
         p.get_by_role("button", name="Next").click()
-        p.locator(".theme-card", has_text="Instrument").wait_for()
+        p.locator(".theme-card", has_text="High contrast").wait_for()
         names += p.locator(".theme-card__name strong").all_text_contents()
-    assert {"Studio", "Parchment", "Refined", "Bold band", "Open", "Instrument"} <= set(names)
+    assert {"Refined", "Bold band", "Open", "Instrument", "Classic", "Monochrome", "High contrast"} <= set(
+        names
+    )
+    assert not {"Studio", "Parchment"} & set(names)
     # A copy of a design is drawn like it.
     if not p.locator(".theme-card", has_text="Bold band").count():
         p.get_by_role("button", name="Back").click()
@@ -66,3 +71,106 @@ def test_the_gallery_shows_every_built_in_theme(page: Page) -> None:
     p.wait_for_url("**/view/themes/**")
     p.locator(".editor__preview svg.wheel--bold").first.wait_for()
     page.api("DELETE", f"/preferences/themes/{p.url.rsplit('/', 1)[1]}")
+
+
+RETRO = ("mercury", "venus", "jupiter", "saturn", "uranus", "neptune", "pluto", "chiron")
+
+
+def _turn_retrograde(route: Any) -> None:
+    """The stand-in's bodies are all direct: turn most of them round."""
+    response = route.fetch()
+
+    def turn(value: Any) -> None:
+        for key, item in value.items() if isinstance(value, dict) else enumerate(value):
+            if key in RETRO and isinstance(item, dict) and "retro" in item:
+                item["retro"] = True
+            if isinstance(item, dict | list):
+                turn(item)
+
+    try:
+        body = response.json()
+    except ValueError:
+        route.fulfill(response=response)
+        return
+    turn(body)
+    route.fulfill(response=response, json=body)
+
+
+SIZES = """svg => Object.fromEntries(
+    ['.wheel__sign-glyph', '.wheel__body .wheel__glyph:not(.wheel__glyph--angle)']
+    .map(s => [s, [...new Set([...svg.querySelectorAll(s)]
+        .map(e => parseFloat(getComputedStyle(e).fontSize).toFixed(1)))]]))"""
+
+# Each mark's distance from its own symbol and from the nearest other one, and whether it's on a label.
+MARKS = """svg => {
+    const at = t => [t.x.baseVal[0].value, t.y.baseVal[0].value];
+    const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    const symbols = [...svg.querySelectorAll('.wheel__body .wheel__glyph')];
+    const labels = [...svg.querySelectorAll('.wheel__body .wheel__degree')].map(t => t.getBBox());
+    return [...svg.querySelectorAll('.wheel__body .wheel__retro')].map(m => {
+        const own = m.parentNode.querySelector('.wheel__glyph');
+        const [x, y] = at(m);
+        return { text: m.textContent, own: far([x, y], at(own)),
+                 other: Math.min(...symbols.filter(s => s !== own).map(s => far([x, y], at(s)))),
+                 covered: labels.some(b => x > b.x && x < b.x + b.width && y > b.y && y < b.y + b.height) };
+    });
+}"""
+
+
+def test_symbols_and_retrograde_marks_are_the_same_in_every_theme(page: Page) -> None:
+    """One size of symbol whatever the theme, set in My View; and each retrograde mark beside its
+    own body, with one chart or two, as the symbol or the letter chosen in My View."""
+    p = page.page
+    p.route("**/api/v1/charts**", _turn_retrograde)
+    chart = f"/charts/{page.chart_id()}"
+    page.go(chart)
+    p.get_by_role("button", name="Add chart 2").click()
+    p.locator(".slot-list button", has_text="John Smith").first.click()
+    p.locator(".wheel__bodies--ring-1 .wheel__body").first.wait_for()
+    p.wait_for_timeout(1500)  # choices are saved a moment later
+    seen = {}
+    for size, mark in (("medium", "symbol"), ("large", "letter")):
+        for theme in ("classic", "refined", "bold", "open", "instrument"):
+            look = {"theme": theme, "glyph_size": size, "retro": mark}
+            page.api("PATCH", "/preferences/appearance", look)
+            page.go(chart)
+            p.locator(".wheel__bodies--ring-1 .wheel__retro").first.wait_for()
+            wheel = p.locator("svg.wheel:not(.dial)")
+            seen.setdefault(size, []).append(wheel.evaluate(SIZES))
+            marks = wheel.evaluate(MARKS)
+            assert len(marks) >= 10
+            for m in marks:
+                assert m["text"] == ("R" if mark == "letter" else "℞")
+                assert m["own"] < m["other"] and not m["covered"], (theme, size, m)
+    assert all(s == seen["medium"][0] for s in seen["medium"])
+    assert all(s == seen["large"][0] for s in seen["large"]) and seen["large"][0] != seen["medium"][0]
+    page.api("PATCH", "/preferences/appearance", {"glyph_size": "medium", "retro": "symbol"})
+
+
+def test_the_retrograde_choice_shows_at_once(page: Page) -> None:
+    """In the theme samples, as soon as it's picked (they used to be one change behind)."""
+    p = page.page
+    page.go("/view")
+    p.get_by_role("tab", name="Display").click()
+    p.locator("#display-symbols ~ fieldset input[name=retro]").nth(1).check()
+    p.get_by_role("tab", name="Themes").click()
+    marks = p.locator(".theme-card .wheel__body .wheel__retro")
+    marks.first.wait_for()
+    assert set(marks.all_text_contents()) == {"R"}
+    page.api("PATCH", "/preferences/appearance", {"retro": "symbol"})
+
+
+@pytest.mark.parametrize("width", [768, 820, 1024])
+def test_the_title_bar_fits_a_tablet(page: Page, width: int) -> None:
+    p = page.page
+    p.set_viewport_size({"width": width, "height": 1100})
+    page.api("PATCH", "/preferences/remembered", {"values": {"dial-sizes": [90, 360]}})
+    page.go(f"/charts/{page.chart_id()}")
+    p.get_by_label("Chart type").select_option("dial")
+    p.locator("svg.dial").wait_for()
+    past = p.evaluate(
+        """() => [...document.querySelectorAll('.title-bar, .title-bar *')]
+            .filter(e => e.getBoundingClientRect().right > innerWidth + 1).length"""
+    )
+    assert past == 0
+    expect(p.locator(".title-bar__account button").first).to_be_in_viewport()

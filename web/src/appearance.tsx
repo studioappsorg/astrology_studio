@@ -230,7 +230,6 @@ function applyOptions(a: Appearance): void {
   root.dataset.motion = a.reduce_motion ? 'reduce' : 'normal';
   textSize = a.text_size;
   applyZoom();
-  setFormats({ degrees: a.degrees, date_format: a.date_format, time_format: a.time_format, retro: a.retro });
 }
 
 export function AppearanceProvider({ children }: { children: ComponentChildren }) {
@@ -312,7 +311,9 @@ export function AppearanceProvider({ children }: { children: ComponentChildren }
     orderPresets: async (ids) => { await call('/preferences/presets-order', 'PUT', { ids }); },
   };
   const a = view.appearance;
-  // Formats are read while drawing, so screens are redrawn when they change.
+  // Formats are read while drawing, so they're set before the screens below are drawn (in an
+  // effect, they'd be one change behind), and the screens are redrawn when they change.
+  setFormats({ degrees: a.degrees, date_format: a.date_format, time_format: a.time_format, retro: a.retro });
   const formatKey = `${a.degrees}|${a.date_format}|${a.time_format}|${a.retro}`;
   return (
     <AppearanceContext.Provider value={value}>

@@ -700,7 +700,7 @@ a.btn--primary { color: var(--ui-on-accent, #fff); }
 .wheel__sign--earth { fill: var(--wheel-earth); }
 .wheel__sign--air { fill: var(--wheel-air); }
 .wheel__sign--water { fill: var(--wheel-water); }
-.wheel__sign-glyph { font-size: 20px; fill: var(--wheel-sign-text, var(--wheel-text)); }
+.wheel__sign-glyph { fill: var(--wheel-sign-text, var(--wheel-text)); }
 .wheel__tick { stroke: var(--wheel-scale); stroke-width: calc(.6 * var(--lw)); }
 .wheel__cusp { stroke: var(--wheel-faint); stroke-width: calc(1.5 * var(--lw)); }
 .wheel__cusp--angle { stroke: var(--wheel-line); stroke-width: calc(2.4 * var(--lw)); }
@@ -743,6 +743,7 @@ a.btn--primary { color: var(--ui-on-accent, #fff); }
 .wheel--design .wheel__degree { fill: var(--wheel-text); font-weight: 600; }
 .wheel--design .wheel__minutes { fill: var(--wheel-muted); font-weight: 400; }
 .wheel__retro { fill: var(--wheel-hard); }
+.wheel__retro--letter { font-family: Inter, system-ui, sans-serif; font-weight: 700; }
 .wheel--design .wheel__halo { fill: var(--halo, var(--wheel-bg)); stroke: var(--halo, var(--wheel-bg)); stroke-width: 4; stroke-linejoin: round; pointer-events: none; }
 .wheel__halo--shaded { --halo: var(--wheel-shade); }
 .is-tinted .wheel__halo { --halo: color-mix(in srgb, var(--ui-accent) var(--ring-tint), var(--wheel-bg)); }
@@ -814,33 +815,6 @@ a.btn--primary { color: var(--ui-on-accent, #fff); }
 .dial__pointer path { fill: var(--dial-pointer); stroke: var(--dial-pointer); stroke-width: 1; stroke-linejoin: round; }
 .dial__pointer circle { fill: var(--dial-pointer); }
 .dial__body { cursor: pointer; }
-/* The Ebertin layout: black on light and white on dark, whatever the theme. */
-.dial--ebertin { --ink: #11161d; --soft: #5f6874; }
-:root[data-theme="dark"] .dial--ebertin { --ink: #ffffff; --soft: #a3adb9; }
-.ebertin__ground { fill: var(--dial-inner, var(--dial-bg)); stroke: var(--ink); stroke-width: calc(1.2 * var(--lw)); }
-.ebertin__ring { fill: none; stroke: var(--ink); stroke-width: calc(1.1 * var(--lw)); }
-.ebertin__ring--strong { stroke-width: calc(1.8 * var(--lw)); }
-.ebertin__ring--heavy { stroke-width: calc(2.6 * var(--lw)); }
-.ebertin__ring--soft { stroke: var(--soft); stroke-width: calc(.9 * var(--lw)); }
-.ebertin__chosen { fill: var(--ink); fill-opacity: .06; stroke: none; }
-.ebertin__tick { stroke: var(--ink); stroke-width: calc(.85 * var(--lw)); }
-.ebertin__tick--long { stroke-width: calc(1.8 * var(--lw)); }
-.ebertin__bar { stroke: var(--ink); stroke-width: calc(3 * var(--lw)); stroke-linecap: round; }
-.ebertin__mark { stroke: var(--ink); stroke-width: calc(1.8 * var(--lw)); stroke-linecap: round; }
-.ebertin__quarter { stroke: var(--ink); stroke-width: calc(1 * var(--lw)); stroke-dasharray: 2 5; }
-.ebertin__wedge { fill: var(--ink); }
-.ebertin__hub { fill: var(--dial-inner, var(--dial-bg)); stroke: var(--ink); stroke-width: calc(1.2 * var(--lw)); }
-.ebertin__number, .ebertin__size { fill: var(--ink); font-size: 12px; font-family: Inter, system-ui, sans-serif; }
-.ebertin__number--main { font-size: 13.5px; font-weight: 700; }
-.ebertin__number--long { font-size: 10.5px; }
-.ebertin__number--turning { font-size: 10px; }
-.ebertin__number--turning.ebertin__number--main { font-size: 10.5px; font-weight: 800; }
-.ebertin__size { font-size: 17px; font-weight: 600; }
-.dial--ebertin .ebertin__pointer line { stroke: var(--ink); stroke-width: calc(2 * var(--lw)); }
-.dial--ebertin .ebertin__midpoints line { stroke: var(--ink); stroke-width: calc(1.1 * var(--lw)); stroke-dasharray: 6 4; }
-.dial--ebertin .dial__body:not(.is-focus) .dial__glyph { fill: var(--ink); }
-.dial--ebertin .wheel__bodies--ring-1 .dial__body:not(.is-focus) .dial__glyph { fill: var(--soft); }
-.dial--ebertin .wheel__bodies--ring-1 .ebertin__mark { stroke: var(--soft); }
 .dial-hint { margin-top: 8px; text-align: center; }
 .subhead { font-size: 15px; margin: 20px 0 6px; }
 .tree-root { font-weight: 700; margin: 12px 0 8px; }
@@ -1593,7 +1567,7 @@ html, body { height: 100%; }
 body { overflow: hidden; }
 .frame {
   height: calc(100vh / var(--zoom, 1)); height: calc(100dvh / var(--zoom, 1)); min-height: 0;
-  display: grid; grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden;
+  display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden;
 }
 
 /* ---- Title bar and menus ---------------------------------------------- */
@@ -1606,6 +1580,14 @@ body { overflow: hidden; }
 .title-bar .display-picker { margin-right: 0; }
 .title-bar .display-picker select { font-size: 12.5px; padding: 3px 26px 3px 8px; border-radius: 6px; height: 28px; }
 .title-bar .display-picker--preset select { max-width: 200px; }
+/* Short of room, the pickers give way; the menus and the account button never do. */
+.title-bar .menus, .title-bar .icon-button, .title-bar .brand { flex: none; }
+.title-bar .menu__trigger { white-space: nowrap; }
+.title-bar .display-picker { flex: 0 1 auto; min-width: 0; }
+.title-bar .display-picker select { width: 100%; min-width: 0; text-overflow: ellipsis; }
+@media (max-width: 1024px) {
+  .title-bar .brand__name, .title-bar__who { display: none; }
+}
 
 .menus { display: flex; align-items: center; gap: 1px; }
 .menu { position: relative; }
